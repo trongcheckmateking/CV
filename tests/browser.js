@@ -25,6 +25,14 @@ try {
     clip,
   ]);
   await withApp(async ({ page, load, analyze }) => {
+    // Keep the underlying initialization error visible in CI for this synthetic clip.
+    page.on('console', async (message) => {
+      if (message.type() !== 'error') return;
+      for (const arg of message.args()) {
+        const reason = await arg.evaluate((err) => err?.cause?.message).catch(() => null);
+        if (reason) console.error('Browser error cause:', reason);
+      }
+    });
     await load(clip);
     const b = await page.locator('#overlay').boundingBox();
     const box = (x, y) => [b.x + (b.width * x) / 640, b.y + (b.height * y) / 360];

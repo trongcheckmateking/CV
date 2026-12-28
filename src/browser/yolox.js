@@ -9,7 +9,12 @@ export async function openYOLOX() {
   );
   const ort = await import(url);
   ort.env.wasm.numThreads = 1;
+  // With file://, the blob module and the page can report different origins.
+  // Supply both URLs so ORT never resolves a sibling .mjs relative to the HTML.
   ort.env.wasm.wasmPaths = {
+    mjs: URL.createObjectURL(
+      new Blob([await unpack('ortLoader')], { type: 'application/javascript' }),
+    ),
     wasm: URL.createObjectURL(new Blob([await unpack('ortWasm')], { type: 'application/wasm' })),
   };
   const session = await ort.InferenceSession.create(await unpack('yolox'), {

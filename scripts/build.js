@@ -42,7 +42,8 @@ const assets = {
   wasm: await readFile(pkg + 'wasm/vision_wasm_internal.wasm'),
   model,
   yolox,
-  ort: await readFile('node_modules/onnxruntime-web/dist/ort.wasm.bundle.min.mjs'),
+  ort: await readFile('node_modules/onnxruntime-web/dist/ort.wasm.min.mjs'),
+  ortLoader: await readFile('node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.mjs'),
   ortWasm: await readFile('node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm'),
 };
 const { outputFiles } = await build({

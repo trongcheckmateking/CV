@@ -12,6 +12,8 @@ Mục tiêu chính của môn học là đánh giá dấu hiệu té ngã. Theo 
 | F1 | F0 cùng độ hạ tâm thân, cửa sổ thời gian và xác nhận tư thế thấp | Cần chờ bao lâu để giảm báo nhầm? |
 | F2 | F1 cùng nhánh hạ nhanh khi thân trông gần thẳng | Có giảm bỏ sót khi người ngã về phía máy quay không? |
 | F3 | F2 với hai ngưỡng xác nhận khi thân nghiêng | Giữ ứng viên qua dao động ngắn có làm tăng báo nhầm không? |
+| F4 | Kết hợp tư thế với tốc độ, hướng vùng thay đổi và bằng chứng trước hoặc sau khi mất dấu | Có nhận thêm cảnh ngã với chi phí bao nhiêu báo nhầm khi cúi và ngồi? |
+| F5 | F4 cộng lần chạy tư thế trên vùng chuyển động nhỏ khi mất dấu | Tìm lại người ở xa giúp được bao nhiêu và tốn thêm bao nhiêu thời gian? |
 | Z0 | So sánh vùng với ảnh đầu, không yêu cầu thời gian duy trì | Bóng đổ và người đi ngang gây bao nhiêu báo nhầm? |
 | Z1 | Z0 với hai giây duy trì và điều kiện khôi phục | Giảm được bao nhiêu lần báo lặp? |
 | Z2 | Z1 với bộ lọc các khớp che vùng | Lợi ích có đủ bù cho chi phí chạy tư thế không? |
@@ -20,6 +22,8 @@ Mục tiêu chính của môn học là đánh giá dấu hiệu té ngã. Theo 
 Bản 0.1 triển khai F2, Z1 khi tắt tư thế và Z2 khi bật tư thế. Bản 0.2 triển khai F3 và M1. [So sánh F2 với F3](../experiments/v0.2.md) dùng cùng khung hình. Để so sánh Z2 với M1, dùng cùng vùng và chấm riêng hai loại sự kiện trên cùng nhãn vật rời vùng. F0, F1 và Z0 là đối chứng đề xuất cho đợt tiếp theo. Chưa có bằng chứng phương pháp đang dùng vượt các đối chứng. Không dùng kết quả từ một nhóm clip để khẳng định tính mới.
 
 ## Dữ liệu và phân chia
+
+Bản 0.3 dùng F4 mặc định, F5 khi bật tìm xa. [Báo cáo 0.3](../experiments/v0.3.md) tách kết quả phát triển trên 70 clip URFD, các kịch bản Montréal 01–12 và 23–24 khỏi lần thử trên 13–22 sau khi chốt quy tắc. Đã xem kết quả của cả 24 kịch bản. Cần chọn dữ liệu mới cho đánh giá tiếp theo, nhất là các cảnh sinh hoạt không ngã.
 
 - Dùng bộ [URFD](../experiments/urfd-pilot.md) cho tình huống ngã và sinh hoạt. Đã tham khảo các số 01–10 khi xây dựng quy tắc và xem kết quả 11–15 khi đánh giá thăm dò. Các số 16–30 dùng đánh giá lần đầu sau khi chọn ngưỡng F3. Sau khi xem kết quả, đã thêm gợi ý xem lại khi thiếu dữ liệu cuối clip. Chỉ chấm sự kiện `fall` là dương tính. Không dùng lại các mẫu đã xem như tập kiểm tra cuối cùng.
 - Cần tách người, phiên, phòng và camera giữa nhóm phát triển và nhóm đánh giá. Hai góc quay của cùng sự kiện phải nằm cùng nhóm. Nếu thiếu thông tin người tham gia, ghi rõ giới hạn đó.

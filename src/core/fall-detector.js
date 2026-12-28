@@ -1,3 +1,4 @@
+import { rapidDescent, landing } from './motion-evidence.js';
 import { Descent } from './descent.js';
 import { FallRule } from './fall.js';
 
@@ -20,7 +21,12 @@ export class FallDetector {
       this.blocked = false;
       this.uprightSince = null;
     }
-    const event = this.pose.push(t, body) ?? this.descent.push(t, body, region);
+    const pose = this.pose.push(t, body);
+    const descent = this.descent.push(t, body, region);
+    const samples = this.descent.samples;
+    const candidate = pose ?? descent;
+    const event =
+      candidate && rapidDescent(samples, candidate.start - 0.85) ? candidate : landing(samples);
     if (event) {
       this.blocked = true;
       this.last = t;

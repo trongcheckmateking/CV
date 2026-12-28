@@ -146,3 +146,25 @@ test('a single inverted torso estimate is not enough for the inverted-pose path'
   assert.equal(run(path).length, 0);
   assert.equal(run([...path, [flipped, moving(0.72)]])[0].mode, 'descent');
 });
+test('a slow, controlled lean is rejected even when the final posture stays low', () => {
+  const seq = [
+    [standing],
+    [standing, moving(0.4)],
+    ...Array.from({ length: 6 }, (_, i) => [i < 2 ? standing : low, moving(0.4 + (i + 1) * 0.04)]),
+  ];
+  assert.equal(run(seq).filter((e) => e.kind === 'fall').length, 0);
+});
+test('a newly visible torso must match the time and location of the descending region', () => {
+  const trail = [
+    [null, moving(0.22)],
+    [null, moving(0.29)],
+    [null, moving(0.42)],
+  ];
+  const end = { ...low, y: 0.42, length: 0.12 };
+  assert.equal(run([...trail, [end]])[0].mode, 'landing');
+  for (const b of [null, { ...end, x: 1.1 }, { ...end, up: 1 }, { ...end, y: 0.8 }]) {
+    assert.equal(run([...trail, [b]]).length, 0);
+  }
+  assert.equal(run([...trail, [null], [null], [end]]).length, 0);
+  assert.equal(run([[null, moving(0.22)], [null, null], [null, moving(0.42)], [end]]).length, 0);
+});

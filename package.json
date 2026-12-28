@@ -15,7 +15,8 @@
     "format": "prettier --write src scripts tests package.json",
     "experiment:urfd": "node scripts/urfall.js",
     "trace:fall": "node scripts/trace-fall.js",
-    "agents": "node scripts/agents.js"
+    "agents": "node scripts/agents.js",
+    "compare:urfd": "node scripts/compare-urfd.js"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "0.10.21",

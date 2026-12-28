@@ -1,5 +1,7 @@
 # Vì sao SafeVision bỏ sót fall-13?
 
+> Bài phân tích ghi lại bản 0.1. Trong lệnh `trace:fall` của bản 0.2, `baseline` ghi lần xác nhận theo quy tắc cũ, `confirmed` theo quy tắc mới. Trạng thái ứng viên hiển thị theo bản mới. Xem [bảng đối chiếu](v0.2.md).
+
 **Kết luận** — Ở 5 FPS, thuật toán phát hiện chuyển động lúc 2,0 giây nhưng hủy ứng viên lúc 2,4 giây. Độ hạ tâm thân đo được còn 0,84754 lần chiều dài thân ban đầu, dưới ngưỡng 0,85, trước khi đủ 0,6 giây chờ xác nhận.
 
 Đây là ví dụ áp dụng [quy trình phát triển theo vai trò](../docs/agency/README.md) bằng cách thực hiện tuần tự. Không thay đổi mô hình, ngưỡng hoặc kết quả của [thử nghiệm gốc](urfd-pilot.md).
@@ -31,7 +33,7 @@ Lệnh `trace:fall` dùng nửa RGB 320 × 240 của video cam0, chạy lại c�
 | 2,4 | Độ hạ còn 0,84754 lần chiều dài thân tham chiếu | Điều kiện `stillLow` sai, ứng viên bị hủy |
 | 2,6–2,8 | Không có ứng viên mới | Không ghi sự kiện |
 
-Theo [quy tắc hiện tại](../src/core/fall.js), một lần mất dấu ngắn vẫn có thể giữ ứng viên. Mẫu hợp lệ tiếp theo ở giây 2,4 làm mất ứng viên trong lần chạy này. Số đo sát ngưỡng nên khác biệt giải mã hoặc phiên bản mô hình có thể ảnh hưởng kết quả.
+Theo [quy tắc bản 0.1](https://github.com/trongcheckmateking/CV/blob/5538d71/src/core/fall.js), một lần mất dấu ngắn vẫn có thể giữ ứng viên. Mẫu hợp lệ tiếp theo ở giây 2,4 làm mất ứng viên trong lần chạy này. Số đo sát ngưỡng nên khác biệt giải mã hoặc phiên bản mô hình có thể ảnh hưởng kết quả.
 
 ## Kiểm tra chéo
 

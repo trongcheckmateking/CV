@@ -1,7 +1,7 @@
 import { mkdtemp, rm, mkdir, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { build } from 'esbuild';
+import { traceBundle } from './trace-bundle.js';
 import { withApp } from './browser.js';
 import { prepareRGB } from './urfd-input.js';
 
@@ -11,17 +11,9 @@ if (![3, 5, 8].includes(rate)) throw new Error('Chọn 3, 5 hoặc 8 FPS.');
 const dir = await mkdtemp(join(tmpdir(), 'sv-trace-'));
 try {
   const rgb = prepareRGB('data/urfd', dir, id);
-  const { outputFiles } = await build({
-    entryPoints: ['scripts/trace-browser.js'],
-    format: 'iife',
-    globalName: 'SafeVisionTrace',
-    write: false,
-    bundle: true,
-    target: 'es2022',
-  });
   await withApp(async ({ page, load }) => {
     await load(rgb);
-    await page.addScriptTag({ content: outputFiles[0].text });
+    await page.addScriptTag({ content: await traceBundle() });
     const trace = await page.evaluate((fps) => window.SafeVisionTrace.inspect(fps), rate);
     const target = 'runs/' + id + '-' + rate + 'fps.json';
     await mkdir('runs', { recursive: true });

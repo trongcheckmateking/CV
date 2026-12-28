@@ -1,5 +1,7 @@
 # Thử nghiệm thăm dò trên UR Fall Detection Dataset
 
+> Bảng dưới ghi kết quả lịch sử của bản 0.1. Lệnh `experiment:urfd` chạy phiên bản đang dựng. Xem [so sánh 0.1 và 0.2 trên cùng mẫu](v0.2.md) để tái lập cả hai quy tắc.
+
 **Kết quả ở cấp clip** — 4 dương tính thật, 1 âm tính giả, 5 âm tính thật, 0 dương tính giả. Đây là phép thử nhỏ trên một góc camera. Chưa thể ước lượng tần suất báo nhầm mỗi ngày hoặc độ an toàn khi dùng tại nhà.
 
 | Clip camera 0 | Nhãn gốc | Mốc ứng viên đầu tiên (giây) | Kết quả |
@@ -29,7 +31,7 @@ npm run build
 npm run experiment:urfd -- data/urfd 11 15
 ```
 
-Kết quả được ghi vào `runs/urfd-11-15.json`. Script dùng FFmpeg cắt nửa phải 320 × 240 của bản xem trước 640 × 240 để lấy RGB, bỏ ảnh độ sâu và âm thanh. Video tạm được xóa khi script kết thúc. Trình duyệt chạy ngoại tuyến ở 5 mẫu/giây, một người, không bật vùng đồ vật. Dự đoán dương khi clip có ít nhất một sự kiện. Mốc trong bảng là thời điểm ứng viên, không phải độ trễ cảnh báo.
+Kết quả được ghi vào `runs/urfd-11-15.json`. Script dùng FFmpeg cắt nửa phải 320 × 240 của bản xem trước 640 × 240 để lấy RGB, bỏ ảnh độ sâu và âm thanh. Video tạm được xóa khi script kết thúc. Trình duyệt chạy ngoại tuyến ở 5 mẫu/giây, một người, không bật vùng đồ vật. Dự đoán dương khi clip có ít nhất một sự kiện `fall`. Mốc trong bảng là thời điểm ứng viên, không phải độ trễ cảnh báo.
 
 ## Kiểm tra vùng đồ vật
 

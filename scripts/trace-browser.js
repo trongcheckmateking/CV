@@ -7,6 +7,7 @@ export async function inspect(rate) {
   const video = document.getElementById('movie');
   const aspect = video.videoWidth / video.videoHeight;
   const rule = new FallRule();
+  const original = new FallRule({ hysteresis: false });
   const rows = [];
   const options = { rate, usePose: true, zone: null };
   for await (const sample of analyze(video, options, () => false)) {
@@ -14,6 +15,7 @@ export async function inspect(rate) {
     const body = torso(sample.points, aspect);
     const before = rule.candidate;
     const evt = rule.push(t, body);
+    const baseline = original.push(t, body);
     const reference = rule.candidate?.prev ?? before?.prev;
     const actual = sample.events.find((e) => e.kind === 'fall');
     if (JSON.stringify(evt) !== JSON.stringify(actual))
@@ -28,7 +30,9 @@ export async function inspect(rate) {
       standingSamples: rule.history.length,
       candidate: rule.candidate?.mode ?? null,
       since: rule.candidate?.t ?? null,
+      review: sample.events.some((e) => e.kind === 'review'),
       confirmed: evt?.mode ?? null,
+      baseline: baseline?.mode ?? null,
     });
   }
   return { duration: video.duration, rows };

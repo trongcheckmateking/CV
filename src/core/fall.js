@@ -21,7 +21,8 @@ export function torso(points, aspect) {
   return { x: ((s.x + h.x) / 2) * aspect, y: (s.y + h.y) / 2, up: dy / length, length };
 }
 export class FallRule {
-  constructor({ hysteresis = true } = {}) {
+  constructor({ hysteresis = true, stablePose = false } = {}) {
+    this.stablePose = stablePose;
     this.hysteresis = hysteresis;
   }
 
@@ -72,7 +73,12 @@ export class FallRule {
         mode === 'tilt'
           ? reached || maintained
           : body.y - prev.y >= Math.max(0.23, 0.9 * prev.length);
-      if (!stillLow) this.candidate = null;
+      // Two consecutive upright observations are stronger evidence of recovery
+      // than an isolated (possibly noisy) angle while the torso is still low.
+      const recovered =
+        this.stablePose && mode === 'tilt' && standing && t - this.candidate.uprightAt <= 0.4;
+      this.candidate.uprightAt = standing ? t : -Infinity;
+      if (!stillLow || recovered) this.candidate = null;
       else if (t - start >= 0.6 - 1e-6) {
         this.blocked = true;
         this.candidate = null;
@@ -95,7 +101,14 @@ export class FallRule {
         prev,
         mode: tilted ? 'tilt' : 'drop',
         deep: body.y - prev.y >= 0.85 * prev.length,
+        uprightAt: -Infinity,
       };
-    } else if (standing) this.history.push({ ...body, t });
+    } else if (standing) {
+      // Foreshortening can make the torso appear tiny during a bend. Do not
+      // use a collapsed length as a new ruler for the following samples.
+      if (this.stablePose && nearby.some((p) => t - p.t <= 1 && body.length < 0.6 * p.length))
+        return;
+      this.history.push({ ...body, t });
+    }
   }
 }

@@ -1,0 +1,40 @@
+# Lộ trình từ video ghi sẵn tới camera gia đình
+
+Bản 0.1 tập trung vào đồ án cá nhân với laptop có sẵn, không thuê dịch vụ suy luận. Mỗi giai đoạn sau cần bằng chứng hoạt động trước khi triển khai rộng hơn.
+
+| Mốc | Việc cần làm | Bằng chứng hoàn thành |
+|---|---|---|
+| 0.1 · Đã có | Tệp video, tư thế một người, một vùng đồ vật, xem lại và CSV | Kiểm thử quy tắc, kiểm thử ngoại tuyến và [kết quả ban đầu](../experiments/urfd-pilot.md) |
+| 0.2 · Tuần 1–2 | Đo hiệu năng ThinkPad với video webcam và Imou. Ghi đúng mã CPU, RAM, cấu hình nguồn | Bảng tốc độ và bộ nhớ theo 3 mức FPS và từng nhánh, nhật ký lỗi giải mã |
+| 0.3 · Tuần 3–5 | Xây tập nhãn đồ vật. Chạy đối chứng về thời gian và che khuất. Nghiên cứu ca ngã bị bỏ sót | Phân tích theo từng lớp, ngày/đêm, tốc độ và góc máy |
+| 0.4 · Tuần 6–8 | Kiểm tra tính ổn định khi đổi ánh sáng, xây mô hình đối chứng phát hiện và theo dõi vật thể nếu cần | So sánh độ chính xác và chi phí với cách khoanh vùng. Chốt ngưỡng trước kiểm tra cuối |
+| 1.0 · Tuần 9–12 | Chạy tập kiểm tra tách biệt, viết báo cáo, quay demo với dữ liệu cho phép | Bảng kết quả, ca lỗi, mã nguồn tái lập và video minh họa |
+| Sau môn học | Thử luồng trực tiếp một camera, rồi đánh giá khả năng chạy liên tục | Nhật ký theo các đợt 1 giờ, 8 giờ, 24 giờ và 7 ngày |
+
+## Thiết kế dự kiến khi cần chạy 24/7
+
+```mermaid
+flowchart LR
+  IP["Imou trong LAN"] --> IO["Dịch vụ đọc luồng cục bộ"]
+  IO --> Q["Hàng đợi giới hạn kích thước"]
+  Q --> AI["Ước lượng tư thế và vùng ảnh"]
+  AI --> C["AnalysisSession riêng cho từng camera"]
+  C --> DB["Nhật ký sự kiện cục bộ"]
+  C --> AL["Hàng đợi thông báo tùy chọn"]
+  IO --> R["Bộ đệm video ghi vòng"]
+  R --> CL["Đoạn trích khi có sự kiện"]
+  C --> CL
+```
+
+- Kiểm tra chính xác mã Imou, phần mềm thiết bị, quyền xem nội bộ và hỗ trợ RTSP/ONVIF. Trình duyệt thông thường không đọc RTSP trực tiếp. Ưu tiên thử với webcam nếu chưa có luồng nội bộ tương thích.
+- Chuyển vòng lặp xử lý vào dịch vụ nền thay cho thao tác tua hiện tại. Ánh xạ đầu ra mô hình vào cùng quy ước điểm khớp, thời gian và tọa độ của [AnalysisSession](architecture.md). Mô hình thay thế cần đối chiếu trên cùng các clip.
+- Dùng hàng đợi giới hạn, ưu tiên ảnh mới, đo số mẫu bị bỏ. Thời gian dùng đồng hồ tăng đơn điệu. Tách từng camera và khởi tạo lại trạng thái khi mất kết nối. Sau khi camera xoay, cần xác nhận lại vùng và vật thật trước khi dùng ảnh chuẩn mới.
+- Khi ngắt mạng, lưu sự kiện tại máy. Thử nối lại với khoảng chờ tăng dần. Phân biệt rõ mất tín hiệu với không phát hiện sự kiện. Kiểm tra tự khởi động, dung lượng lưu trữ, chế độ ngủ, nhiệt và điện năng.
+- Tài khoản camera chỉ cần quyền đọc. Giữ thông tin truy cập ngoài Git và nhật ký. Không đưa cổng camera ra Internet. Tắt gửi ảnh ra ngoài theo mặc định. Chỉ bật gửi thông báo cho người được phép.
+- Ghi số giờ thực sự quan sát được, tỷ lệ thời gian gián đoạn, độ trễ P95 và số báo nhầm trên giờ theo từng nhánh. Có kế hoạch xóa đoạn trích cũ.
+
+## Điều kiện thực tế
+
+Một laptop mang đi học hoặc đang ngủ không thể giám sát nhà liên tục. Cần máy hoạt động tại nhà, nguồn điện và kết nối ổn định. Chi phí vận hành phụ thuộc công suất tăng thêm. Số kWh mỗi tháng xấp xỉ công suất trung bình tính bằng W nhân 24 nhân số ngày rồi chia 1.000.
+
+Chỉ dùng bản thử để nghiên cứu và hỗ trợ xem lại. Không dùng làm phương tiện bảo vệ tính mạng hoặc tài sản duy nhất.

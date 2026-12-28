@@ -1,0 +1,52 @@
+# Đề cương thực nghiệm
+
+**Đề tài đề xuất** — Phát hiện dấu hiệu té ngã và thay đổi vùng bảo vệ trong video gia đình bằng thông tin không gian và thời gian trên CPU.
+
+Mục tiêu chính của môn học là đánh giá dấu hiệu té ngã. Vùng đồ vật là bài toán thứ hai để kiểm tra khả năng dùng chung quy trình xử lý video. Hai tác vụ có nhãn chuẩn và chỉ số riêng.
+
+## Giả thuyết và đối chứng
+
+| Mã | Biến thể cần đo | Câu hỏi |
+|---|---|---|
+| F0 | Chỉ xét độ nghiêng thân trên từng ảnh | Cúi hoặc nằm nghỉ có gây cảnh báo nhầm không? |
+| F1 | F0 cùng độ hạ tâm thân, cửa sổ thời gian và xác nhận tư thế thấp | Cần chờ bao lâu để giảm báo nhầm? |
+| F2 | F1 cùng nhánh hạ nhanh khi thân trông gần thẳng | Có giảm bỏ sót khi người ngã về phía máy quay không? |
+| Z0 | So sánh vùng với ảnh đầu, không yêu cầu thời gian duy trì | Bóng đổ và người đi ngang gây bao nhiêu báo nhầm? |
+| Z1 | Z0 với hai giây duy trì và điều kiện khôi phục | Giảm được bao nhiêu lần báo lặp? |
+| Z2 | Z1 với bộ lọc các khớp che vùng | Lợi ích có đủ bù cho chi phí chạy tư thế không? |
+
+Bản 0.1 triển khai F2, Z1 khi tắt tư thế và Z2 khi bật tư thế. F0, F1 và Z0 là đối chứng đề xuất cho đợt tiếp theo. Chưa có bằng chứng phương pháp đang dùng vượt các đối chứng. Không dùng kết quả từ một nhóm clip để khẳng định tính mới.
+
+## Dữ liệu và phân chia
+
+- Dùng bộ [URFD](../experiments/urfd-pilot.md) cho tình huống ngã và sinh hoạt. Đã tham khảo các số 01–10 khi xây dựng quy tắc và xem kết quả 11–15 khi đánh giá thăm dò. Không dùng lại các mẫu đã xem như tập kiểm tra cuối cùng.
+- Cần tách người, phiên, phòng và camera giữa nhóm phát triển và nhóm đánh giá. Hai góc quay của cùng sự kiện phải nằm cùng nhóm. Nếu thiếu thông tin người tham gia, ghi rõ giới hạn đó.
+- Với Imou và webcam, gán nhãn riêng cho việc mang đồ khỏi vùng, che tạm thời, dịch vật trong vùng, thay đổi đèn, rung nhẹ và không hoạt động. Tách ngày, đêm và hồng ngoại. Xem [quy ước dữ liệu](../data/README.md).
+- Một người gán nhãn từ video gốc trước khi xem dự đoán. Với ca khó nên có người thứ hai kiểm tra. Ghi riêng các ca không thể kết luận.
+
+## Cách đo
+
+1. **Cấp clip**. Có ít nhất một cảnh được đánh dấu là dự đoán dương. Cách này dùng cho phép thử nhỏ với URFD, có thể che giấu sai lệch thời điểm.
+2. **Cấp sự kiện**. Đề xuất ghép từng dự đoán với đúng một nhãn cùng loại trong cùng clip. Chọn nhãn gần nhất chưa ghép có thời điểm bắt đầu cách tối đa hai giây. Chốt sai số cho phép và quy tắc gộp trước khi mở tập kiểm tra. Dự đoán thừa là FP, nhãn chưa khớp là FN.
+3. **Độ chính xác**. Báo số TP, FP, FN. Tính precision = TP / (TP + FP), recall = TP / (TP + FN), F1 = 2TP / (2TP + FP + FN). Mẫu số bằng 0 thì để trống và giải thích. Báo FP mỗi giờ quan sát cùng tổng số giờ.
+4. **Độ trễ**. So thời điểm xác nhận `at` với thời điểm thật theo nhãn. Đo trung vị và P95 theo từng loại sự kiện. Tách độ trễ do chờ bằng chứng trong video với thời gian CPU thực thi.
+5. **Tài nguyên**. Chạy cùng tập clip ở 3, 5 và 8 FPS. Cố định độ phân giải, trình duyệt, phiên bản mô hình và chế độ nguồn. Ghi CPU, RAM cực đại, số mẫu thấy rõ người và tỷ lệ thời lượng video trên thời gian chạy. Lặp ít nhất ba lượt. Đo riêng lần nạp mô hình đầu tiên.
+
+## Phân tích sai số
+
+Kiểm tra trực tiếp các cảnh bỏ sót và báo nhầm. Phân nhóm theo tốc độ, hướng ngã, phần thân ra ngoài hình, độ cao camera, người thứ hai, thay đổi ánh sáng và hình dạng vật. Lưu mã clip cùng giải thích, không đưa hình người trong nhà vào báo cáo công khai khi chưa được phép.
+
+## Bố cục báo cáo môn học
+
+1. Bài toán, người dùng, phạm vi và rủi ro an toàn.
+2. Nghiên cứu liên quan về BlazePose, nhận diện sự kiện theo thời gian và phát hiện biến đổi nền.
+3. Dữ liệu, nhãn, phân chia, bảo mật và thước đo.
+4. Phương pháp đối chứng và các thành phần cải tiến.
+5. Bảng kết quả theo tác vụ, mức lấy mẫu và chi phí tính toán.
+6. Phân tích ca lỗi, giới hạn bằng chứng và điều kiện thử luồng liên tục.
+
+## Tài liệu khởi đầu
+
+- Bazarevsky và cộng sự (2020), [BlazePose: On-device Real-time Body Pose tracking](https://arxiv.org/abs/2006.10204).
+- Kwolek và Kepski (2014), [Human fall detection on embedded platform using depth maps and wireless accelerometer](https://fenix.ur.edu.pl/~mkepski/ds/uf.html). Phép thử SafeVision chỉ sử dụng RGB.
+- Google AI Edge, [Pose Landmarker for Web](https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker/web_js).

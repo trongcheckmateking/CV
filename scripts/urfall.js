@@ -2,7 +2,7 @@
 import { mkdtemp, rm, writeFile, mkdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
-import { execFileSync } from 'node:child_process';
+import { prepareRGB } from './urfd-input.js';
 import { withApp } from './browser.js';
 
 const folder = process.argv[2] || 'data/urfd';
@@ -17,24 +17,7 @@ try {
     for (const kind of ['fall', 'adl']) {
       for (let i = first; i <= last; i++) {
         const id = kind + '-' + String(i).padStart(2, '0');
-        const rgb = join(scratch, id + '.mp4');
-        execFileSync('ffmpeg', [
-          '-v',
-          'error',
-          '-i',
-          join(folder, id + '-cam0.mp4'),
-          '-vf',
-          'crop=320:240:320:0',
-          '-pix_fmt',
-          'yuv420p',
-          '-an',
-          '-c:v',
-          'libx264',
-          '-crf',
-          '16',
-          rgb,
-        ]);
-        await load(rgb);
+        await load(prepareRGB(folder, scratch, id));
         const status = await analyze();
         const evidence = await page.locator('.event .time').allTextContents();
         const actual = kind === 'fall';

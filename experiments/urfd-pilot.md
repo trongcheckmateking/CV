@@ -15,7 +15,7 @@
 | adl-14 | Hoạt động thường ngày | — | TN |
 | adl-15 | Hoạt động thường ngày | — | TN |
 
-Số 01–10 đã được dùng trong quá trình điều chỉnh, bao gồm ca mất dấu và góc thân nhiễu. Giữ nguyên ngưỡng khi thử 11–15. Các số này không bảo đảm độc lập về người và căn phòng. Clip `fall-13` có 14/15 mẫu thấy rõ thân nhưng không được đánh dấu. Chưa xác định nguyên nhân. Cần xem diễn biến góc và độ hạ thân trước khi đề xuất sửa.
+Số 01–10 đã được dùng trong quá trình điều chỉnh, bao gồm ca mất dấu và góc thân nhiễu. Giữ nguyên ngưỡng khi thử 11–15. Các số này không bảo đảm độc lập về người và căn phòng. Clip `fall-13` có 14/15 mẫu thấy rõ thân nhưng không được đánh dấu. Xem [phân tích theo thời gian của fall-13](fall-13.md) để biết khi nào ứng viên ngã bị hủy.
 
 ## Chạy lại
 

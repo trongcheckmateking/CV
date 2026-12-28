@@ -43,6 +43,19 @@ Mở **`dist/SafeVision.html`**. Trên Windows có thể dùng `Start-Process .\
 
 Trong [phép thử thăm dò trên 10 clip UR Fall](experiments/urfd-pilot.md), hệ thống đánh dấu **4/5 clip ngã** và **0/5 clip sinh hoạt thường ngày**. Mẫu quá nhỏ để suy ra hiệu quả trong gia đình. Nhánh đồ vật mới được kiểm tra bằng dữ liệu mô phỏng.
 
+## Phát triển cùng Codex
+
+Dự án có [6 vai trò chuyên môn](docs/agency/README.md) lấy cảm hứng từ [Agency Agents](https://github.com/msitarzewski/agency-agents). Chọn vai trò trong [AGENTS.md](AGENTS.md) để phân tích thuật toán, thiết kế thí nghiệm, phát triển giao diện, đo hiệu năng, kiểm thử hoặc rà soát quyền riêng tư.
+
+Sau khi cài thư viện, dùng hai lệnh sau để liệt kê vai trò và in lời nhắc mẫu tại máy.
+
+```sh
+npm run agents
+npm run --silent agents -- sv_cv "Phân tích ca fall-13, so sánh với fall-12 và giữ nguyên ngưỡng"
+```
+
+Xem [phân tích ca bỏ sót fall-13](experiments/fall-13.md) để tái hiện kết quả trên ba nhịp lấy mẫu. Các vai trò là công cụ hỗ trợ phát triển, tách khỏi ứng dụng chạy video.
+
 ## Bản đồ dự án
 
 | Thư mục | Trách nhiệm |
@@ -58,7 +71,7 @@ Trong [phép thử thăm dò trên 10 clip UR Fall](experiments/urfd-pilot.md), 
 
 ## Kiểm thử
 
-- `npm test` chạy các kiểm thử quy tắc trên Node.js.
+- `npm test` kiểm tra quy tắc video, cấu hình vai trò và công cụ tạo lời nhắc trên Node.js.
 - `npm run check` chạy kiểm thử, đóng gói và mở ứng dụng ngoại tuyến để phân tích clip tổng hợp. Cần Chrome và FFmpeg hỗ trợ libx264 trong PATH. Có thể đặt `CHROME_PATH` trỏ tới Chrome hoặc Chromium.
 - `npm run experiment:urfd` chạy lại phép thử khi đã chuẩn bị các clip theo [hướng dẫn URFD](experiments/urfd-pilot.md).
 - `npm run format` định dạng mã nguồn.

@@ -1,3 +1,4 @@
+import { motionHeight, motionWidth, motionRegion } from '../core/motion.js';
 import { openYOLOX } from './yolox.js';
 import { openPose } from './pose.js';
 import { seekTo } from './video.js';
@@ -27,6 +28,21 @@ function makeTileReader(source, zone) {
   };
 }
 
+function makeMotionReader(source) {
+  const tile = document.createElement('canvas');
+  tile.width = motionWidth;
+  tile.height = motionHeight;
+  const ctx = tile.getContext('2d', { willReadFrequently: true });
+  let previous;
+  return () => {
+    ctx.drawImage(source, 0, 0, motionWidth, motionHeight);
+    const current = ctx.getImageData(0, 0, motionWidth, motionHeight).data;
+    const region = previous ? motionRegion(previous, current, source.width / source.height) : null;
+    previous = current;
+    return region;
+  };
+}
+
 // One decoded sample at a time. Never draw overlays into the reference image.
 export async function* analyze(
   video,
@@ -38,6 +54,7 @@ export async function* analyze(
   raw.width = Math.round(video.videoWidth * scale);
   raw.height = Math.round(video.videoHeight * scale);
   const ctx = raw.getContext('2d', { willReadFrequently: true });
+  const readMotion = usePose ? makeMotionReader(raw) : null;
   const sample = zone ? makeTileReader(raw, zone) : null;
   const loading = performance.now();
   let engine = null;
@@ -83,10 +100,11 @@ export async function* analyze(
         throw new Error(poseError, { cause });
       }
     }
+    const motion = readMotion?.() ?? null;
     const posed = performance.now();
     const detections = detect ? await detect(raw) : [];
     const inferred = performance.now();
-    const result = session.push(t, points, sample?.(), detections);
+    const result = session.push(t, points, sample?.(), detections, motion);
     if ((i + 1) / rate >= video.duration) {
       const pending = session.fall?.finish(video.duration);
       if (pending) result.events.push(pending);
@@ -98,6 +116,6 @@ export async function* analyze(
       detect: inferred - posed,
       frame: performance.now() - start,
     };
-    yield { ...result, timing, points, elapsed: (performance.now() - began) / 1000 };
+    yield { ...result, timing, points, motion, elapsed: (performance.now() - began) / 1000 };
   }
 }

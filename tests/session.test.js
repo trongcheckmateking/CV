@@ -66,3 +66,31 @@ test('an unstable shoulder angle after a downward turn can still be reviewed', (
   ];
   assert.equal(samples.map((b, i) => rule.push(i / 5, b)).filter(Boolean).length, 1);
 });
+test('only a pose-enabled session combines frame motion with landmarks and exports its evidence', () => {
+  const points = (y) => {
+    const pts = Array(33).fill(null);
+    pts[11] = { x: 0.5, y: y - 0.09, visibility: 0.9 };
+    pts[23] = { x: 0.5, y: y + 0.09, visibility: 0.9 };
+    return pts;
+  };
+  const transition = [
+    [points(0.4), null],
+    [points(0.4), 0.4],
+    [points(0.48), 0.51],
+    [null, 0.63],
+    [null, 0.77],
+  ];
+  for (const pose of [true, false]) {
+    const session = new AnalysisSession({ pose, aspect: 1 });
+    const events = transition.flatMap(
+      ([pts, y], i) =>
+        session.push(i / 5, pts, null, [], y ? { x: 0.5, y, top: y - 0.1 } : null).events,
+    );
+    assert.equal(events.length, pose ? 1 : 0);
+    if (pose) {
+      assert.equal(events[0].mode, 'occluded');
+      assert.match(eventCSV(events, { rate: 5, usePose: true }), /"occluded"/);
+      assert.equal(session.fall.finish(1), undefined);
+    }
+  }
+});

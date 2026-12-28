@@ -1,11 +1,13 @@
 // Test-only adapter. Run the real video pipeline and replay its observations through
 // the same fall rule to inspect state. No images or raw landmarks leave the page.
 import { analyze } from '../src/browser/analyze.js';
+import { FallDetector } from '../src/core/fall-detector.js';
 import { torso, FallRule } from '../src/core/fall.js';
 
 export async function inspect(rate) {
   const video = document.getElementById('movie');
   const aspect = video.videoWidth / video.videoHeight;
+  const current = new FallDetector();
   const rule = new FallRule();
   const original = new FallRule({ hysteresis: false });
   const rows = [];
@@ -17,8 +19,9 @@ export async function inspect(rate) {
     const evt = rule.push(t, body);
     const baseline = original.push(t, body);
     const reference = rule.candidate?.prev ?? before?.prev;
+    const predicted = current.push(t, body, sample.motion);
     const actual = sample.events.find((e) => e.kind === 'fall');
-    if (JSON.stringify(evt) !== JSON.stringify(actual))
+    if (JSON.stringify(predicted) !== JSON.stringify(actual))
       throw new Error('Kết quả chạy lại lệch với AnalysisSession.');
     rows.push({
       t,
@@ -30,6 +33,10 @@ export async function inspect(rate) {
       standingSamples: rule.history.length,
       candidate: rule.candidate?.mode ?? null,
       since: rule.candidate?.t ?? null,
+      v03: actual?.mode ?? null,
+      v03Start: actual?.start ?? null,
+      motionY: sample.motion?.y ?? null,
+      motionTop: sample.motion?.top ?? null,
       review: sample.events.some((e) => e.kind === 'review'),
       confirmed: evt?.mode ?? null,
       baseline: baseline?.mode ?? null,

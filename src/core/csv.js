@@ -21,6 +21,7 @@ export function eventCSV(events, reviewed) {
       'loai_theo_doi',
       'vat_the',
       'co_nguoi_gan',
+      'quy_tac_nga',
     ],
   ];
   const box = reviewed.zone;
@@ -38,6 +39,7 @@ export function eventCSV(events, reviewed) {
       reviewed.category || '',
       e.item ?? '',
       e.personNear === undefined ? '' : e.personNear ? 'Có' : 'Chưa thấy',
+      e.mode ?? '',
     ]);
   }
   const body = rows

@@ -66,6 +66,7 @@
               </svg>
               Chọn video
             </button>
+            <button class="primary" id="start" disabled>Phân tích video</button>
           </div>
           <input id="file" type="file" accept="video/*,.mp4,.webm,.mov" hidden />
           <div id="stage">
@@ -103,6 +104,9 @@
             /><span id="clock" class="time"></span>
           </div>
           <div class="tools">
+            <label id="annotationLabel" hidden>
+              <input type="checkbox" id="annotations" checked />Hiện khung AI
+            </label>
             <small id="hint"
               >Để theo dõi đồ vật, kéo chuột khoanh sát món đồ ở khung hình đầu tiên.</small
             ><button id="clear" hidden>Bỏ vùng</button><button id="first" hidden>Về đầu</button>
@@ -125,8 +129,6 @@
               >Để đồ vật đứng yên khoảng một giây đầu. Kéo khoanh vùng nếu chỉ muốn theo dõi vật rời
               khỏi vùng đó.</small
             >
-          </div>
-          <div class="settings actionRow">
             <label
               >Lấy mẫu
               <select id="rate" aria-label="Số khung hình lấy mẫu mỗi giây">
@@ -135,7 +137,6 @@
                 <option value="8">8 FPS</option>
               </select></label
             >
-            <button class="primary" id="start" disabled>Phân tích video</button>
           </div>
           <div id="progressBox" hidden>
             <div id="status" role="status"></div>
@@ -163,6 +164,30 @@
               </p>
             </div>
             <div id="events"></div>
+            <div id="comparison" hidden>
+              <table aria-label="So sánh cảnh báo nghi ngã trên cùng video">
+                <thead>
+                  <tr>
+                    <th>Phát hiện ngã</th>
+                    <th>Số cảnh</th>
+                    <th>Báo lần đầu</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr id="prior">
+                    <th>v0.2</th>
+                    <td></td>
+                    <td></td>
+                  </tr>
+                  <tr id="current">
+                    <th>v0.3</th>
+                    <td></td>
+                    <td></td>
+                  </tr>
+                </tbody>
+              </table>
+              <small>Cùng video và nhịp lấy mẫu. Cần xem lại để biết cảnh nào báo đúng.</small>
+            </div>
           </section>
           <section class="panel measure">
             <div class="row">

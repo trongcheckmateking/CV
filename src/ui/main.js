@@ -3,6 +3,7 @@ import { analyze } from '../browser/analyze.js';
 import { categories } from '../core/yolox.js';
 import { measure, clearMeasure } from './measure.js';
 import { eventCSV, titles } from '../core/csv.js';
+import { FallRule, torso } from '../core/fall.js';
 const $ = (s) => document.getElementById(s);
 const video = $('movie'),
   screenCanvas = $('overlay'),
@@ -49,6 +50,7 @@ function controls() {
   $('clear').hidden = !zone || busy;
   $('first').hidden = !ready || busy || draw;
   $('playRow').hidden = !ready;
+  $('annotationLabel').hidden = busy || !replay.size;
   for (const k of [
     'demoButton',
     'change',
@@ -78,11 +80,13 @@ function controls() {
         : 'Đang đọc các khung hình đã lấy mẫu.'
       : zone
         ? 'Đã chọn vùng đồ vật. Khung hình đầu tiên là mốc so sánh.'
-        : !$('demoBadge').hidden
-          ? 'Bấm “Phân tích video” để thử. Kéo thả video của bạn vào đây để đổi clip.'
-          : !ready || draw
-            ? 'Kéo chuột trên hình đầu để chọn một vùng cố định hoặc bật theo dõi đồ vật bên dưới.'
-            : 'Bấm “Về đầu” để khoanh vùng đồ vật.';
+        : reviewed && replay.size
+          ? 'Khung AI hiển thị theo mẫu gần nhất đã phân tích.'
+          : !$('demoBadge').hidden
+            ? 'Bấm “Phân tích video” để thử. Kéo thả video của bạn vào đây để đổi clip.'
+            : !ready || draw
+              ? 'Kéo chuột trên hình đầu để chọn một vùng cố định hoặc bật theo dõi đồ vật bên dưới.'
+              : 'Bấm “Về đầu” để khoanh vùng đồ vật.';
   for (const n of $('events').querySelectorAll('button,select')) n.disabled = busy;
 }
 function clearResults() {
@@ -91,6 +95,7 @@ function clearResults() {
   $('events').replaceChildren();
   $('blank').hidden = false;
   $('reviewNote').hidden = true;
+  $('comparison').hidden = true;
   $('moveCount').textContent = '—';
   replay.clear();
   $('fallCount').textContent = '—';
@@ -163,13 +168,29 @@ function paint(points, tone = '#89f7cb', objects = []) {
     }
   }
 }
+// Only retain the joints used by paint, never the face or video frames.
+function limbs(points) {
+  if (!points) return;
+  const joints = [];
+  for (const i of [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28]) {
+    const { x, y, visibility } = points[i];
+    joints[i] = { x, y, visibility };
+  }
+  return joints;
+}
+function repaint(time) {
+  if (busy || !reviewed || origin) return;
+  const entry = $('annotations').checked
+    ? replay.get(Math.floor(time * reviewed.rate + 1e-5))
+    : null;
+  paint(entry?.points, undefined, entry?.objects);
+}
 function clock() {
   $('clock').textContent = stamp(video.currentTime) + ' / ' + stamp(video.duration || 0);
   $('seek').value = video.currentTime;
   if (!busy) {
     controls();
-    if (reviewed?.category && !origin)
-      paint(null, undefined, replay.get(Math.floor(video.currentTime * reviewed.rate + 0.00001)));
+    repaint(video.currentTime);
   }
 }
 function pauseOrPlay() {
@@ -187,6 +208,14 @@ video.onpause = () => {
   controls();
 };
 video.ontimeupdate = clock;
+$('annotations').onchange = clock;
+if (video.requestVideoFrameCallback) {
+  const frame = (_, { mediaTime }) => {
+    if (!video.paused) repaint(mediaTime);
+    video.requestVideoFrameCallback(frame);
+  };
+  video.requestVideoFrameCallback(frame);
+}
 $('play').onclick = pauseOrPlay;
 $('first').onclick = () => {
   video.pause();
@@ -378,6 +407,11 @@ function appendEvent(e) {
     stamp(e.start) +
     '</button></div><p></p><label>Đánh giá <select disabled><option>Chưa xem</option><option>Đúng</option><option>Báo nhầm</option><option>Chưa rõ</option></select></label>';
   node.querySelector('p').textContent = e.detail;
+  if (e.kind === 'fall') {
+    const timing = document.createElement('small');
+    timing.textContent = 'Bắt đầu ' + stamp(e.start) + ' · Báo nghi ngã ' + stamp(e.at);
+    node.querySelector('p').before(timing);
+  }
   node.querySelector('select').onchange = (ev) => (e.label = ev.target.value);
   node.querySelector('button').onclick = () => {
     video.pause();
@@ -385,6 +419,16 @@ function appendEvent(e) {
     pauseOrPlay();
   };
   $('events').appendChild(node);
+}
+function compareFalls(prior) {
+  const current = events.filter((e) => e.kind === 'fall');
+  for (const [id, list] of Object.entries({ prior, current })) {
+    const row = $(id).cells;
+    row[1].textContent = list.length;
+    row[2].textContent = list.length ? stamp(list[0].at) : '—';
+  }
+  $('current').cells[0].textContent = reviewed.useZoom ? 'v0.3 · Tìm xa' : 'v0.3';
+  $('comparison').hidden = false;
 }
 $('start').onclick = async () => {
   if (busy) {
@@ -401,6 +445,8 @@ $('start').onclick = async () => {
   stop = false;
   clearResults();
   reviewed = selected();
+  const baseline = usePose ? new FallRule() : null;
+  const prior = [];
   if (reviewed.category) $('moveCount').textContent = '0';
   if (usePose) $('fallCount').textContent = '0';
   if (zone) $('zoneCount').textContent = '0';
@@ -417,17 +463,17 @@ $('start').onclick = async () => {
     message(usePose || reviewed.category ? 'Đang nạp mô hình tại máy…' : 'Đang lấy hình mẫu…');
     for await (const result of analyze(video, reviewed, () => stop)) {
       const { points, score } = result;
+      const old = baseline?.push(n / rate, torso(points, screenCanvas.width / screenCanvas.height));
+      if (old) prior.push(old);
       elapsed = result.elapsed;
       if (result.hasBody) seen++;
       if (result.recoveredPoints) recovered++;
       result.events.forEach(appendEvent);
       armed = result.armed;
-      if (result.objects.length) replay.set(n, result.objects);
-      paint(
-        result.recoveredPoints ?? points,
-        result.changed ? '#ffb676' : '#89f7cb',
-        result.objects,
-      );
+      const detected = result.recoveredPoints ?? points;
+      if (result.objects.length || detected)
+        replay.set(n, { objects: result.objects, points: limbs(detected) });
+      paint(detected, result.changed ? '#ffb676' : '#89f7cb', result.objects);
       n++;
       bar.value = Math.min(1, n / rate / total);
       clock();
@@ -466,6 +512,7 @@ $('start').onclick = async () => {
       'Kết quả chỉ phản ánh các mẫu đã phân tích. Hãy kiểm tra lại video gốc.',
     );
     if (!stop) bar.value = 1;
+    if (usePose && !stop) compareFalls(prior);
   } catch (err) {
     console.error(err);
     message(err.message, true);
@@ -477,6 +524,7 @@ $('start').onclick = async () => {
     controls();
     if (!events.length && !video.error) video.currentTime = 0;
     if (events.length && !video.error) video.currentTime = Math.max(0, events[0].start - 3);
+    clock();
   }
 };
 $('csv').onclick = () => {

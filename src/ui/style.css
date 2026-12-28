@@ -276,7 +276,53 @@ select {
   font-weight: 500;
 }
 #start {
+  padding: 8px 16px;
+}
+.settings label:has(#rate) {
   margin-left: auto;
+}
+#annotationLabel {
+  font-size: 13px;
+  color: var(--accent);
+}
+.event small {
+  display: block;
+  font-size: 13px;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+  margin-top: 4px;
+}
+#comparison {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: #f3f7f7;
+}
+#comparison table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+#comparison th,
+#comparison td {
+  text-align: right;
+  padding: 3px 0;
+}
+#comparison th:first-child {
+  text-align: left;
+}
+#comparison thead {
+  color: var(--mut);
+  border-bottom: 1px solid var(--line);
+}
+#current {
+  color: var(--accent);
+  font-weight: 700;
+}
+#comparison small {
+  display: block;
+  margin-top: 6px;
+  font-size: 12px;
 }
 #progressBox {
   margin-top: 12px;
@@ -433,13 +479,19 @@ pre {
     min-height: 220px;
   }
   #start {
-    width: 100%;
+    flex: auto;
+    padding: 7px 10px;
   }
   .settings {
     justify-content: space-between;
   }
   .tools {
     align-items: start;
+    flex-wrap: wrap;
+  }
+  .tools small {
+    order: 2;
+    flex-basis: 100%;
   }
   #clock {
     font-size: 12px;
@@ -463,10 +515,6 @@ pre {
 #trackInfo {
   flex-basis: 100%;
   font-size: 13px;
-}
-.actionRow {
-  margin-top: 12px;
-  padding-top: 12px;
 }
 .counter {
   gap: 7px;

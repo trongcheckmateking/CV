@@ -38,6 +38,22 @@ try {
     assert.match(await analyze(), /25 mẫu/);
     assert.equal(await page.innerText('#fallCount'), '1');
     assert.equal(await page.locator('.event[data-kind=fall]').count(), 1);
+    assert.ok(await page.isVisible('#comparison'));
+    assert.match(await page.innerText('.event small'), /Bắt đầu .* · Báo nghi ngã /);
+    assert.match(await page.innerText('#prior'), /v0\.2\s+\d/);
+    assert.match(await page.innerText('#current'), /v0\.3\s+1\s+00:/);
+    const hasOverlay = () => {
+      const canvas = document.getElementById('overlay');
+      return canvas
+        .getContext('2d')
+        .getImageData(0, 0, canvas.width, canvas.height)
+        .data.some(Boolean);
+    };
+    await page.waitForFunction(hasOverlay);
+    await page.uncheck('#annotations');
+    assert.equal(await page.evaluate(hasOverlay), false);
+    await page.check('#annotations');
+    assert.equal(await page.evaluate(hasOverlay), true);
     const marked = page.waitForEvent('download');
     await page.click('#csv');
     assert.match(
@@ -46,6 +62,8 @@ try {
     );
     await load(clip);
     assert.ok(await page.isHidden('#demoBadge'));
+    assert.ok(await page.isHidden('#comparison'));
+    assert.ok(await page.isHidden('#annotationLabel'));
     assert.equal(await page.locator('.event').count(), 0);
     assert.ok(await page.isVisible('#demoButton'));
     const b = await page.locator('#overlay').boundingBox();
@@ -71,6 +89,7 @@ try {
     await page.click('#play');
     await page.uncheck('#pose');
     await analyze();
+    assert.ok(await page.isHidden('#comparison'));
     assert.equal(await page.innerText('#zoneCount'), '1');
     // Nine short ROI-only passes. The measurement does not change event labels.
     await page.click('#bench');

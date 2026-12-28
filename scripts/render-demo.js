@@ -3,7 +3,7 @@ import { chromium } from 'playwright-core';
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 
-function paint(t) {
+function paint({ t, wide }) {
   const c = document.querySelector('canvas').getContext('2d');
   const box = (x, y, w, h, fill, r = 0) => {
     c.fillStyle = fill;
@@ -90,10 +90,19 @@ function paint(t) {
       v = clamp(v);
       return v * v * (3 - 2 * v);
     };
-  const u = clamp((t - 1.25) / 0.95),
+  const u = wide ? clamp((t - 2.0) / 0.68) : clamp((t - 1.25) / 0.95),
     k = smooth(u ** 1.7),
     lean = smooth(u),
     reach = smooth((u - 0.15) * 1.6);
+  const walk = wide ? smooth((t - 0.1) / 1.6) : 1;
+  const step = Math.sin(walk * 6 * Math.PI);
+  c.save();
+  if (wide) {
+    // Wider side view. Enter the frame, then slide forward while losing balance.
+    c.translate(-70 + 384 * walk + 54 * k, 344);
+    c.scale(0.5, 0.49);
+    c.translate(-290, -381);
+  }
   const theta = lean * 0.35 + 1.19 * k;
   const hip = [290 + 109 * k + 5 * lean, 216 + 139 * k + Math.sin(t * 3) * (1 - u)];
   const shoulder = [hip[0] + 110 * Math.sin(theta), hip[1] - 110 * Math.cos(theta)];
@@ -102,8 +111,14 @@ function paint(t) {
   for (const side of [-1, 1]) {
     const off = side * (15 - 11 * k);
     const h = [hip[0] + off, hip[1] - side * 4 * k];
-    const knee = [h[0] - 66 * k + 15 * Math.sin(Math.PI * u), h[1] + 73 * (1 - k) - side * 5 * k];
-    const ankle = [290 + off * 1.7 - 37 * k, 366 - side * 7 - 7 * k];
+    const knee = [
+      h[0] + side * step * 24 - 66 * k + 15 * Math.sin(Math.PI * u),
+      h[1] + 73 * (1 - k) - side * 5 * k,
+    ];
+    const ankle = [
+      290 + off * 1.7 - 37 * k + side * step * 32,
+      366 - side * 7 - 7 * k - Math.max(0, side * step * 11),
+    ];
     line(h, knee, 32, side === 1 ? '#273952' : '#1f2c42');
     line(knee, ankle, 24, side === 1 ? '#2e425c' : '#192940');
     line([knee[0] + 6, knee[1]], [ankle[0] + 6, ankle[1] - 3], 2, '#52647b');
@@ -163,8 +178,10 @@ function paint(t) {
   line([10, -8], [15, -7], 2, '#242930');
   c.restore();
   arm(1);
+  c.restore();
   return c.canvas.toDataURL('image/png').split(',')[1];
 }
+const wide = process.argv.includes('--wide');
 const binary =
   process.env.CHROME_PATH ||
   ['/usr/bin/google-chrome', '/usr/bin/chromium'].find((p) => existsSync(p));
@@ -174,7 +191,7 @@ try {
   await page.setContent('<canvas width="768" height="432"></canvas>');
   const images = [];
   for (let i = 0; i < 100; i++)
-    images.push(Buffer.from(await page.evaluate(paint, i / 20), 'base64'));
+    images.push(Buffer.from(await page.evaluate(paint, { t: i / 20, wide }), 'base64'));
   execFileSync(
     'ffmpeg',
     [
@@ -200,7 +217,7 @@ try {
       '-movflags',
       '+faststart',
       '-y',
-      'assets/fall-demo.mp4',
+      wide ? 'assets/fall-wide.mp4' : 'assets/fall-demo.mp4',
     ],
     { input: Buffer.concat(images) },
   );

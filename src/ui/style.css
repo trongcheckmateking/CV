@@ -512,6 +512,7 @@ pre {
   column-gap: 20px;
   row-gap: 10px;
 }
+#zoomInfo,
 #trackInfo {
   flex-basis: 100%;
   font-size: 13px;
@@ -615,6 +616,7 @@ pre {
   color: var(--accent);
   border-color: #a7cec8;
 }
+#wideButton,
 #demoButton {
   color: var(--accent);
   border-color: transparent;
@@ -623,6 +625,7 @@ pre {
   #filename {
     flex-basis: 100%;
   }
+  #wideButton,
   #demoButton,
   #change {
     padding: 6px 9px;

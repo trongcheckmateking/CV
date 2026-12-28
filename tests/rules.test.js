@@ -66,3 +66,23 @@ test('visible wrist on the protected region pauses the zone timer', () => {
   points[15] = point(0.1, 0.1);
   assert.equal(proximity(points, box), 0);
 });
+test('hysteresis keeps a confirmed deep drop through small oscillations, while the baseline loses it', () => {
+  const sample = (d) => ({ ...flat, y: upright.y + d * upright.length });
+  const trace = [upright, sample(1.02), null, sample(0.77), sample(0.81)];
+  const baseline = new FallRule({ hysteresis: false });
+  assert.equal(trace.map((b, i) => baseline.push(i / 5, b)).filter(Boolean).length, 0);
+  assert.equal(runFall(trace).length, 1);
+});
+test('a shallow bend never arms hysteresis and recovery clears a candidate', () => {
+  const at = (d) => ({ ...flat, y: upright.y + d * upright.length });
+  assert.equal(runFall([upright, at(0.75), at(0.73), at(0.74), at(0.77), at(0.78)]).length, 0);
+  assert.equal(runFall([upright, at(1), at(0.55), at(0.1), upright, upright]).length, 0);
+});
+test('end of a short clip is a separate review case, not a confirmed fall', () => {
+  const rule = new FallRule();
+  const still = { x: 0.4, y: 0.4, length: 0.2, up: 1 };
+  assert.equal(rule.push(0, still), undefined);
+  assert.equal(rule.push(0.2, { ...still, y: 0.7, up: 0.1 }), undefined);
+  assert.equal(rule.finish(0.25).kind, 'review');
+  assert.equal(rule.finish(0.25), undefined);
+});

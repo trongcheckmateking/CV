@@ -21,10 +21,28 @@ export function torso(points, aspect) {
   return { x: ((s.x + h.x) / 2) * aspect, y: (s.y + h.y) / 2, up: dy / length, length };
 }
 export class FallRule {
+  constructor({ hysteresis = true } = {}) {
+    this.hysteresis = hysteresis;
+  }
+
   history = [];
   candidate = null;
   last = null;
   blocked = false;
+
+  // At end-of-file only. An interrupted candidate is never counted as a detected fall.
+  finish(t) {
+    const candidate = this.candidate;
+    this.candidate = null;
+    if (!candidate?.deep) return;
+    return {
+      kind: 'review',
+      start: candidate.t,
+      at: t,
+      detail:
+        'Thân người hạ thấp gần cuối clip. Không đủ quan sát tiếp theo để xác nhận. Hãy xem lại đoạn cuối.',
+    };
+  }
 
   push(t, body) {
     this.history = this.history.filter((p) => t - p.t <= 1.6);
@@ -45,9 +63,14 @@ export class FallRule {
       const { prev, t: start, mode } = this.candidate;
       // Sau khi thấy thân xoay ngang, góc vai và hông dễ nhiễu lúc chạm đất.
       // Dùng độ hạ thân để xác nhận, không yêu cầu từng mẫu giữ cùng góc.
+      // Hysteresis: chỉ cho phép dao động sau khi có bằng chứng hạ thân đủ sâu.
+      const reached = body.y - prev.y >= 0.85 * prev.length;
+      const maintained =
+        this.hysteresis && this.candidate.deep && body.y - prev.y >= 0.65 * prev.length;
+      if (reached) this.candidate.deep = true;
       const stillLow =
         mode === 'tilt'
-          ? body.y - prev.y >= 0.85 * prev.length
+          ? reached || maintained
           : body.y - prev.y >= Math.max(0.23, 0.9 * prev.length);
       if (!stillLow) this.candidate = null;
       else if (t - start >= 0.6 - 1e-6) {
@@ -65,8 +88,14 @@ export class FallRule {
     const nearby = this.history.filter((p) => Math.abs(body.x - p.x) < 2.6 * p.length);
     const tilted = sideways && nearby.find((p) => body.y - p.y > 0.52 * p.length);
     const drop = nearby.find((p) => t - p.t <= 1 && body.y - p.y > Math.max(0.3, p.length));
-    if (tilted || drop)
-      this.candidate = { t, prev: tilted || drop, mode: tilted ? 'tilt' : 'drop' };
-    else if (standing) this.history.push({ ...body, t });
+    if (tilted || drop) {
+      const prev = tilted || drop;
+      this.candidate = {
+        t,
+        prev,
+        mode: tilted ? 'tilt' : 'drop',
+        deep: body.y - prev.y >= 0.85 * prev.length,
+      };
+    } else if (standing) this.history.push({ ...body, t });
   }
 }

@@ -9,7 +9,26 @@ test('MCF annotations use the corrected periods and camera offsets on the origin
   assert.equal(fallWindows(4, 1).length, 2);
   assert.deepEqual(fallWindows(24, 2), []);
   assert.throws(() => fallWindows(0, 1), RangeError);
-  assert.throws(() => fallWindows(1, 3), RangeError);
+  assert.deepEqual(fallWindows(2, 3), [{ start: 379 / 120, end: 409 / 120 }]);
+  assert.deepEqual(fallWindows(2, 4), [{ start: 395 / 120, end: 425 / 120 }]);
+  assert.equal(fallWindows(5, 5)[0].start, 329 / 120);
+  assert.equal(fallWindows(1, 8)[0].start, 9);
+  for (const id of [0, 9, 1.5, NaN, '2']) assert.throws(() => fallWindows(1, id), RangeError);
+});
+test('all eight cameras share the same 23 labelled events and differ only in offset', () => {
+  for (let camera = 1; camera <= 8; camera++) {
+    let total = 0;
+    for (let scenario = 1; scenario <= 24; scenario++) {
+      const reference = fallWindows(scenario, 1);
+      const current = fallWindows(scenario, camera);
+      total += current.length;
+      for (const [i, { start, end }] of current.entries()) {
+        assert.ok(start > 0 && end > start);
+        assert.ok(Math.abs(end - start - (reference[i].end - reference[i].start)) < 1e-6);
+      }
+    }
+    assert.equal(total, 23);
+  }
 });
 test('a sofa alert before a fall is a false alarm, and a missed fall still counts', () => {
   const labels = fallWindows(13, 1);

@@ -15,7 +15,7 @@ const first = Number(start),
 if (
   !['off', 'zoom'].includes(zoom) ||
   !['urfd', 'mcf'].includes(dataset) ||
-  !(camera === '1' || (dataset === 'mcf' && camera === '2')) ||
+  !(camera === '1' || (dataset === 'mcf' && /^[1-8]$/.test(camera))) ||
   ![3, 5, 8].includes(rate) ||
   !Number.isInteger(first) ||
   !Number.isInteger(last) ||
@@ -23,7 +23,7 @@ if (
   first > last ||
   last > (dataset === 'mcf' ? 24 : 40)
 )
-  throw new Error('Dùng compare:falls -- urfd|mcf đầu cuối 3|5|8 [off|zoom] [1|2]');
+  throw new Error('Dùng compare:falls -- urfd|mcf đầu cuối 3|5|8 [off|zoom] [1–8]');
 
 const clips = [];
 for (let i = first; i <= last; i++) {
@@ -110,7 +110,7 @@ try {
   await writeFile(
     'runs/falls-v04-' +
       [dataset, first, last, rate].join('-') +
-      (camera === '2' ? '-cam2' : '') +
+      (camera === '1' ? '' : '-cam' + camera) +
       (zoom === 'zoom' ? '-zoom' : '') +
       '.json',
     JSON.stringify(rows, null, 2),

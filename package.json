@@ -16,7 +16,8 @@
     "experiment:urfd": "node scripts/urfall.js",
     "trace:fall": "node scripts/trace-fall.js",
     "agents": "node scripts/agents.js",
-    "compare:urfd": "node scripts/compare-urfd.js"
+    "compare:urfd": "node scripts/compare-urfd.js",
+    "benchmark": "node scripts/benchmark.js"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "0.10.21",

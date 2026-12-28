@@ -4,9 +4,14 @@ import { cpus, platform } from 'node:os';
 import { promisify } from 'node:util';
 import { withApp } from './browser.js';
 
-const [file, mode = 'both'] = process.argv.slice(2);
-if (!file || !['pose', 'items', 'both'].includes(mode)) {
-  console.error('Dùng npm run benchmark -- "clip.mp4" [pose|items|both]');
+const [file, mode = 'both', distance = mode === 'items' ? 'off' : 'zoom'] = process.argv.slice(2);
+if (
+  !file ||
+  !['pose', 'items', 'both'].includes(mode) ||
+  !['off', 'zoom'].includes(distance) ||
+  (mode === 'items' && distance === 'zoom')
+) {
+  console.error('Dùng npm run benchmark -- "clip.mp4" [pose|items|both] [off|zoom]');
   process.exit(1);
 }
 
@@ -41,6 +46,7 @@ async function rssMiB(processes) {
 await withApp(async ({ page, load }) => {
   await load(file);
   await page.setChecked('#pose', mode !== 'items');
+  if (mode !== 'items') await page.setChecked('#zoom', distance === 'zoom');
   await page.setChecked('#track', mode !== 'pose');
   const browser = page.context().browser();
   const cdp = await browser.newBrowserCDPSession();
@@ -74,6 +80,7 @@ await withApp(async ({ page, load }) => {
   const pending = page.waitForEvent('download');
   await page.click('#exportBench');
   const report = JSON.parse(await readFile(await (await pending).path(), 'utf8'));
+  if (report.zoom !== (distance === 'zoom')) throw Error('Cấu hình tìm xa không khớp lượt đo.');
   report.machine = {
     platform: platform(),
     cpu: cpus()[0]?.model,
@@ -86,7 +93,7 @@ await withApp(async ({ page, load }) => {
     rssReads: reads,
   };
   await mkdir('runs', { recursive: true });
-  const out = 'runs/benchmark-' + mode + '-' + Date.now() + '.json';
+  const out = 'runs/benchmark-' + mode + '-' + distance + '-' + Date.now() + '.json';
   await writeFile(out, JSON.stringify(report, null, 2));
   console.table(
     report.summary.map((row) =>

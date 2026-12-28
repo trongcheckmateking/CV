@@ -22,6 +22,7 @@ export function eventCSV(events, reviewed) {
       'vat_the',
       'co_nguoi_gan',
       'quy_tac_nga',
+      'tim_lai_tu_the',
     ],
   ];
   const box = reviewed.zone;
@@ -40,6 +41,7 @@ export function eventCSV(events, reviewed) {
       e.item ?? '',
       e.personNear === undefined ? '' : e.personNear ? 'Có' : 'Chưa thấy',
       e.mode ?? '',
+      Number(!!reviewed.useZoom),
     ]);
   }
   const body = rows

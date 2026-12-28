@@ -16,6 +16,7 @@ function selected() {
   return {
     rate: +$('rate').value,
     usePose: $('pose').checked,
+    useZoom: $('pose').checked && $('zoom').checked,
     category: $('track').checked ? $('category').value : null,
     zone: zone ? { ...zone } : null,
   };
@@ -48,8 +49,19 @@ function controls() {
   $('clear').hidden = !zone || busy;
   $('first').hidden = !ready || busy || draw;
   $('playRow').hidden = !ready;
-  for (const k of ['demoButton', 'change', 'pose', 'track', 'category', 'rate', 'play', 'seek'])
+  for (const k of [
+    'demoButton',
+    'change',
+    'pose',
+    'zoom',
+    'track',
+    'category',
+    'rate',
+    'play',
+    'seek',
+  ])
     $(k).disabled = busy;
+  $('zoomLabel').hidden = !$('pose').checked;
   const canRun = ready && (zone || $('pose').checked || $('track').checked);
   $('start').disabled = busy ? stop || measuring : !canRun;
   $('start').textContent =
@@ -187,7 +199,7 @@ $('seek').oninput = () => {
     video.currentTime = +$('seek').value;
   }
 };
-for (const k of ['pose', 'track', 'category'])
+for (const k of ['pose', 'zoom', 'track', 'category'])
   $(k).onchange = () => {
     clearMeasure();
     controls();
@@ -235,6 +247,7 @@ for (const ev of ['dragover', 'dragleave', 'drop'])
 $('demoButton').onclick = () => {
   if (busy || !demoFile) return;
   $('pose').checked = true;
+  $('zoom').checked = false;
   $('track').checked = false;
   $('rate').value = '5';
   loadFile(demoFile);
@@ -397,6 +410,7 @@ $('start').onclick = async () => {
   bar.hidden = false;
   let n = 0,
     seen = 0,
+    recovered = 0,
     armed = 0,
     elapsed = 0;
   try {
@@ -405,10 +419,15 @@ $('start').onclick = async () => {
       const { points, score } = result;
       elapsed = result.elapsed;
       if (result.hasBody) seen++;
+      if (result.recoveredPoints) recovered++;
       result.events.forEach(appendEvent);
       armed = result.armed;
       if (result.objects.length) replay.set(n, result.objects);
-      paint(points, result.changed ? '#ffb676' : '#89f7cb', result.objects);
+      paint(
+        result.recoveredPoints ?? points,
+        result.changed ? '#ffb676' : '#89f7cb',
+        result.objects,
+      );
       n++;
       bar.value = Math.min(1, n / rate / total);
       clock();
@@ -433,6 +452,7 @@ $('start').onclick = async () => {
         speed.toFixed(2) +
         '× thời lượng thực' +
         (usePose ? ' · Thấy thân người ở ' + seen + '/' + n + ' mẫu.' : '') +
+        (reviewed.useZoom ? ' Tìm lại được ' + recovered + ' mẫu.' : '') +
         (reviewed.category
           ? noTarget
             ? ' Chưa xác lập được đồ vật. Kiểm tra loại vật, ánh sáng và vùng chọn.'

@@ -4,14 +4,14 @@ import { analyze } from '../src/browser/analyze.js';
 import { FallDetector } from '../src/core/fall-detector.js';
 import { torso, FallRule } from '../src/core/fall.js';
 
-export async function inspect(rate) {
+export async function inspect(rate, useZoom = false) {
   const video = document.getElementById('movie');
   const aspect = video.videoWidth / video.videoHeight;
   const current = new FallDetector();
   const rule = new FallRule();
   const original = new FallRule({ hysteresis: false });
   const rows = [];
-  const options = { rate, usePose: true, zone: null };
+  const options = { rate, useZoom, usePose: true, zone: null };
   for await (const sample of analyze(video, options, () => false)) {
     const t = rows.length / rate;
     const body = torso(sample.points, aspect);
@@ -19,7 +19,7 @@ export async function inspect(rate) {
     const evt = rule.push(t, body);
     const baseline = original.push(t, body);
     const reference = rule.candidate?.prev ?? before?.prev;
-    const predicted = current.push(t, body, sample.motion);
+    const predicted = current.push(t, body, sample.motion, torso(sample.recoveredPoints, aspect));
     const actual = sample.events.find((e) => e.kind === 'fall');
     if (JSON.stringify(predicted) !== JSON.stringify(actual))
       throw new Error('Kết quả chạy lại lệch với AnalysisSession.');
@@ -35,6 +35,7 @@ export async function inspect(rate) {
       since: rule.candidate?.t ?? null,
       v03: actual?.mode ?? null,
       v03Start: actual?.start ?? null,
+      recovered: !!sample.recoveredPoints,
       motionY: sample.motion?.y ?? null,
       motionTop: sample.motion?.top ?? null,
       reviewV02: t + 1 / rate >= video.duration && !!rule.candidate?.deep,

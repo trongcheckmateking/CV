@@ -15,7 +15,7 @@ export class AnalysisSession {
     this.previous = -1;
   }
 
-  push(seconds, points, rgba, detections = [], motion = null) {
+  push(seconds, points, rgba, detections = [], motion = null, recoveredPoints = null) {
     if (!Number.isFinite(seconds) || seconds < 0 || seconds <= this.previous)
       throw new RangeError('Sample times must be strictly increasing');
     if (
@@ -26,7 +26,8 @@ export class AnalysisSession {
     this.previous = seconds;
     const body = this.fall ? torso(points, this.aspect) : null;
     const events = [];
-    const event = this.fall?.push(seconds, body, motion);
+    const recovered = !body && this.fall ? torso(recoveredPoints, this.aspect) : null;
+    const event = this.fall?.push(seconds, body, motion, recovered);
     if (event) events.push(event);
     let score = 0;
     if (this.area) {
@@ -41,7 +42,7 @@ export class AnalysisSession {
       objects: tracked?.objects ?? [],
       armed: tracked?.armed ?? 0,
       score,
-      hasBody: !!body,
+      hasBody: !!(body || recovered),
       events,
       changed: !!this.area && score >= this.area.threshold,
     };

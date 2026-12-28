@@ -6,11 +6,12 @@ import { withApp } from './browser.js';
 import { prepareRGB } from './urfd-input.js';
 import { traceBundle } from './trace-bundle.js';
 
-const [dataset = 'urfd', start = '16', end = '30', fps = '5'] = process.argv.slice(2);
+const [dataset = 'urfd', start = '16', end = '30', fps = '5', zoom = 'off'] = process.argv.slice(2);
 const first = Number(start),
   last = Number(end),
   rate = Number(fps);
 if (
+  !['off', 'zoom'].includes(zoom) ||
   !['urfd', 'mcf'].includes(dataset) ||
   ![3, 5, 8].includes(rate) ||
   !Number.isInteger(first) ||
@@ -19,7 +20,7 @@ if (
   first > last ||
   last > (dataset === 'mcf' ? 24 : 40)
 )
-  throw new Error('Dùng compare:falls -- urfd|mcf đầu cuối 3|5|8');
+  throw new Error('Dùng compare:falls -- urfd|mcf đầu cuối 3|5|8 [zoom]');
 
 const clips = [];
 for (let i = first; i <= last; i++) {
@@ -40,7 +41,10 @@ try {
       await load(
         dataset === 'urfd' ? prepareRGB('data/urfd', temp, id) : join('data/mcf', id + '.mp4'),
       );
-      const trace = await page.evaluate((fps) => window.SafeVisionTrace.inspect(fps), rate);
+      const trace = await page.evaluate(
+        ([fps, useZoom]) => window.SafeVisionTrace.inspect(fps, useZoom),
+        [rate, zoom === 'zoom'],
+      );
       const label = (positive) => (fall ? (positive ? 'TP' : 'FN') : positive ? 'FP' : 'TN');
       const prior = label(trace.rows.some((row) => row.confirmed));
       const events = trace.rows
@@ -54,6 +58,7 @@ try {
         duration: trace.duration,
         visible: trace.rows.filter((r) => r.centerY !== null).length,
         samples: trace.rows.length,
+        recovered: trace.rows.filter((r) => r.recovered).length,
         events,
         review: trace.rows.some((r) => r.review),
       });
@@ -73,7 +78,10 @@ try {
   }
   await mkdir('runs', { recursive: true });
   await writeFile(
-    'runs/falls-' + [dataset, first, last, rate].join('-') + '.json',
+    'runs/falls-' +
+      [dataset, first, last, rate].join('-') +
+      (zoom === 'zoom' ? '-zoom' : '') +
+      '.json',
     JSON.stringify(rows, null, 2),
   );
 } finally {

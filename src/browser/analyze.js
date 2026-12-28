@@ -1,3 +1,4 @@
+import { makeRecovery } from './recover.js';
 import { motionHeight, motionWidth, motionRegion } from '../core/motion.js';
 import { openYOLOX } from './yolox.js';
 import { openPose } from './pose.js';
@@ -46,7 +47,7 @@ function makeMotionReader(source) {
 // One decoded sample at a time. Never draw overlays into the reference image.
 export async function* analyze(
   video,
-  { rate, usePose, zone, category, limit = Infinity },
+  { rate, usePose, zone, category, useZoom = false, limit = Infinity },
   isStopped,
 ) {
   const raw = document.createElement('canvas');
@@ -54,6 +55,7 @@ export async function* analyze(
   raw.width = Math.round(video.videoWidth * scale);
   raw.height = Math.round(video.videoHeight * scale);
   const ctx = raw.getContext('2d', { willReadFrequently: true });
+  const recover = usePose && useZoom ? makeRecovery(raw) : null;
   const readMotion = usePose ? makeMotionReader(raw) : null;
   const sample = zone ? makeTileReader(raw, zone) : null;
   const loading = performance.now();
@@ -92,19 +94,21 @@ export async function* analyze(
     if (isStopped()) break;
     ctx.drawImage(video, 0, 0, raw.width, raw.height);
     const decoded = performance.now();
-    let points = null;
+    let points = null,
+      recoveredPoints;
+    const motion = readMotion?.() ?? null;
     if (engine) {
       try {
         points = engine.detect(raw).landmarks[0];
+        recoveredPoints = recover?.(engine, motion, points);
       } catch (cause) {
         throw new Error(poseError, { cause });
       }
     }
-    const motion = readMotion?.() ?? null;
     const posed = performance.now();
     const detections = detect ? await detect(raw) : [];
     const inferred = performance.now();
-    const result = session.push(t, points, sample?.(), detections, motion);
+    const result = session.push(t, points, sample?.(), detections, motion, recoveredPoints);
     if ((i + 1) / rate >= video.duration) {
       const pending = session.fall?.finish(video.duration);
       if (pending) result.events.push(pending);
@@ -116,6 +120,13 @@ export async function* analyze(
       detect: inferred - posed,
       frame: performance.now() - start,
     };
-    yield { ...result, timing, points, motion, elapsed: (performance.now() - began) / 1000 };
+    yield {
+      ...result,
+      timing,
+      points,
+      recoveredPoints,
+      motion,
+      elapsed: (performance.now() - began) / 1000,
+    };
   }
 }

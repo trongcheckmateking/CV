@@ -109,6 +109,11 @@
           </div>
           <div class="settings">
             <label><input type="checkbox" checked id="pose" />Tìm dấu hiệu té ngã</label>
+            <label
+              id="zoomLabel"
+              title="Thử lại trên vùng chuyển động khi mất dấu. Có thể chậm hơn."
+              ><input type="checkbox" id="zoom" />Tìm lại người ở xa</label
+            >
             <label><input type="checkbox" id="track" />Theo dõi đồ vật</label>
             <label id="chooseCategory" hidden
               >Loại đồ vật
@@ -213,9 +218,10 @@
             thao tác.
           </li>
           <li>
-            <b>Tư thế.</b> Chọn video thấy rõ vai và hông của một người. Thử cảnh đi, cúi, ngồi
-            xuống để kiểm tra báo nhầm. Dùng bộ dữ liệu nghiên cứu được cấp phép khi cần mẫu ngã.
-            Đừng tự ngã để quay thử.
+            <b>Tư thế.</b> Bật “Tìm lại người ở xa” để chạy thêm mô hình trên vùng chuyển động nhỏ
+            khi mất dấu. Tùy chọn này có thể làm máy chậm hơn. Chọn video thấy rõ vai và hông của
+            một người. Thử cảnh đi, cúi, ngồi xuống để kiểm tra báo nhầm. Dùng bộ dữ liệu nghiên cứu
+            được cấp phép khi cần mẫu ngã. Đừng tự ngã để quay thử.
           </li>
           <li>
             Giữ tab mở. Thời gian phân tích phụ thuộc máy, định dạng và nhịp lấy mẫu. Nhấn vào thời

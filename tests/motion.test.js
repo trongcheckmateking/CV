@@ -168,3 +168,24 @@ test('a newly visible torso must match the time and location of the descending r
   assert.equal(run([...trail, [null], [null], [end]]).length, 0);
   assert.equal(run([[null, moving(0.22)], [null, null], [null, moving(0.42)], [end]]).length, 0);
 });
+test('recovered poses supply missing observations without duplicating time or events', () => {
+  const detector = new FallDetector();
+  const events = [standing, standing, low, low, low, low, low]
+    .map((b, i) => detector.push(i / 5, i === 1 ? b : null, null, b))
+    .filter(Boolean);
+  assert.deepEqual(
+    events.map((e) => e.mode),
+    ['recovered'],
+  );
+  assert.equal(detector.finish(1.4), undefined);
+});
+test('motion crop clamps edges and maps landmarks back into full-frame coordinates', async () => {
+  const { cropWindow, projectCrop } = await import('../src/browser/recover.js');
+  const square = cropWindow(640, 480, { x: 1.33, y: 0.02 });
+  assert.deepEqual(square, { x: 314, y: 0, side: 326 });
+  const pts = projectCrop([{ x: 0.5, y: 0.5, z: 0, visibility: 0.9 }], square, 640, 480);
+  assert.equal(pts[0].x, 477 / 640);
+  assert.equal(pts[0].y, 163 / 480);
+  assert.equal(pts[0].visibility, 0.9);
+  assert.deepEqual(cropWindow(480, 640, { x: 0, y: 1 }), { x: 0, y: 314, side: 326 });
+});

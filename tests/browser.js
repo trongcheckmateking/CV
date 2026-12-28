@@ -50,9 +50,43 @@ try {
     await page.uncheck('#pose');
     await analyze();
     assert.equal(await page.innerText('#zoneCount'), '1');
+    // Nine short ROI-only passes. The measurement does not change event labels.
+    await page.click('#bench');
+    await page.locator('#results').waitFor({ state: 'visible', timeout: 90000 });
+    assert.equal(await page.locator('#benchRows tr').count(), 3);
+    const jsonPending = page.waitForEvent('download');
+    await page.click('#exportBench');
+    const raw = await readFile(await (await jsonPending).path(), 'utf8');
+    const result = JSON.parse(raw);
+    assert.equal(result.runs.length, 9);
+    assert.deepEqual(
+      result.summary.map((r) => r.rate),
+      [3, 5, 8],
+    );
+    assert.equal(result.zone, true);
+    assert.equal(raw.includes('sample.mp4'), false);
+    assert.equal(await page.locator('.event').count(), 1);
+    // Full ONNX inference offline with no selected zone and no pose engine.
+    await page.click('#clear');
+    await page.check('#track');
+    await page.selectOption('#category', '63');
+    assert.ok(await page.isHidden('#results'));
+    const onlyItems = await analyze();
+    assert.match(onlyItems, /Chưa xác lập được đồ vật/);
+    assert.equal(await page.innerText('#moveCount'), '0');
+    assert.equal(await page.innerText('#zoneCount'), '—');
+    await page.check('#pose');
+    await page.click('#bench');
+    await page.locator('#benchBar').waitFor({ state: 'visible' });
+    await page.click('#bench');
+    await page.waitForFunction(() => !document.getElementById('pose').disabled);
+    assert.match(await page.innerText('#benchState'), /Đã dừng đo/);
+    assert.ok(await page.isHidden('#results'));
     await page.setViewportSize({ width: 390, height: 844 });
     assert.ok(await page.evaluate(() => document.body.scrollWidth <= window.innerWidth));
-    console.log('Offline inference, ROI, replay, CSV and narrow viewport passed.');
+    console.log(
+      'Offline pose + YOLOX, ROI, replay, CSV, benchmark, cancellation and narrow viewport passed.',
+    );
   });
 } finally {
   await rm(dir, { recursive: true, force: true });

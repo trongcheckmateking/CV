@@ -1,3 +1,4 @@
+import { openYOLOX } from './yolox.js';
 import { openPose } from './pose.js';
 import { seekTo } from './video.js';
 import { AnalysisSession } from '../core/session.js';
@@ -27,13 +28,18 @@ function makeTileReader(source, zone) {
 }
 
 // One decoded sample at a time. Never draw overlays into the reference image.
-export async function* analyze(video, { rate, usePose, zone }, isStopped) {
+export async function* analyze(
+  video,
+  { rate, usePose, zone, category, limit = Infinity },
+  isStopped,
+) {
   const raw = document.createElement('canvas');
   const scale = Math.min(1, 896 / video.videoWidth, 768 / video.videoHeight);
   raw.width = Math.round(video.videoWidth * scale);
   raw.height = Math.round(video.videoHeight * scale);
   const ctx = raw.getContext('2d', { willReadFrequently: true });
   const sample = zone ? makeTileReader(raw, zone) : null;
+  const loading = performance.now();
   let engine = null;
   if (usePose) {
     try {
@@ -42,13 +48,33 @@ export async function* analyze(video, { rate, usePose, zone }, isStopped) {
       throw new Error(poseError, { cause });
     }
   }
-  const session = new AnalysisSession({ pose: usePose, zone, aspect: raw.width / raw.height });
+  let detect = null;
+  if (category) {
+    try {
+      detect = await openYOLOX();
+    } catch (cause) {
+      throw new Error(
+        'Không thể nạp YOLOX. Hãy thử Chrome hoặc Edge mới, hoặc tắt theo dõi đồ vật.',
+        { cause },
+      );
+    }
+  }
+  const loadMs = performance.now() - loading;
+  const session = new AnalysisSession({
+    pose: usePose,
+    zone,
+    category,
+    rate,
+    aspect: raw.width / raw.height,
+  });
   const began = performance.now();
-  for (let i = 0; i / rate < video.duration && !isStopped(); i++) {
+  for (let i = 0; i / rate < Math.min(video.duration, limit) && !isStopped(); i++) {
     const t = i / rate;
+    const start = performance.now();
     await seekTo(video, t);
     if (isStopped()) break;
     ctx.drawImage(video, 0, 0, raw.width, raw.height);
+    const decoded = performance.now();
     let points = null;
     if (engine) {
       try {
@@ -57,7 +83,21 @@ export async function* analyze(video, { rate, usePose, zone }, isStopped) {
         throw new Error(poseError, { cause });
       }
     }
-    const result = session.push(t, points, sample?.());
-    yield { ...result, points, elapsed: (performance.now() - began) / 1000 };
+    const posed = performance.now();
+    const detections = detect ? await detect(raw) : [];
+    const inferred = performance.now();
+    const result = session.push(t, points, sample?.(), detections);
+    if ((i + 1) / rate >= video.duration) {
+      const pending = session.fall?.finish(video.duration);
+      if (pending) result.events.push(pending);
+    }
+    const timing = {
+      loadMs,
+      decode: decoded - start,
+      pose: posed - decoded,
+      detect: inferred - posed,
+      frame: performance.now() - start,
+    };
+    yield { ...result, timing, points, elapsed: (performance.now() - began) / 1000 };
   }
 }

@@ -19,7 +19,7 @@ try {
         const id = kind + '-' + String(i).padStart(2, '0');
         await load(prepareRGB(folder, scratch, id));
         const status = await analyze();
-        const evidence = await page.locator('.event .time').allTextContents();
+        const evidence = await page.locator('.event[data-kind=fall] .time').allTextContents();
         const actual = kind === 'fall';
         const predicted = evidence.length > 0;
         const result = (actual === predicted ? 'T' : 'F') + (predicted ? 'P' : 'N');

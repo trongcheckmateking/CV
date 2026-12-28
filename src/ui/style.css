@@ -445,3 +445,107 @@ pre {
     font-size: 12px;
   }
 }
+.version {
+  color: var(--accent);
+  background: var(--weak);
+  font:
+    600 12px/1.5 'Segoe UI',
+    Arial,
+    sans-serif;
+  padding: 2px 7px;
+  border-radius: 6px;
+  letter-spacing: 0;
+}
+.settings {
+  column-gap: 20px;
+  row-gap: 10px;
+}
+#trackInfo {
+  flex-basis: 100%;
+  font-size: 13px;
+}
+.actionRow {
+  margin-top: 12px;
+  padding-top: 12px;
+}
+.counter {
+  gap: 7px;
+}
+.counter div {
+  padding: 12px 10px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 4px;
+}
+.counter div:nth-child(2) {
+  background: #e3f5ee;
+}
+.counter span {
+  line-height: 1.3;
+  display: block;
+}
+.event[data-kind='review'] .time {
+  color: #975418;
+}
+.measure {
+  margin-top: 16px;
+}
+#benchHelp,
+#benchState,
+#benchLegend,
+#reviewNote {
+  font-size: 13px;
+  color: var(--mut);
+  margin: 10px 0 0;
+}
+#benchState {
+  color: var(--accent);
+  font-weight: 600;
+}
+#results table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+  margin-top: 12px;
+}
+#results th,
+#results td {
+  text-align: right;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+#results th:first-child,
+#results td:first-child {
+  text-align: left;
+}
+#results td:nth-child(2) {
+  font-weight: 700;
+  color: var(--accent);
+}
+#benchLegend {
+  display: block;
+}
+#exportBench {
+  margin-top: 12px;
+  font-size: 13px;
+}
+#reviewNote {
+  color: #844607;
+  background: #fff5e8;
+  padding: 8px;
+  border-radius: 7px;
+}
+#stage.loaded {
+  max-width: min(100%, calc(70vh * var(--aspect)));
+  margin-inline: auto;
+}
+@media (max-width: 420px) {
+  .counter div {
+    padding: 10px 7px;
+  }
+  .counter span {
+    font-size: 12px;
+  }
+}

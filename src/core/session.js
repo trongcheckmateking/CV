@@ -1,9 +1,11 @@
+import { ItemMonitor } from './tracking.js';
 import { FallRule, torso } from './fall.js';
 import { ZoneRule, changeScore, proximity } from './zone.js';
 
 // One session per fixed view. The caller owns decoding, inference, persistence and time.
 export class AnalysisSession {
-  constructor({ pose, zone, aspect }) {
+  constructor({ pose, zone, aspect, category, rate = 5 }) {
+    this.monitor = category ? new ItemMonitor({ rate, zone, category }) : null;
     this.aspect = aspect;
     this.zone = zone;
     this.fall = pose ? new FallRule() : null;
@@ -12,7 +14,7 @@ export class AnalysisSession {
     this.previous = -1;
   }
 
-  push(seconds, points, rgba) {
+  push(seconds, points, rgba, detections = []) {
     if (!Number.isFinite(seconds) || seconds < 0 || seconds <= this.previous)
       throw new RangeError('Sample times must be strictly increasing');
     if (
@@ -32,6 +34,15 @@ export class AnalysisSession {
       const change = this.area.push(seconds, score, proximity(points, this.zone));
       if (change) events.push(change);
     }
-    return { score, hasBody: !!body, events, changed: !!this.area && score >= this.area.threshold };
+    const tracked = this.monitor?.push(seconds, detections);
+    if (tracked) events.push(...tracked.events);
+    return {
+      objects: tracked?.objects ?? [],
+      armed: tracked?.armed ?? 0,
+      score,
+      hasBody: !!body,
+      events,
+      changed: !!this.area && score >= this.area.threshold,
+    };
   }
 }

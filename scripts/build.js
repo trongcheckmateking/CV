@@ -8,14 +8,14 @@ const modelURL =
 const sha = '59929e1d1ee95287735ddd833b19cf4ac46d29bc7afddbbf6753c459690d574a';
 const cache = '.cache/pose_landmarker_lite.task';
 
-async function loadModel() {
+async function loadModel(modelURL, sha, cache) {
   let model,
     downloaded = false;
   try {
     model = await readFile(cache);
   } catch (err) {
     if (err.code !== 'ENOENT') throw err;
-    console.log('Downloading Google MediaPipe Pose Landmarker Lite v1…');
+    console.log('Downloading ' + cache);
     const res = await fetch(modelURL, { signal: AbortSignal.timeout(90000) });
     if (!res.ok) throw new Error('Model download failed: HTTP ' + res.status);
     model = Buffer.from(await res.arrayBuffer());
@@ -29,13 +29,21 @@ async function loadModel() {
   }
   return model;
 }
-const model = await loadModel();
+const model = await loadModel(modelURL, sha, cache);
+const yolox = await loadModel(
+  'https://github.com/Megvii-BaseDetection/YOLOX/releases/download/0.1.1rc0/yolox_nano.onnx',
+  'c789161ed43c8269fcd4e67c67eeeb4e80c622da2eb296a20bc6007bd18a0b7d',
+  '.cache/yolox_nano.onnx',
+);
 const pkg = 'node_modules/@mediapipe/tasks-vision/';
 const assets = {
   mp: await readFile(pkg + 'vision_bundle.mjs'),
   js: await readFile(pkg + 'wasm/vision_wasm_internal.js'),
   wasm: await readFile(pkg + 'wasm/vision_wasm_internal.wasm'),
   model,
+  yolox,
+  ort: await readFile('node_modules/onnxruntime-web/dist/ort.wasm.bundle.min.mjs'),
+  ortWasm: await readFile('node_modules/onnxruntime-web/dist/ort-wasm-simd-threaded.wasm'),
 };
 const { outputFiles } = await build({
   entryPoints: ['src/ui/main.js'],

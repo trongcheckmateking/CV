@@ -1,14 +1,4 @@
-// Đọc mô hình đã nén ngay trong tệp HTML. Không cần máy chủ.
-async function unpack(id) {
-  const raw = atob(document.getElementById(id).textContent.trim());
-  const out = new Uint8Array(raw.length);
-  for (let i = 0; i < raw.length; i++) out[i] = raw.charCodeAt(i);
-  return new Uint8Array(
-    await new Response(
-      new Blob([out]).stream().pipeThrough(new DecompressionStream('gzip')),
-    ).arrayBuffer(),
-  );
-}
+import { unpack } from './assets.js';
 let net = null;
 export async function openPose() {
   if (net) return net;

@@ -23,7 +23,7 @@
               stroke-linejoin="round"
             />
             <circle cx="16" cy="16" r="5" fill="#adf3c9" /></svg
-          >SafeVision
+          >SafeVision <span class="version">0.2</span>
         </div>
         <div class="tag">
           <svg
@@ -43,7 +43,9 @@
     <main>
       <div class="intro">
         <h1>Phân tích video gia đình</h1>
-        <p class="sub">Tìm các đoạn nghi té ngã hoặc có thay đổi quanh đồ vật để xem lại.</p>
+        <p class="sub">
+          Xem lại các dấu hiệu té ngã, đồ vật di chuyển và thay đổi trong vùng đã chọn.
+        </p>
       </div>
       <div class="grid">
         <section class="panel">
@@ -92,6 +94,19 @@
           </div>
           <div class="settings">
             <label><input type="checkbox" checked id="pose" />Tìm dấu hiệu té ngã</label>
+            <label><input type="checkbox" id="track" />Theo dõi đồ vật</label>
+            <label id="chooseCategory" hidden
+              >Loại đồ vật
+              <select id="category">
+                <option value="all">Tất cả 8 loại</option>
+              </select>
+            </label>
+            <small id="trackInfo" hidden
+              >Để đồ vật đứng yên khoảng một giây đầu. Kéo khoanh vùng nếu chỉ muốn theo dõi vật rời
+              khỏi vùng đó.</small
+            >
+          </div>
+          <div class="settings actionRow">
             <label
               >Lấy mẫu
               <select id="rate" aria-label="Số khung hình lấy mẫu mỗi giây">
@@ -115,8 +130,12 @@
             </div>
             <div class="counter">
               <div><span>Nghi té ngã</span><b id="fallCount">—</b></div>
+              <div><span>Vật di chuyển</span><b id="moveCount">—</b></div>
               <div><span>Vùng thay đổi</span><b id="zoneCount">—</b></div>
             </div>
+            <p id="reviewNote" hidden>
+              Đoạn cuối thiếu dữ liệu. Mục này được ghi riêng khi cần xem lại.
+            </p>
             <div id="blank">
               <strong id="blankTitle">Chưa phân tích</strong>
               <p id="blankInfo">
@@ -124,6 +143,31 @@
               </p>
             </div>
             <div id="events"></div>
+          </section>
+          <section class="panel measure">
+            <div class="row">
+              <h2>Hiệu năng máy</h2>
+              <button id="bench" disabled>Đo tốc độ</button>
+            </div>
+            <p id="benchHelp">
+              So sánh 3, 5 và 8 FPS trên tối đa 5 giây đầu của video. Mỗi mức được đo ba lần.
+            </p>
+            <div id="benchState" role="status" hidden></div>
+            <progress id="benchBar" value="0" max="9" hidden></progress>
+            <div id="results" hidden>
+              <table aria-label="Trung vị 3 lần đo">
+                <thead>
+                  <tr>
+                    <th>Lấy mẫu</th>
+                    <th>Tốc độ</th>
+                    <th>P95 / ảnh</th>
+                  </tr>
+                </thead>
+                <tbody id="benchRows"></tbody>
+              </table>
+              <small id="benchLegend"></small>
+              <button id="exportBench">Tải kết quả JSON</button>
+            </div>
           </section>
           <div class="safe">
             <strong>Phạm vi bản thử nghiệm</strong>Một người, một camera cố định, một vùng đồ vật.
@@ -143,7 +187,10 @@
           <li>
             <b>Đồ vật.</b> Đặt balo trong tầm nhìn ở đầu video. Thử đi ngang che balo trong giây lát
             rồi mang balo đi. Kéo chuột vẽ một ô sát balo ngay trên hình đầu. Muốn chỉ theo dõi
-            vùng, bỏ chọn chế độ tìm té ngã.
+            vùng, bỏ chọn cả hai ô. Bật <b>Theo dõi đồ vật</b> để dùng YOLOX-Nano và ByteTrack. Chọn
+            loại đồ vật hoặc giữ tất cả. Trong 3 giây đầu, vật cần đứng yên tối thiểu 0,6 giây.
+            Khung vàng là vật đang nhận diện, xanh là đã theo dõi và cam là đang lệch vị trí hoặc đã
+            báo di chuyển. Người ở gần chỉ là một quan sát trên hình ảnh.
           </li>
           <li>
             <b>Tư thế.</b> Chọn video thấy rõ vai và hông của một người. Thử cảnh đi, cúi, ngồi
@@ -164,9 +211,12 @@
         <p>
           <b>Quy tắc thử nghiệm.</b> MediaPipe ước lượng tư thế. Hệ thống đánh dấu khi thân người hạ
           nhanh từ tư thế đứng sang gần ngang trong khoảng 1,6 giây hoặc hạ rất mạnh trong 1 giây.
-          Cần thấy lại tư thế thấp sau ít nhất 0,6 giây. Vùng đồ vật được so sánh với hình ban đầu.
-          Khi có ít nhất 35% số điểm ảnh mẫu đổi màu rõ rệt trong 2 giây, hệ thống ghi nhận sự kiện.
-          Bật tìm té ngã cũng giúp lọc một số lúc người che khuất đồ vật.
+          Cần thấy lại tư thế thấp sau ít nhất 0,6 giây. Một số chuyển động gần cuối video không có
+          đủ bằng chứng sẽ được xếp riêng để xem lại. Vùng đồ vật được so sánh với hình ban đầu. Khi
+          có ít nhất 35% số điểm ảnh mẫu đổi màu rõ rệt trong 2 giây, hệ thống ghi nhận sự kiện. Bật
+          tìm té ngã cũng giúp lọc một số lúc người che khuất đồ vật. Tín hiệu thay đổi vùng và tín
+          hiệu di chuyển là độc lập. Khi đã khoanh vùng, tâm của vật phải ra ngoài vùng để báo di
+          chuyển. Chỉ mất dấu không tạo cảnh báo di chuyển.
         </p>
         <p>
           Thay đổi ánh sáng, vật bị che, máy quay rung, nhiều người, góc từ trên cao hoặc thiếu sáng
@@ -176,7 +226,7 @@
       </details>
       <footer>
         <details>
-          <summary>SafeVision 0.1 · Thành phần và giấy phép</summary>
+          <summary>SafeVision 0.2 · Thành phần và giấy phép</summary>
           <p>
             MediaPipe Tasks Vision 0.10.21 và MediaPipe Pose Landmarker Lite (float16, v1), Google /
             The MediaPipe Authors. Giấy phép Apache 2.0. Mã và trọng số đi kèm ở dạng nén, giải nén
@@ -184,6 +234,10 @@
           </p>
           <p>
             https://www.npmjs.com/package/@mediapipe/tasks-vision/v/0.10.21<br />https://huggingface.co/litert-community/MediaPipe-PoseLandmarker-Lite
+          </p>
+          <p>
+            YOLOX-Nano của Megvii, ONNX Runtime Web của Microsoft và ByteTrack từ
+            supervision-js-trackers của Roboflow.
           </p>
           <pre>{{license}}</pre>
         </details>
@@ -203,6 +257,15 @@
     </script>
     <script type="application/octet-stream" id="model">
       {{model}}
+    </script>
+    <script type="application/octet-stream" id="yolox">
+      {{yolox}}
+    </script>
+    <script type="application/octet-stream" id="ort">
+      {{ort}}
+    </script>
+    <script type="application/octet-stream" id="ortWasm">
+      {{ortWasm}}
     </script>
   </body>
 </html>

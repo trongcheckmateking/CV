@@ -1,3 +1,9 @@
+export const titles = {
+  fall: 'Nghi té ngã',
+  move: 'Đồ vật di chuyển',
+  zone: 'Vùng đồ vật thay đổi',
+  review: 'Thiếu dữ liệu cuối clip',
+};
 export function eventCSV(events, reviewed) {
   const rows = [
     [
@@ -12,13 +18,16 @@ export function eventCSV(events, reviewed) {
       'rong',
       'cao',
       'ghi_chu',
+      'loai_theo_doi',
+      'vat_the',
+      'co_nguoi_gan',
     ],
   ];
   const box = reviewed.zone;
   for (const e of events) {
     const coords = box ? [box.x, box.y, box.w, box.h].map((v) => v.toFixed(4)) : ['', '', '', ''];
     rows.push([
-      e.kind === 'fall' ? 'Nghi té ngã' : 'Vùng đồ vật thay đổi',
+      titles[e.kind],
       e.start.toFixed(3),
       e.at.toFixed(3),
       e.label,
@@ -26,6 +35,9 @@ export function eventCSV(events, reviewed) {
       +reviewed.usePose,
       ...coords,
       e.detail,
+      reviewed.category || '',
+      e.item ?? '',
+      e.personNear === undefined ? '' : e.personNear ? 'Có' : 'Chưa thấy',
     ]);
   }
   const body = rows

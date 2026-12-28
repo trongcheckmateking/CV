@@ -22,3 +22,7 @@ Dùng vai trò phù hợp trong [.codex/agents](.codex/agents) như một hướ
 - Chỉ báo cáo số đo đã có. Tách việc phát hiện vùng thay đổi khỏi kết luận trộm cắp, và tư thế nghi ngã khỏi chẩn đoán y tế. Không khẳng định đã chạy 24/7 từ kết quả video ghi sẵn.
 - Giữ video, ảnh, điểm khớp thô, thông tin đăng nhập và kết quả riêng trong khu vực cục bộ bị Git bỏ qua. Dùng mẫu tổng hợp cho kiểm thử công khai. Đừng đưa dữ liệu camera vào lời nhắc, mã nguồn hay nhật ký CI.
 - Khi bàn giao, ghi mục tiêu, thay đổi, lệnh đã chạy, kết quả, giới hạn và việc tiếp theo nếu còn. Xem [mẫu bàn giao](docs/agency/handoff.md). Với việc nhỏ, một đoạn ngắn là đủ.
+
+## Git
+
+Khi hoàn thành và kiểm tra xong từng nhiệm vụ, tạo một commit riêng theo mẫu `[Trong] <tên nhiệm vụ>` rồi push ngay lên nhánh đang làm việc theo yêu cầu của chủ repo. Kiểm tra các tệp đã chọn trước khi commit và xác nhận GitHub đã nhận đúng mã commit. Ví dụ, `[Trong] Thêm kiểm thử trường hợp balo bị che khuất`.

@@ -50,14 +50,19 @@ try {
         [rate, zoom === 'zoom'],
       );
       const label = (positive) => (fall ? (positive ? 'TP' : 'FN') : positive ? 'FP' : 'TN');
-      const prior = label(trace.rows.some((row) => row.confirmed));
-      const events = trace.rows
+      const priorEvents = trace.rows
         .filter((row) => row.v03)
         .map((row) => ({ mode: row.v03, start: row.v03Start, at: row.t }));
+      const prior = label(priorEvents.length > 0);
+      const events = trace.rows
+        .filter((row) => row.v04)
+        .map((row) => ({ mode: row.v04, start: row.v04Start, at: row.t }));
       const current = label(events.length > 0);
       rows.push({
         id,
+        v02: label(trace.rows.some((row) => row.confirmed)),
         prior,
+        priorEvents,
         current,
         duration: trace.duration,
         visible: trace.rows.filter((r) => r.centerY !== null).length,
@@ -66,6 +71,10 @@ try {
         events,
         ...(windows && {
           windows,
+          priorTimed: scoreAlerts(
+            windows,
+            priorEvents.map((e) => e.at),
+          ),
           timed: scoreAlerts(
             windows,
             events.map((e) => e.at),
@@ -76,14 +85,16 @@ try {
       console.log(id, prior, current, events.map((e) => e.mode + '@' + e.at.toFixed(2)).join(','));
     }
   });
-  if (dataset === 'mcf') {
-    console.log(
-      'Theo thời điểm',
-      Object.fromEntries(
-        ['tp', 'fp', 'fn'].map((key) => [key, rows.reduce((total, r) => total + r.timed[key], 0)]),
-      ),
-    );
-  }
+  if (dataset === 'mcf')
+    for (const key of ['priorTimed', 'timed']) {
+      console.log(
+        'Theo thời điểm',
+        key === 'priorTimed' ? '0.3' : '0.4',
+        Object.fromEntries(
+          ['tp', 'fp', 'fn'].map((k) => [k, rows.reduce((total, r) => total + r[key][k], 0)]),
+        ),
+      );
+    }
   for (const key of ['prior', 'current']) {
     console.log(
       key,
@@ -97,7 +108,7 @@ try {
   }
   await mkdir('runs', { recursive: true });
   await writeFile(
-    'runs/falls-' +
+    'runs/falls-v04-' +
       [dataset, first, last, rate].join('-') +
       (camera === '2' ? '-cam2' : '') +
       (zoom === 'zoom' ? '-zoom' : '') +

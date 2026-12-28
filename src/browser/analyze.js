@@ -1,4 +1,5 @@
 import { makeRecovery } from './recover.js';
+import { silhouette } from '../core/silhouette.js';
 import { motionHeight, motionWidth, motionRegion } from '../core/motion.js';
 import { openYOLOX } from './yolox.js';
 import { openPose } from './pose.js';
@@ -29,18 +30,21 @@ function makeTileReader(source, zone) {
   };
 }
 
-function makeMotionReader(source) {
+function makeMotionReader(source, useZoom) {
   const tile = document.createElement('canvas');
   tile.width = motionWidth;
   tile.height = motionHeight;
   const ctx = tile.getContext('2d', { willReadFrequently: true });
-  let previous;
+  const aspect = source.width / source.height;
+  let previous, reference;
   return () => {
     ctx.drawImage(source, 0, 0, motionWidth, motionHeight);
     const current = ctx.getImageData(0, 0, motionWidth, motionHeight).data;
-    const region = previous ? motionRegion(previous, current, source.width / source.height) : null;
+    const motion = previous ? motionRegion(previous, current, aspect) : null;
+    const shape = reference ? silhouette(reference, current, aspect) : null;
+    if (useZoom) reference ??= current;
     previous = current;
-    return region;
+    return { motion, shape };
   };
 }
 
@@ -56,7 +60,7 @@ export async function* analyze(
   raw.height = Math.round(video.videoHeight * scale);
   const ctx = raw.getContext('2d', { willReadFrequently: true });
   const recover = usePose && useZoom ? makeRecovery(raw) : null;
-  const readMotion = usePose ? makeMotionReader(raw) : null;
+  const readMotion = usePose ? makeMotionReader(raw, useZoom) : null;
   const sample = zone ? makeTileReader(raw, zone) : null;
   const loading = performance.now();
   let engine = null;
@@ -81,6 +85,7 @@ export async function* analyze(
   const loadMs = performance.now() - loading;
   const session = new AnalysisSession({
     pose: usePose,
+    useZoom,
     zone,
     category,
     rate,
@@ -96,7 +101,7 @@ export async function* analyze(
     const decoded = performance.now();
     let points = null,
       recoveredPoints;
-    const motion = readMotion?.() ?? null;
+    const { motion = null, shape = null } = readMotion?.() ?? {};
     if (engine) {
       try {
         points = engine.detect(raw).landmarks[0];
@@ -108,7 +113,7 @@ export async function* analyze(
     const posed = performance.now();
     const detections = detect ? await detect(raw) : [];
     const inferred = performance.now();
-    const result = session.push(t, points, sample?.(), detections, motion, recoveredPoints);
+    const result = session.push(t, points, sample?.(), detections, motion, recoveredPoints, shape);
     if ((i + 1) / rate >= video.duration) {
       const pending = session.fall?.finish(video.duration);
       if (pending) result.events.push(pending);
@@ -126,6 +131,7 @@ export async function* analyze(
       points,
       recoveredPoints,
       motion,
+      shape,
       elapsed: (performance.now() - began) / 1000,
     };
   }

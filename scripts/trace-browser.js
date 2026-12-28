@@ -2,12 +2,15 @@
 // the same fall rule to inspect state. No images or raw landmarks leave the page.
 import { analyze } from '../src/browser/analyze.js';
 import { FallDetector } from '../src/core/fall-detector.js';
+import { DistantFallDetector } from '../src/core/distant.js';
 import { torso, FallRule } from '../src/core/fall.js';
 
 export async function inspect(rate, useZoom = false) {
   const video = document.getElementById('movie');
-  const aspect = video.videoWidth / video.videoHeight;
-  const current = new FallDetector();
+  const canvas = document.getElementById('overlay');
+  const aspect = canvas.width / canvas.height;
+  const prior = new FallDetector();
+  const current = useZoom ? new DistantFallDetector() : new FallDetector();
   const rule = new FallRule();
   const original = new FallRule({ hysteresis: false });
   const rows = [];
@@ -19,7 +22,9 @@ export async function inspect(rate, useZoom = false) {
     const evt = rule.push(t, body);
     const baseline = original.push(t, body);
     const reference = rule.candidate?.prev ?? before?.prev;
-    const predicted = current.push(t, body, sample.motion, torso(sample.recoveredPoints, aspect));
+    const recovered = torso(sample.recoveredPoints, aspect);
+    const v03 = prior.push(t, body, sample.motion, recovered);
+    const predicted = current.push(t, body, sample.motion, recovered, sample.shape);
     const actual = sample.events.find((e) => e.kind === 'fall');
     if (JSON.stringify(predicted) !== JSON.stringify(actual))
       throw new Error('Kết quả chạy lại lệch với AnalysisSession.');
@@ -33,8 +38,10 @@ export async function inspect(rate, useZoom = false) {
       standingSamples: rule.history.length,
       candidate: rule.candidate?.mode ?? null,
       since: rule.candidate?.t ?? null,
-      v03: actual?.mode ?? null,
-      v03Start: actual?.start ?? null,
+      v03: v03?.mode ?? null,
+      v03Start: v03?.start ?? null,
+      v04: actual?.mode ?? null,
+      v04Start: actual?.start ?? null,
       recovered: !!sample.recoveredPoints,
       motionY: sample.motion?.y ?? null,
       motionTop: sample.motion?.top ?? null,

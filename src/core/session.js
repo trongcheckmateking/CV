@@ -1,21 +1,30 @@
 import { ItemMonitor } from './tracking.js';
 import { FallDetector } from './fall-detector.js';
+import { DistantFallDetector } from './distant.js';
 import { torso } from './fall.js';
 import { ZoneRule, changeScore, proximity } from './zone.js';
 
 // One session per fixed view. The caller owns decoding, inference, persistence and time.
 export class AnalysisSession {
-  constructor({ pose, zone, aspect, category, rate = 5 }) {
+  constructor({ pose, zone, aspect, category, rate = 5, useZoom = false }) {
     this.monitor = category ? new ItemMonitor({ rate, zone, category }) : null;
     this.aspect = aspect;
     this.zone = zone;
-    this.fall = pose ? new FallDetector() : null;
+    this.fall = pose ? (useZoom ? new DistantFallDetector() : new FallDetector()) : null;
     this.area = zone ? new ZoneRule() : null;
     this.base = null;
     this.previous = -1;
   }
 
-  push(seconds, points, rgba, detections = [], motion = null, recoveredPoints = null) {
+  push(
+    seconds,
+    points,
+    rgba,
+    detections = [],
+    motion = null,
+    recoveredPoints = null,
+    shape = null,
+  ) {
     if (!Number.isFinite(seconds) || seconds < 0 || seconds <= this.previous)
       throw new RangeError('Sample times must be strictly increasing');
     if (
@@ -27,7 +36,7 @@ export class AnalysisSession {
     const body = this.fall ? torso(points, this.aspect) : null;
     const events = [];
     const recovered = !body && this.fall ? torso(recoveredPoints, this.aspect) : null;
-    const event = this.fall?.push(seconds, body, motion, recovered);
+    const event = this.fall?.push(seconds, body, motion, recovered, shape);
     if (event) events.push(event);
     let score = 0;
     if (this.area) {

@@ -94,3 +94,37 @@ test('only a pose-enabled session combines frame motion with landmarks and expor
     }
   }
 });
+test('a distant session consumes the foreground and recovered torso once, with opt-in and CSV provenance', () => {
+  const points = (x) => {
+    const pts = Array(33).fill(null);
+    pts[11] = { x, y: 0.28, visibility: 0.9 };
+    pts[23] = { x, y: 0.4, visibility: 0.9 };
+    return pts;
+  };
+  const upright = { x: 0.4, y: 0.36, angle: 0, length: 0.32, elongation: 3 };
+  const rotated = { ...upright, x: 0.59, angle: -60 };
+  for (const [pose, useZoom] of [
+    [true, true],
+    [true, false],
+    [false, true],
+  ]) {
+    const session = new AnalysisSession({ pose, useZoom, aspect: 1 });
+    const events = [null, upright, upright, upright, rotated, rotated, rotated].flatMap(
+      (shape, i) =>
+        session.push(
+          i / 5,
+          shape === upright ? points(0.4) : null,
+          null,
+          [],
+          null,
+          i === 4 ? points(0.59) : null,
+          shape,
+        ).events,
+    );
+    assert.equal(events.length, pose && useZoom ? 1 : 0);
+    if (events.length) {
+      assert.equal(events[0].mode, 'lateral');
+      assert.match(eventCSV(events, { rate: 5, usePose: pose, useZoom }), /"lateral","1"/);
+    }
+  }
+});

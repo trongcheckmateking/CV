@@ -2,7 +2,7 @@
 
 [Trang chính](../README.md) · [Thực nghiệm](research.md) · [Lộ trình](roadmap.md)
 
-## Luồng chạy phiên bản 0.3
+## Luồng chạy phiên bản 0.4
 
 ```mermaid
 flowchart TD
@@ -14,6 +14,9 @@ flowchart TD
   T --> W["Tìm lại tư thế ở xa khi bật tùy chọn"]
   W --> F
   T --> F
+  C --> S["So với ảnh đầu, tìm vùng liên thông lớn nhất"]
+  S --> L["Góc xa · kiểm tra dịch ngang, hướng xoay và tư thế sau đó"]
+  F --> L
   C --> R["Mẫu RGBA của vùng 64 × 64"]
   C --> Y["YOLOX-Nano qua ONNX Runtime Web"]
   Y --> B["ByteTrack riêng theo loại đồ vật"]
@@ -24,10 +27,12 @@ flowchart TD
   M --> O["Kiểm tra người che vùng"]
   R --> Z["Quy tắc thay đổi vùng"]
   O --> Z
-  F --> E["Danh sách sự kiện trong RAM"]
+  L --> E["Danh sách sự kiện trong RAM"]
+  F -->|Tắt tìm xa| E
   Z --> E
   E --> P["Phát lại từ trước sự kiện 3 giây"]
   V2 --> P
+  F -->|Mốc 0.3 để so sánh| P
   P --> L["Đánh giá thủ công và xuất CSV"]
 ```
 
@@ -48,6 +53,7 @@ Tư thế, theo dõi đồ vật và đo thay đổi vùng có thể bật độ
 | `src/core/fall.js` | Vai, hông, tỷ lệ khung và lịch sử | Trích thân và chạy quy tắc dựa trên tư thế |
 | `src/core/motion.js` và `src/browser/recover.js` | Hai ảnh liên tiếp, tư thế toàn ảnh | Đặc trưng chuyển động và tư thế bổ sung trong vùng cắt tùy chọn |
 | `src/core/fall-detector.js`, `descent.js`, `motion-evidence.js` | Thân và chuyển động theo thời gian | Kiểm tra tốc độ, nhận diện khi mất dấu và gộp sự kiện |
+| `src/core/silhouette.js` và `src/core/distant.js` | Nền, ảnh hiện tại, thời gian và tư thế | Trục chính của vùng thay đổi, kiểm tra tư thế từ xa và chọn cảnh báo |
 | `src/core/zone.js` | Vùng mẫu, vùng hiện tại, điểm khớp | Đếm tỷ lệ thay đổi và điều kiện che khuất |
 | `src/core/csv.js` | Sự kiện do người xem đánh giá và cấu hình khi chạy | Chuỗi CSV, không nhúng tên tệp hoặc dữ liệu ảnh |
 
@@ -60,6 +66,7 @@ import { AnalysisSession } from './src/core/session.js';
 
 const session = new AnalysisSession({
   pose: true,
+  useZoom: true,
   category: 'all',
   rate: 5,
   zone: { x: 0.1, y: 0.3, w: 0.2, h: 0.25 },
@@ -75,7 +82,7 @@ console.log(frame.events);
 - `points` là mảng điểm khớp MediaPipe hoặc `null`. Tọa độ x và y chia theo chiều rộng và chiều cao. Vùng chọn có cùng quy ước, gốc ở góc trên trái.
 - `rgba` có bốn kênh cho mỗi điểm, cùng kích thước suốt phiên. Mẫu đầu được sao chép để tránh thay đổi dữ liệu tham chiếu.
 - `detections` chứa các hộp `{ x, y, w, h, id, confidence }`. `id` là chỉ số lớp COCO tính từ 0, `track` là mã vệt theo từng lớp trong phiên. Dùng `category: null` để tắt, `'all'` để chọn tám loại, hoặc chuỗi mã lớp như `'63'` để chỉ theo dõi laptop.
-- Hai tham số cuối của `push(seconds, points, rgba, detections, motion, recoveredPoints)` mặc định là `null`. `motion` chứa tâm x, y theo chiều cao ảnh, phân vị 10% theo trục dọc `top` và tỷ lệ pixel thay đổi `share`. `recoveredPoints` chứa khớp đã quy về ảnh ban đầu khi không thấy rõ thân trên toàn ảnh.
+- Ba tham số cuối của `push(seconds, points, rgba, detections, motion, recoveredPoints, shape)` mặc định là `null`. `motion` chứa tâm x, y theo chiều cao ảnh, phân vị 10% theo trục dọc `top` và tỷ lệ pixel thay đổi `share`. `recoveredPoints` chứa khớp đã quy về ảnh ban đầu khi không thấy rõ thân trên toàn ảnh. `shape` tóm tắt vị trí và hướng vùng khác nền. Khi `useZoom` tắt, lớp xử lý không giữ ảnh nền để tìm người.
 - Mỗi mẫu trả `{ events, score, hasBody, changed, objects, armed }`. Một mẫu có thể sinh nhiều sự kiện. `armed` đếm tổng số vệt đã đủ điều kiện theo dõi từ đầu phiên. `score` là tỷ lệ điểm ảnh đổi màu, không phải xác suất trộm.
 - Sự kiện chứa `kind`, `start`, `at` và `detail`. `start` là lúc điều kiện bắt đầu đúng, `at` là lúc xác nhận. Sự kiện ngã có thêm `mode`. Sự kiện di chuyển ghi `item` và `personNear`. Với `review`, `at` là thời điểm hết video. Giao diện bổ sung `label` sau khi người dùng xem lại.
 
@@ -97,7 +104,18 @@ Tính tâm vai từ điểm 11 và 12, tâm hông từ 23 và 24. Nếu một b�
 2. Nhánh tư thế của 0.3 lọc thêm khi thân co ngắn bất thường hoặc đứng thẳng trở lại. Nhánh `Descent` tìm ít nhất ba mẫu chuyển động hướng xuống gần người vừa đứng ổn định. Cần thấy thân nghiêng (`descent`) hoặc dấu hiệu hạ thân trước khi mất dấu và vùng ảnh tiếp tục hạ sâu (`occluded`).
 3. `rapidDescent` đối chiếu tốc độ tâm và mép trên trong khoảng 0,25–0,5 giây để lọc các động tác chậm. Nếu có dưới ba quan sát chuyển động, vẫn cho phép dùng riêng tư thế. Ở cảnh ít mẫu thấy thân, `landing` tìm tư thế nghiêng gần điểm kết thúc của quỹ đạo đi xuống.
 4. Khi bật tìm xa, nếu thiếu thân và vùng thay đổi nhỏ hơn 5,5% ảnh, thử thêm trên ô vuông cạnh bằng 68% cạnh ngắn của ảnh. Chỉ chấp nhận thân nằm cách tâm chuyển động dưới 0,22 chiều cao ảnh. Nhánh phụ dùng cùng mốc thời gian, giữ riêng lịch sử và gắn mã `recovered` nếu tạo được cảnh báo bổ sung.
-5. Sau khi báo, cả ba nhánh chờ thấy người đứng thẳng liên tục ít nhất 0,4 giây mới khởi động lại. Giao diện chạy thêm quy tắc 0.2 trên tư thế toàn ảnh để so sánh khi kết thúc. Các cảnh và tệp CSV chỉ lấy kết quả 0.3.
+5. Sau khi báo, cả ba nhánh chờ thấy người đứng thẳng liên tục ít nhất 0,4 giây mới khởi động lại. Giao diện cũng chạy 0.2 trên tư thế toàn ảnh và 0.3 trên cùng các quan sát với 0.4 để đối chiếu. Các cảnh và tệp CSV chỉ lấy kết quả 0.4.
+
+### Ngã ngang ở xa trong 0.4
+
+Khi bật **Tìm người ở xa**, `DistantFallDetector` kết hợp quy tắc cũ và tín hiệu mới trên cùng mẫu. Tùy chọn bật sẵn khi mở trang, áp dụng cả với mẫu góc xa. Chọn mẫu góc gần sẽ tắt tùy chọn. Tắt tìm xa giữ cách xử lý 0.3 không phóng vùng.
+
+1. Lưu ảnh đầu 96 × 72 trong phiên, trước khi vẽ khung. Lấy pixel có tổng chênh lệch tuyệt đối RGB trên 125. Bỏ qua nếu dưới 0,4% hoặc trên 30% ảnh thay đổi. Tìm thành phần liên thông lớn nhất đủ diện tích, cho phép vượt qua một hàng hoặc cột trống.
+2. Với tọa độ chia theo chiều cao ảnh, dùng ma trận hiệp phương sai của vùng để tính trục chính. Độ dài quy ước bằng bốn lần căn trị riêng lớn nhất. Tỷ số hai độ lệch chuẩn mô tả mức thon dài. Góc đo từ phương thẳng đứng theo chu kỳ 180°, nên +89° và −89° chỉ lệch 2°. Vùng này có thể bao gồm bóng hoặc đồ vật.
+3. Trong 1,8 giây cần hai mẫu có thân dài tối đa 18% chiều cao ảnh và gần tâm vùng. Khoảng trống trên 0,4 giây xóa lịch sử nhánh này. Kiểm tra liên hệ giữa vị trí người và vùng ảnh ở cả hai đầu chuyển động.
+4. Dịch ngang phải đủ nhanh trong 0,18–0,4 giây và lớn hơn 1,1 lần dịch dọc. Trục quay ít nhất 28°, nghiêng tối thiểu 30° và tỷ số độ thon dài đạt 1,65. Khi ảnh cuối lại gần thẳng, có thể dùng bằng chứng phụ gồm xoay trung gian, dịch ngang lớn và chiều dài thân giảm trên 32%.
+5. Đợi tối thiểu ba mẫu trải trên ít nhất 0,375 giây giữ ổn định vị trí, hướng và chiều dài. Ghi `mode=lateral`, vẽ trục nét đứt vàng khi phát lại đoạn từ `start` đến `at`. Chặn báo lặp trong 1,2 giây sau cảnh báo.
+6. Nếu thấy người đứng trong ảnh nền hoặc thiếu căn cứ về người ở xa, giữ cảnh báo tư thế của 0.3. Với người ở xa đủ căn cứ, giữ trực tiếp các nhánh `landing`, `occluded`, `drop`. Các nhánh còn lại cần xác nhận bằng chuyển động ngang. Cách lọc này có thể bỏ sót ca mà 0.3 đã nhận ra. Xem [các trường hợp sai](../experiments/v0.4.md).
 
 ### Theo dõi đồ vật
 
@@ -115,6 +133,6 @@ Camera rung, đổi ánh sáng, dịch chuyển vật hợp lệ, vật có màu
 
 ## Đóng gói và vòng đời dữ liệu
 
-`scripts/build.js` lấy mô hình đã cố định phiên bản, kiểm SHA-256, dùng esbuild gom mã ứng dụng và nén tài nguyên cùng cảnh mô phỏng vào HTML. Video được mở bằng URL nội bộ của trình duyệt. Đổi video giải phóng URL cũ. Trình duyệt giữ trong RAM các sự kiện, hộp đồ vật và 12 điểm khớp thân, tay, chân theo mẫu để phát lại. Đổi tệp hoặc phân tích lại sẽ xóa bộ nhớ phát lại cũ. Bộ nhớ tăng theo thời lượng video, nhịp lấy mẫu và số vật. Chỉ ghi CSV hoặc JSON khi người dùng chủ động tải. Xem [số đo bản 0.3](../experiments/v0.3.md).
+`scripts/build.js` lấy mô hình đã cố định phiên bản, kiểm SHA-256, dùng esbuild gom mã ứng dụng và nén tài nguyên cùng cảnh mô phỏng vào HTML. Video được mở bằng URL nội bộ của trình duyệt. Đổi video giải phóng URL cũ. Trình duyệt giữ trong RAM các sự kiện, hộp đồ vật và 12 điểm khớp thân, tay, chân và thông số hình học của vùng theo mẫu để phát lại. Đổi tệp hoặc phân tích lại sẽ xóa bộ nhớ phát lại cũ. Bộ nhớ tăng theo thời lượng video, nhịp lấy mẫu và số vật. Chỉ ghi CSV hoặc JSON khi người dùng chủ động tải. Xem [số đo bản 0.4](../experiments/v0.4.md).
 
 Dùng `npm run check` sau khi thay đổi mã. Kiểm thử trình duyệt tắt mạng, phát hiện mọi yêu cầu HTTP ngoài dự kiến và xác minh tệp CSV.

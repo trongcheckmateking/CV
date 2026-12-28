@@ -14,6 +14,7 @@ Mục tiêu chính của môn học là đánh giá dấu hiệu té ngã. Theo 
 | F3 | F2 với hai ngưỡng xác nhận khi thân nghiêng | Giữ ứng viên qua dao động ngắn có làm tăng báo nhầm không? |
 | F4 | Kết hợp tư thế với tốc độ, hướng vùng thay đổi và bằng chứng trước hoặc sau khi mất dấu | Có nhận thêm cảnh ngã với chi phí bao nhiêu báo nhầm khi cúi và ngồi? |
 | F5 | F4 cộng lần chạy tư thế trên vùng chuyển động nhỏ khi mất dấu | Tìm lại người ở xa giúp được bao nhiêu và tốn thêm bao nhiêu thời gian? |
+| F6 | F5 kết hợp trục chính vùng khác nền, dịch ngang và xác nhận cuối chuyển động | Khi người ngã theo phương ngang của ảnh, có cải thiện số lần báo đúng thời điểm mà không làm tăng cảnh báo thừa? |
 | Z0 | So sánh vùng với ảnh đầu, không yêu cầu thời gian duy trì | Bóng đổ và người đi ngang gây bao nhiêu báo nhầm? |
 | Z1 | Z0 với hai giây duy trì và điều kiện khôi phục | Giảm được bao nhiêu lần báo lặp? |
 | Z2 | Z1 với bộ lọc các khớp che vùng | Lợi ích có đủ bù cho chi phí chạy tư thế không? |
@@ -22,6 +23,8 @@ Mục tiêu chính của môn học là đánh giá dấu hiệu té ngã. Theo 
 Bản 0.1 triển khai F2, Z1 khi tắt tư thế và Z2 khi bật tư thế. Bản 0.2 triển khai F3 và M1. [So sánh F2 với F3](../experiments/v0.2.md) dùng cùng khung hình. Để so sánh Z2 với M1, dùng cùng vùng và chấm riêng hai loại sự kiện trên cùng nhãn vật rời vùng. F0, F1 và Z0 là đối chứng đề xuất cho đợt tiếp theo. Chưa có bằng chứng phương pháp đang dùng vượt các đối chứng. Không dùng kết quả từ một nhóm clip để khẳng định tính mới.
 
 ## Dữ liệu và phân chia
+
+Bản 0.4 dùng F6 khi bật tìm xa. [Thực nghiệm 0.4](../experiments/v0.4.md) dùng camera 1 của Montréal để phát triển. Camera 2 được chạy sau khi chốt thuật toán để kiểm tra chuyển góc trên cùng kịch bản. Hai góc thuộc cùng phiên, không được coi là các lần ngã độc lập. Đã sử dụng cả hai góc. Lần đánh giá tiếp cần người, phòng và phiên mới.
 
 Bản 0.3 dùng F4 mặc định, F5 khi bật tìm xa. [Báo cáo 0.3](../experiments/v0.3.md) tách kết quả phát triển trên 70 clip URFD, các kịch bản Montréal 01–12 và 23–24 khỏi lần thử trên 13–22 sau khi chốt quy tắc. Đã xem kết quả của cả 24 kịch bản. Cần chọn dữ liệu mới cho đánh giá tiếp theo, nhất là các cảnh sinh hoạt không ngã.
 
@@ -33,7 +36,7 @@ Bản 0.3 dùng F4 mặc định, F5 khi bật tìm xa. [Báo cáo 0.3](../exper
 ## Cách đo
 
 1. **Cấp clip**. Có ít nhất một cảnh được đánh dấu là dự đoán dương. Cách này dùng cho phép thử nhỏ với URFD, có thể che giấu sai lệch thời điểm.
-2. **Cấp sự kiện**. Đề xuất ghép từng dự đoán với đúng một nhãn cùng loại trong cùng clip. Chọn nhãn gần nhất chưa ghép có thời điểm bắt đầu cách tối đa hai giây. Chốt sai số cho phép và quy tắc gộp trước khi mở tập kiểm tra. Dự đoán thừa là FP, nhãn chưa khớp là FN.
+2. **Cấp sự kiện**. Với Montréal 0.4, ghép một cảnh báo tại `at` từ 0,2 giây trước đến 1,5 giây sau khoảng ngã do tác giả gán nhãn. Mỗi lần ngã chỉ ghép một lần. Với bộ khác chưa có nhãn khoảng, đề xuất ghép từng dự đoán với đúng một nhãn cùng loại trong cùng clip. Chọn nhãn gần nhất chưa ghép có thời điểm bắt đầu cách tối đa hai giây. Chốt sai số cho phép và quy tắc gộp trước khi mở tập kiểm tra. Dự đoán thừa là FP, nhãn chưa khớp là FN.
 3. **Độ chính xác**. Báo số TP, FP, FN. Tính precision = TP / (TP + FP), recall = TP / (TP + FN), F1 = 2TP / (2TP + FP + FN). Mẫu số bằng 0 thì để trống và giải thích. Báo FP mỗi giờ quan sát cùng tổng số giờ.
 4. **Độ trễ**. So thời điểm xác nhận `at` với thời điểm thật theo nhãn. Đo trung vị và P95 theo từng loại sự kiện. Tách độ trễ do chờ bằng chứng trong video với thời gian CPU thực thi.
 5. **Tài nguyên**. Chạy cùng tập clip ở 3, 5 và 8 FPS. Cố định độ phân giải, trình duyệt, phiên bản mô hình và chế độ nguồn. Ghi CPU, RAM cực đại, số mẫu thấy rõ người và tỷ lệ thời lượng video trên thời gian chạy. Lặp ít nhất ba lượt. Đo riêng lần nạp mô hình đầu tiên.

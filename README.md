@@ -79,7 +79,7 @@ Xem [phân tích ca bỏ sót fall-13](experiments/fall-13.md) để tái hiện
 ## Kiểm thử
 
 - `npm test` kiểm tra quy tắc video, cấu hình vai trò và công cụ tạo lời nhắc trên Node.js.
-- `npm run check` chạy kiểm thử, đóng gói và mở ứng dụng ngoại tuyến để phân tích clip tổng hợp. Cần Chrome và FFmpeg hỗ trợ libx264 trong PATH. Có thể đặt `CHROME_PATH` trỏ tới Chrome hoặc Chromium.
+- `npm run check` chạy kiểm thử, đóng gói và mở ứng dụng ngoại tuyến để phân tích clip tổng hợp. Cần Chrome và FFmpeg hỗ trợ libx264 trong PATH. Có thể đặt `CHROME_PATH` trỏ tới Chrome hoặc Chromium. GitHub Actions mở trực tiếp `dist/SafeVision.html` qua `file://`. Để thử cách mở này ở máy cá nhân, đặt biến môi trường `SAFEVISION_OPEN_FILE=1` trước khi chạy kiểm thử. Mặc định tại máy, công cụ nạp nội dung HTML vào một tab đã tắt mạng.
 - `npm run experiment:urfd` chạy lại phép thử khi đã chuẩn bị các clip theo [hướng dẫn URFD](experiments/urfd-pilot.md).
 - `npm run compare:urfd -- 16 30` so sánh hai quy tắc trên cùng dữ liệu tư thế theo [hướng dẫn 0.2](experiments/v0.2.md).
 - `npm run benchmark -- "private/clip.mp4" both` ghi số đo tốc độ, CPU và bộ nhớ vào `runs/`. Đổi `both` thành `pose` hoặc `items` để đo riêng.

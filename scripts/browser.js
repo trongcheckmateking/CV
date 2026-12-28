@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
+import { pathToFileURL } from 'node:url';
 import { chromium } from 'playwright-core';
 
 // Run the exact packaged page with the network disabled. Video bytes stay on disk.
@@ -18,7 +19,17 @@ export async function withApp(work) {
     page.on('request', (req) => {
       if (/^https?:/.test(req.url())) errors.push('Unexpected HTTP request');
     });
-    await page.setContent(await readFile('dist/SafeVision.html', 'utf8'));
+    const html = 'dist/SafeVision.html';
+    // On CI, exercise the exact file a student opens after extracting the artifact.
+    // Other test environments may prohibit local file navigation by browser policy.
+    if (process.env.GITHUB_ACTIONS === 'true' || process.env.SAFEVISION_OPEN_FILE === '1') {
+      const url = pathToFileURL(html).href;
+      await page.goto(url);
+      if (page.url() !== url) throw Error('Chrome không mở được tệp HTML đã đóng gói.');
+      console.log('Opened dist/SafeVision.html directly via file:// with networking disabled.');
+    } else {
+      await page.setContent(await readFile(html, 'utf8'));
+    }
     async function load(filename) {
       await page.setInputFiles('#file', filename);
       await page.locator('#overlay').waitFor({ state: 'visible', timeout: 12000 });

@@ -1,8 +1,8 @@
 # Đề cương thực nghiệm
 
-**Đề tài đề xuất** — Phát hiện dấu hiệu té ngã và thay đổi vùng bảo vệ trong video gia đình bằng thông tin không gian và thời gian trên CPU.
+**Đề tài đề xuất** — Phát hiện dấu hiệu té ngã và sự dịch chuyển của đồ vật trong video gia đình bằng phân tích không gian và thời gian trên CPU.
 
-Mục tiêu chính của môn học là đánh giá dấu hiệu té ngã. Vùng đồ vật là bài toán thứ hai để kiểm tra khả năng dùng chung quy trình xử lý video. Hai tác vụ có nhãn chuẩn và chỉ số riêng.
+Mục tiêu chính của môn học là đánh giá dấu hiệu té ngã. Theo dõi đồ vật là bài toán thứ hai để kiểm tra khả năng dùng chung quy trình xử lý video. Hai tác vụ có nhãn chuẩn và chỉ số riêng.
 
 ## Giả thuyết và đối chứng
 
@@ -11,15 +11,17 @@ Mục tiêu chính của môn học là đánh giá dấu hiệu té ngã. Vùng
 | F0 | Chỉ xét độ nghiêng thân trên từng ảnh | Cúi hoặc nằm nghỉ có gây cảnh báo nhầm không? |
 | F1 | F0 cùng độ hạ tâm thân, cửa sổ thời gian và xác nhận tư thế thấp | Cần chờ bao lâu để giảm báo nhầm? |
 | F2 | F1 cùng nhánh hạ nhanh khi thân trông gần thẳng | Có giảm bỏ sót khi người ngã về phía máy quay không? |
+| F3 | F2 với hai ngưỡng xác nhận khi thân nghiêng | Giữ ứng viên qua dao động ngắn có làm tăng báo nhầm không? |
 | Z0 | So sánh vùng với ảnh đầu, không yêu cầu thời gian duy trì | Bóng đổ và người đi ngang gây bao nhiêu báo nhầm? |
 | Z1 | Z0 với hai giây duy trì và điều kiện khôi phục | Giảm được bao nhiêu lần báo lặp? |
 | Z2 | Z1 với bộ lọc các khớp che vùng | Lợi ích có đủ bù cho chi phí chạy tư thế không? |
+| M1 | YOLOX-Nano và ByteTrack, xác nhận tâm vật lệch đủ lâu và ra khỏi vùng chọn | So với Z2, có giảm nhầm do người đi ngang, bóng đổ và thay đổi ánh sáng không? |
 
-Bản 0.1 triển khai F2, Z1 khi tắt tư thế và Z2 khi bật tư thế. F0, F1 và Z0 là đối chứng đề xuất cho đợt tiếp theo. Chưa có bằng chứng phương pháp đang dùng vượt các đối chứng. Không dùng kết quả từ một nhóm clip để khẳng định tính mới.
+Bản 0.1 triển khai F2, Z1 khi tắt tư thế và Z2 khi bật tư thế. Bản 0.2 triển khai F3 và M1. [So sánh F2 với F3](../experiments/v0.2.md) dùng cùng khung hình. Để so sánh Z2 với M1, dùng cùng vùng và chấm riêng hai loại sự kiện trên cùng nhãn vật rời vùng. F0, F1 và Z0 là đối chứng đề xuất cho đợt tiếp theo. Chưa có bằng chứng phương pháp đang dùng vượt các đối chứng. Không dùng kết quả từ một nhóm clip để khẳng định tính mới.
 
 ## Dữ liệu và phân chia
 
-- Dùng bộ [URFD](../experiments/urfd-pilot.md) cho tình huống ngã và sinh hoạt. Đã tham khảo các số 01–10 khi xây dựng quy tắc và xem kết quả 11–15 khi đánh giá thăm dò. Không dùng lại các mẫu đã xem như tập kiểm tra cuối cùng.
+- Dùng bộ [URFD](../experiments/urfd-pilot.md) cho tình huống ngã và sinh hoạt. Đã tham khảo các số 01–10 khi xây dựng quy tắc và xem kết quả 11–15 khi đánh giá thăm dò. Các số 16–30 dùng đánh giá lần đầu sau khi chọn ngưỡng F3. Sau khi xem kết quả, đã thêm gợi ý xem lại khi thiếu dữ liệu cuối clip. Chỉ chấm sự kiện `fall` là dương tính. Không dùng lại các mẫu đã xem như tập kiểm tra cuối cùng.
 - Cần tách người, phiên, phòng và camera giữa nhóm phát triển và nhóm đánh giá. Hai góc quay của cùng sự kiện phải nằm cùng nhóm. Nếu thiếu thông tin người tham gia, ghi rõ giới hạn đó.
 - Với Imou và webcam, gán nhãn riêng cho việc mang đồ khỏi vùng, che tạm thời, dịch vật trong vùng, thay đổi đèn, rung nhẹ và không hoạt động. Tách ngày, đêm và hồng ngoại. Xem [quy ước dữ liệu](../data/README.md).
 - Một người gán nhãn từ video gốc trước khi xem dự đoán. Với ca khó nên có người thứ hai kiểm tra. Ghi riêng các ca không thể kết luận.
@@ -49,4 +51,6 @@ Kiểm tra trực tiếp các cảnh bỏ sót và báo nhầm. Phân nhóm theo
 
 - Bazarevsky và cộng sự (2020), [BlazePose: On-device Real-time Body Pose tracking](https://arxiv.org/abs/2006.10204).
 - Kwolek và Kepski (2014), [Human fall detection on embedded platform using depth maps and wireless accelerometer](https://fenix.ur.edu.pl/~mkepski/ds/uf.html). Phép thử SafeVision chỉ sử dụng RGB.
+- Ge và cộng sự (2021), [YOLOX](https://arxiv.org/abs/2107.08430).
+- Zhang và cộng sự (2022), [ByteTrack](https://arxiv.org/abs/2110.06864).
 - Google AI Edge, [Pose Landmarker for Web](https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker/web_js).

@@ -51,7 +51,15 @@ test('unknown role is rejected instead of loading an arbitrary path', () => {
 });
 
 test('URFD inspection accepts only documented clip identifiers', () => {
-  for (const bad of ['../other', 'fall-00', 'fall-99', 'adl-1', 'fall-13.mp4']) {
+  for (const bad of [
+    '../other',
+    'fall-00',
+    'fall-99',
+    'fall-31',
+    'adl-41',
+    'adl-1',
+    'fall-13.mp4',
+  ]) {
     assert.throws(() => prepareRGB('data/urfd', 'runs', bad), /mã clip URFD/);
   }
 });

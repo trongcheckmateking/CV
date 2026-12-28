@@ -37,6 +37,7 @@ export async function inspect(rate) {
       v03Start: actual?.start ?? null,
       motionY: sample.motion?.y ?? null,
       motionTop: sample.motion?.top ?? null,
+      reviewV02: t + 1 / rate >= video.duration && !!rule.candidate?.deep,
       review: sample.events.some((e) => e.kind === 'review'),
       confirmed: evt?.mode ?? null,
       baseline: baseline?.mode ?? null,

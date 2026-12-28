@@ -4,8 +4,8 @@ import { existsSync } from 'node:fs';
 
 // Only for the paired depth | RGB cam0 MP4 previews supplied with URFD.
 export function prepareRGB(folder, scratch, id) {
-  if (!/^(fall|adl)-(0[1-9]|[12]\d|30)$/.test(id)) {
-    throw new Error('Dùng mã clip URFD từ fall-01 đến fall-30 hoặc adl-01 đến adl-30.');
+  if (!/^(?:fall-(?:0[1-9]|[12]\d|30)|adl-(?:0[1-9]|[123]\d|40))$/.test(id)) {
+    throw new Error('Dùng mã clip URFD từ fall-01 đến fall-30 hoặc adl-01 đến adl-40.');
   }
   const source = join(folder, id + '-cam0.mp4');
   if (!existsSync(source))

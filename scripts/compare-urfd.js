@@ -22,7 +22,7 @@ try {
         const label = (flag) => (group === 'fall' ? (flag ? 'TP' : 'FN') : flag ? 'FP' : 'TN');
         const before = label(trace.rows.some((r) => r.baseline));
         const after = label(trace.rows.some((r) => r.confirmed));
-        rows.push({ id, before, after, review: trace.rows.some((row) => row.review) });
+        rows.push({ id, before, after, review: trace.rows.some((row) => row.reviewV02) });
         console.log(id, before, after);
       }
     }

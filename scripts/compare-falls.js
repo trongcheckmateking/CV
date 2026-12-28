@@ -1,0 +1,81 @@
+// Paired, clip-level comparison. Each video is decoded exactly once for all rules.
+import { mkdtemp, rm, mkdir, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
+import { tmpdir } from 'node:os';
+import { withApp } from './browser.js';
+import { prepareRGB } from './urfd-input.js';
+import { traceBundle } from './trace-bundle.js';
+
+const [dataset = 'urfd', start = '16', end = '30', fps = '5'] = process.argv.slice(2);
+const first = Number(start),
+  last = Number(end),
+  rate = Number(fps);
+if (
+  !['urfd', 'mcf'].includes(dataset) ||
+  ![3, 5, 8].includes(rate) ||
+  !Number.isInteger(first) ||
+  !Number.isInteger(last) ||
+  first < 1 ||
+  first > last ||
+  last > (dataset === 'mcf' ? 24 : 40)
+)
+  throw new Error('Dùng compare:falls -- urfd|mcf đầu cuối 3|5|8');
+
+const clips = [];
+for (let i = first; i <= last; i++) {
+  const suffix = String(i).padStart(2, '0');
+  if (dataset === 'mcf') {
+    clips.push({ id: 'chute' + suffix + '-cam1', fall: i <= 22 });
+  } else {
+    if (i <= 30) clips.push({ id: 'fall-' + suffix, fall: true });
+    clips.push({ id: 'adl-' + suffix, fall: false });
+  }
+}
+const temp = await mkdtemp(join(tmpdir(), 'sv-eval-'));
+const rows = [];
+try {
+  await withApp(async ({ page, load }) => {
+    await page.addScriptTag({ content: await traceBundle() });
+    for (const { id, fall } of clips) {
+      await load(
+        dataset === 'urfd' ? prepareRGB('data/urfd', temp, id) : join('data/mcf', id + '.mp4'),
+      );
+      const trace = await page.evaluate((fps) => window.SafeVisionTrace.inspect(fps), rate);
+      const label = (positive) => (fall ? (positive ? 'TP' : 'FN') : positive ? 'FP' : 'TN');
+      const prior = label(trace.rows.some((row) => row.confirmed));
+      const events = trace.rows
+        .filter((row) => row.v03)
+        .map((row) => ({ mode: row.v03, start: row.v03Start, at: row.t }));
+      const current = label(events.length > 0);
+      rows.push({
+        id,
+        prior,
+        current,
+        duration: trace.duration,
+        visible: trace.rows.filter((r) => r.centerY !== null).length,
+        samples: trace.rows.length,
+        events,
+        review: trace.rows.some((r) => r.review),
+      });
+      console.log(id, prior, current, events.map((e) => e.mode + '@' + e.at.toFixed(2)).join(','));
+    }
+  });
+  for (const key of ['prior', 'current']) {
+    console.log(
+      key,
+      Object.fromEntries(
+        ['TP', 'FP', 'FN', 'TN'].map((label) => [
+          label,
+          rows.filter((row) => row[key] === label).length,
+        ]),
+      ),
+    );
+  }
+  await mkdir('runs', { recursive: true });
+  await writeFile(
+    'runs/falls-' + [dataset, first, last, rate].join('-') + '.json',
+    JSON.stringify(rows, null, 2),
+  );
+} finally {
+  await rm(temp, { recursive: true, force: true });
+}

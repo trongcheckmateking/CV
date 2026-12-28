@@ -5,14 +5,17 @@ import { tmpdir } from 'node:os';
 import { withApp } from './browser.js';
 import { prepareRGB } from './urfd-input.js';
 import { traceBundle } from './trace-bundle.js';
+import { fallWindows, scoreAlerts } from './mcf-labels.js';
 
-const [dataset = 'urfd', start = '16', end = '30', fps = '5', zoom = 'off'] = process.argv.slice(2);
+const [dataset = 'urfd', start = '16', end = '30', fps = '5', zoom = 'off', camera = '1'] =
+  process.argv.slice(2);
 const first = Number(start),
   last = Number(end),
   rate = Number(fps);
 if (
   !['off', 'zoom'].includes(zoom) ||
   !['urfd', 'mcf'].includes(dataset) ||
+  !(camera === '1' || (dataset === 'mcf' && camera === '2')) ||
   ![3, 5, 8].includes(rate) ||
   !Number.isInteger(first) ||
   !Number.isInteger(last) ||
@@ -20,13 +23,14 @@ if (
   first > last ||
   last > (dataset === 'mcf' ? 24 : 40)
 )
-  throw new Error('Dùng compare:falls -- urfd|mcf đầu cuối 3|5|8 [zoom]');
+  throw new Error('Dùng compare:falls -- urfd|mcf đầu cuối 3|5|8 [off|zoom] [1|2]');
 
 const clips = [];
 for (let i = first; i <= last; i++) {
   const suffix = String(i).padStart(2, '0');
   if (dataset === 'mcf') {
-    clips.push({ id: 'chute' + suffix + '-cam1', fall: i <= 22 });
+    const windows = fallWindows(i, Number(camera));
+    clips.push({ id: 'chute' + suffix + '-cam' + camera, fall: windows.length > 0, windows });
   } else {
     if (i <= 30) clips.push({ id: 'fall-' + suffix, fall: true });
     clips.push({ id: 'adl-' + suffix, fall: false });
@@ -37,7 +41,7 @@ const rows = [];
 try {
   await withApp(async ({ page, load }) => {
     await page.addScriptTag({ content: await traceBundle() });
-    for (const { id, fall } of clips) {
+    for (const { id, fall, windows } of clips) {
       await load(
         dataset === 'urfd' ? prepareRGB('data/urfd', temp, id) : join('data/mcf', id + '.mp4'),
       );
@@ -60,11 +64,26 @@ try {
         samples: trace.rows.length,
         recovered: trace.rows.filter((r) => r.recovered).length,
         events,
+        ...(windows && {
+          windows,
+          timed: scoreAlerts(
+            windows,
+            events.map((e) => e.at),
+          ),
+        }),
         review: trace.rows.some((r) => r.review),
       });
       console.log(id, prior, current, events.map((e) => e.mode + '@' + e.at.toFixed(2)).join(','));
     }
   });
+  if (dataset === 'mcf') {
+    console.log(
+      'Theo thời điểm',
+      Object.fromEntries(
+        ['tp', 'fp', 'fn'].map((key) => [key, rows.reduce((total, r) => total + r.timed[key], 0)]),
+      ),
+    );
+  }
   for (const key of ['prior', 'current']) {
     console.log(
       key,
@@ -80,6 +99,7 @@ try {
   await writeFile(
     'runs/falls-' +
       [dataset, first, last, rate].join('-') +
+      (camera === '2' ? '-cam2' : '') +
       (zoom === 'zoom' ? '-zoom' : '') +
       '.json',
     JSON.stringify(rows, null, 2),

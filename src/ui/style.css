@@ -549,3 +549,42 @@ pre {
     font-size: 12px;
   }
 }
+#demoBadge {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 1px;
+  line-height: 1;
+  color: white;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: #102f37dc;
+  pointer-events: none;
+}
+#change {
+  color: var(--accent);
+  border-color: #a7cec8;
+}
+#demoButton {
+  color: var(--accent);
+  border-color: transparent;
+}
+@media (max-width: 580px) {
+  #filename {
+    flex-basis: 100%;
+  }
+  #demoButton,
+  #change {
+    padding: 6px 9px;
+    font-size: 13px;
+  }
+  #demoBadge {
+    font-size: 9px;
+    letter-spacing: 0.6px;
+    top: 7px;
+    left: 7px;
+    padding: 6px;
+  }
+}

@@ -43,15 +43,29 @@
     <main>
       <div class="intro">
         <h1>Phân tích video gia đình</h1>
-        <p class="sub">
-          Xem lại các dấu hiệu té ngã, đồ vật di chuyển và thay đổi trong vùng đã chọn.
-        </p>
+        <p class="sub">Tìm nhanh cảnh nghi té ngã, đồ vật di chuyển hoặc vùng đặt đồ thay đổi.</p>
       </div>
       <div class="grid">
         <section class="panel">
           <div class="row">
             <h2 id="filename">Video đầu vào</h2>
-            <button id="change" hidden>Đổi video</button>
+            <button id="demoButton" hidden>Video mẫu</button>
+            <button id="change" hidden>
+              <svg
+                width="16"
+                height="16"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linecap="round"
+                stroke-linejoin="round"
+                aria-hidden="true"
+              >
+                <path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5" />
+              </svg>
+              Chọn video
+            </button>
           </div>
           <input id="file" type="file" accept="video/*,.mp4,.webm,.mov" hidden />
           <div id="stage">
@@ -75,6 +89,7 @@
             </div>
             <video id="movie" muted playsinline preload="auto" hidden></video>
             <canvas id="overlay" hidden></canvas>
+            <span id="demoBadge" hidden>MÔ PHỎNG · 5 GIÂY</span>
           </div>
           <div id="playRow" hidden>
             <button id="play" aria-label="Phát hoặc tạm dừng">▶</button
@@ -193,6 +208,11 @@
             báo di chuyển. Người ở gần chỉ là một quan sát trên hình ảnh.
           </li>
           <li>
+            <b>Video mẫu.</b> Cảnh mô phỏng được vẽ bằng mã. Bấm “Phân tích video” để chạy cùng mô
+            hình và thuật toán dùng cho video của bạn. Kết quả trên hình minh họa chỉ dùng để thử
+            thao tác.
+          </li>
+          <li>
             <b>Tư thế.</b> Chọn video thấy rõ vai và hông của một người. Thử cảnh đi, cúi, ngồi
             xuống để kiểm tra báo nhầm. Dùng bộ dữ liệu nghiên cứu được cấp phép khi cần mẫu ngã.
             Đừng tự ngã để quay thử.
@@ -245,6 +265,9 @@
     </main>
     <script>
       /* APP */
+    </script>
+    <script type="application/octet-stream" id="demo">
+      {{demo}}
     </script>
     <script type="application/octet-stream" id="mp">
       {{mp}}

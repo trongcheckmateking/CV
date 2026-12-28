@@ -33,7 +33,21 @@ try {
         if (reason) console.error('Browser error cause:', reason);
       }
     });
+    await page.locator('#demoBadge').waitFor({ state: 'visible' });
+    assert.equal(await page.innerText('.version'), '0.3');
+    assert.match(await analyze(), /25 mẫu/);
+    assert.equal(await page.innerText('#fallCount'), '1');
+    assert.equal(await page.locator('.event[data-kind=fall]').count(), 1);
+    const marked = page.waitForEvent('download');
+    await page.click('#csv');
+    assert.match(
+      await readFile(await (await marked).path(), 'utf8'),
+      /Nghi té ngã.*"(tilt|drop|descent|occluded|landing)"/,
+    );
     await load(clip);
+    assert.ok(await page.isHidden('#demoBadge'));
+    assert.equal(await page.locator('.event').count(), 0);
+    assert.ok(await page.isVisible('#demoButton'));
     const b = await page.locator('#overlay').boundingBox();
     const box = (x, y) => [b.x + (b.width * x) / 640, b.y + (b.height * y) / 360];
     await page.mouse.move(...box(101, 101));
@@ -91,6 +105,11 @@ try {
     assert.match(await page.innerText('#benchState'), /Đã dừng đo/);
     assert.ok(await page.isHidden('#results'));
     await page.setViewportSize({ width: 390, height: 844 });
+    assert.ok(await page.evaluate(() => document.body.scrollWidth <= window.innerWidth));
+    await page.click('#demoButton');
+    await page.locator('#demoBadge').waitFor({ state: 'visible' });
+    assert.equal(await page.locator('#track').isChecked(), false);
+    assert.equal(await page.locator('#rate').inputValue(), '5');
     assert.ok(await page.evaluate(() => document.body.scrollWidth <= window.innerWidth));
     console.log(
       'Offline pose + YOLOX, ROI, replay, CSV, benchmark, cancellation and narrow viewport passed.',

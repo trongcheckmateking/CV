@@ -37,6 +37,7 @@ const yolox = await loadModel(
 );
 const pkg = 'node_modules/@mediapipe/tasks-vision/';
 const assets = {
+  demo: await readFile('assets/fall-demo.mp4'),
   mp: await readFile(pkg + 'vision_bundle.mjs'),
   js: await readFile(pkg + 'wasm/vision_wasm_internal.js'),
   wasm: await readFile(pkg + 'wasm/vision_wasm_internal.wasm'),

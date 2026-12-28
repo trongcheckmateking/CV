@@ -1,3 +1,4 @@
+import { unpack } from '../browser/assets.js';
 import { analyze } from '../browser/analyze.js';
 import { categories } from '../core/yolox.js';
 import { measure, clearMeasure } from './measure.js';
@@ -8,7 +9,8 @@ const video = $('movie'),
   g = screenCanvas.getContext('2d');
 for (const [key, label] of Object.entries(categories))
   if (key !== '0') $('category').add(new Option(label, key));
-let measuring = false;
+let measuring = false,
+  demoFile;
 let replay = new Map();
 function selected() {
   return {
@@ -46,7 +48,7 @@ function controls() {
   $('clear').hidden = !zone || busy;
   $('first').hidden = !ready || busy || draw;
   $('playRow').hidden = !ready;
-  for (const k of ['change', 'pose', 'track', 'category', 'rate', 'play', 'seek'])
+  for (const k of ['demoButton', 'change', 'pose', 'track', 'category', 'rate', 'play', 'seek'])
     $(k).disabled = busy;
   const canRun = ready && (zone || $('pose').checked || $('track').checked);
   $('start').disabled = busy ? stop || measuring : !canRun;
@@ -64,9 +66,11 @@ function controls() {
         : 'Đang đọc các khung hình đã lấy mẫu.'
       : zone
         ? 'Đã chọn vùng đồ vật. Khung hình đầu tiên là mốc so sánh.'
-        : !ready || draw
-          ? 'Kéo chuột trên hình đầu để chọn một vùng cố định hoặc bật theo dõi đồ vật bên dưới.'
-          : 'Bấm “Về đầu” để khoanh vùng đồ vật.';
+        : !$('demoBadge').hidden
+          ? 'Bấm “Phân tích video” để thử. Kéo thả video của bạn vào đây để đổi clip.'
+          : !ready || draw
+            ? 'Kéo chuột trên hình đầu để chọn một vùng cố định hoặc bật theo dõi đồ vật bên dưới.'
+            : 'Bấm “Về đầu” để khoanh vùng đồ vật.';
   for (const n of $('events').querySelectorAll('button,select')) n.disabled = busy;
 }
 function clearResults() {
@@ -228,6 +232,24 @@ for (const ev of ['dragover', 'dragleave', 'drop'])
     $('stage').classList.toggle('drag', ev === 'dragover' && !busy);
     if (ev === 'drop' && !busy) loadFile(e.dataTransfer.files[0]);
   });
+$('demoButton').onclick = () => {
+  if (busy || !demoFile) return;
+  $('pose').checked = true;
+  $('track').checked = false;
+  $('rate').value = '5';
+  loadFile(demoFile);
+};
+document.addEventListener('DOMContentLoaded', async () => {
+  try {
+    demoFile = new File([await unpack('demo')], 'Cảnh ngã mô phỏng', { type: 'video/mp4' });
+    // Never replace a video chosen while the demo was loading.
+    if (!src) loadFile(demoFile);
+    else $('demoButton').hidden = false;
+  } catch {
+    // A missing illustration must not prevent manual file selection.
+    controls();
+  }
+});
 function loadFile(file) {
   if (!file || busy) return;
   video.pause();
@@ -240,6 +262,8 @@ function loadFile(file) {
   src = URL.createObjectURL(file);
   const target = src;
   $('filename').textContent = file.name;
+  $('demoButton').hidden = !demoFile || file === demoFile;
+  $('demoBadge').hidden = true;
   $('empty').hidden = false;
   video.hidden = screenCanvas.hidden = $('change').hidden = true;
   $('stage').classList.remove('loaded');
@@ -268,6 +292,12 @@ function loadFile(file) {
     screenCanvas.height = Math.round(video.videoHeight * scale);
     $('empty').hidden = true;
     video.hidden = screenCanvas.hidden = $('change').hidden = false;
+    $('demoBadge').hidden = file !== demoFile;
+    if (file === demoFile)
+      emptyState(
+        'Thử với video mẫu',
+        'Bấm “Phân tích video” để tìm mốc nghi ngã, sau đó chọn mốc để xem lại.',
+      );
     $('seek').max = video.duration;
     ready = true;
     clock();

@@ -2,6 +2,7 @@
 // the same fall rule to inspect state. No images or raw landmarks leave the page.
 import { analyze } from '../src/browser/analyze.js';
 import { FallDetector } from '../src/core/fall-detector.js';
+import { MultiViewFallDetector } from '../src/core/multiview.js';
 import { DistantFallDetector } from '../src/core/distant.js';
 import { torso, FallRule } from '../src/core/fall.js';
 
@@ -10,7 +11,8 @@ export async function inspect(rate, useZoom = false) {
   const canvas = document.getElementById('overlay');
   const aspect = canvas.width / canvas.height;
   const prior = new FallDetector();
-  const current = useZoom ? new DistantFallDetector() : new FallDetector();
+  const v04Rule = useZoom ? new DistantFallDetector() : new FallDetector();
+  const current = useZoom ? new MultiViewFallDetector() : new FallDetector();
   const rule = new FallRule();
   const original = new FallRule({ hysteresis: false });
   const rows = [];
@@ -24,6 +26,7 @@ export async function inspect(rate, useZoom = false) {
     const reference = rule.candidate?.prev ?? before?.prev;
     const recovered = torso(sample.recoveredPoints, aspect);
     const v03 = prior.push(t, body, sample.motion, recovered);
+    const v04 = v04Rule.push(t, body, sample.motion, recovered, sample.shape);
     const predicted = current.push(t, body, sample.motion, recovered, sample.shape);
     const actual = sample.events.find((e) => e.kind === 'fall');
     if (JSON.stringify(predicted) !== JSON.stringify(actual))
@@ -40,8 +43,10 @@ export async function inspect(rate, useZoom = false) {
       since: rule.candidate?.t ?? null,
       v03: v03?.mode ?? null,
       v03Start: v03?.start ?? null,
-      v04: actual?.mode ?? null,
-      v04Start: actual?.start ?? null,
+      v04: v04?.mode ?? null,
+      v04Start: v04?.start ?? null,
+      v05: actual?.mode ?? null,
+      v05Start: actual?.start ?? null,
       recovered: !!sample.recoveredPoints,
       motionY: sample.motion?.y ?? null,
       motionTop: sample.motion?.top ?? null,

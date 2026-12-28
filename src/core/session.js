@@ -1,6 +1,6 @@
 import { ItemMonitor } from './tracking.js';
 import { FallDetector } from './fall-detector.js';
-import { DistantFallDetector } from './distant.js';
+import { MultiViewFallDetector } from './multiview.js';
 import { torso } from './fall.js';
 import { ZoneRule, changeScore, proximity } from './zone.js';
 
@@ -10,7 +10,7 @@ export class AnalysisSession {
     this.monitor = category ? new ItemMonitor({ rate, zone, category }) : null;
     this.aspect = aspect;
     this.zone = zone;
-    this.fall = pose ? (useZoom ? new DistantFallDetector() : new FallDetector()) : null;
+    this.fall = pose ? (useZoom ? new MultiViewFallDetector() : new FallDetector()) : null;
     this.area = zone ? new ZoneRule() : null;
     this.base = null;
     this.previous = -1;

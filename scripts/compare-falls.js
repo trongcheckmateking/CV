@@ -1,4 +1,4 @@
-// Paired, clip-level comparison. Each video is decoded exactly once for all rules.
+// Paired comparisons by clip and, where available, by event. Each video is decoded exactly once for all rules.
 import { mkdtemp, rm, mkdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -51,16 +51,17 @@ try {
       );
       const label = (positive) => (fall ? (positive ? 'TP' : 'FN') : positive ? 'FP' : 'TN');
       const priorEvents = trace.rows
-        .filter((row) => row.v03)
-        .map((row) => ({ mode: row.v03, start: row.v03Start, at: row.t }));
-      const prior = label(priorEvents.length > 0);
-      const events = trace.rows
         .filter((row) => row.v04)
         .map((row) => ({ mode: row.v04, start: row.v04Start, at: row.t }));
+      const prior = label(priorEvents.length > 0);
+      const events = trace.rows
+        .filter((row) => row.v05)
+        .map((row) => ({ mode: row.v05, start: row.v05Start, at: row.t }));
       const current = label(events.length > 0);
       rows.push({
         id,
         v02: label(trace.rows.some((row) => row.confirmed)),
+        v03: label(trace.rows.some((row) => row.v03)),
         prior,
         priorEvents,
         current,
@@ -89,7 +90,7 @@ try {
     for (const key of ['priorTimed', 'timed']) {
       console.log(
         'Theo thời điểm',
-        key === 'priorTimed' ? '0.3' : '0.4',
+        key === 'priorTimed' ? '0.4' : '0.5',
         Object.fromEntries(
           ['tp', 'fp', 'fn'].map((k) => [k, rows.reduce((total, r) => total + r[key][k], 0)]),
         ),
@@ -108,7 +109,7 @@ try {
   }
   await mkdir('runs', { recursive: true });
   await writeFile(
-    'runs/falls-v04-' +
+    'runs/falls-v05-' +
       [dataset, first, last, rate].join('-') +
       (camera === '1' ? '' : '-cam' + camera) +
       (zoom === 'zoom' ? '-zoom' : '') +

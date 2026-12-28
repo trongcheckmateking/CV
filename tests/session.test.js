@@ -128,3 +128,29 @@ test('a distant session consumes the foreground and recovered torso once, with o
     }
   }
 });
+
+test('only the wide-view session confirms an oblique fall, including its evidence in CSV', () => {
+  const pose = (left, right) => {
+    const points = Array(33).fill(null);
+    points[11] = { ...left, visibility: 1 };
+    points[23] = { ...right, visibility: 1 };
+    return points;
+  };
+  const upright = pose({ x: 0.5, y: 0.29 }, { x: 0.5, y: 0.41 });
+  const lying = pose({ x: 0.67, y: 0.58 }, { x: 0.55, y: 0.58 });
+  const shape = { x: 0.61, y: 0.58, length: 0.4, angle: 52, elongation: 1.8, share: 0.03 };
+  const motion = { x: 0.58, y: 0.52, top: 0.32, share: 0.05 };
+  for (const useZoom of [true, false]) {
+    const session = new AnalysisSession({ pose: true, useZoom, aspect: 1 });
+    const events = [null, upright, upright, lying, null, lying].flatMap(
+      (body, i) =>
+        session.push(i / 5, body, null, [], i === 3 ? motion : null, null, i >= 3 ? shape : null)
+          .events,
+    );
+    assert.equal(events.length, useZoom ? 1 : 0);
+    if (useZoom) {
+      assert.match(eventCSV(events, { rate: 5, usePose: true, useZoom }), /"oblique","1"/);
+      assert.equal(session.fall.finish(1.1), undefined);
+    }
+  }
+});

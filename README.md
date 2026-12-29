@@ -58,7 +58,7 @@ Mở **`dist/SafeVision.html`**. Trên Windows có thể dùng `Start-Process .\
 
 **Camera 2 tăng từ 15 lên 23/23 lần ngã khớp mốc** ở 5 FPS khi bật tìm xa. Bản một vùng không báo thừa ở góc này. Bản hai vùng có ba báo thừa nhưng tìm thêm bốn ca ở camera 3 và năm ca ở camera 4 so với bản một vùng.
 
-Bảng dưới so sánh 0.4 với 0.5 **bật cả hai vùng**. Mỗi góc quay cùng 23 lần ngã, do đó không cộng gộp thành các ca độc lập. Camera 1–4 được xem trong quá trình phát triển. Hai góc 5 và 6 dùng sau khi chốt quy tắc. Camera 5 còn sót 17 ca. Xem [phương pháp, từng ca lỗi và bảng so sánh cả hai cấu hình](experiments/v0.5.md).
+Bảng dưới so sánh 0.4 với 0.5 **bật cả hai vùng**. Mỗi góc quay cùng 23 lần ngã, do đó không cộng gộp thành các ca độc lập. Camera 1–4 được xem trong quá trình phát triển. Góc 5–6 được thử sau khi chốt quy tắc, góc 7–8 được thử trong [đợt kiểm tra bổ sung](experiments/v0.5-transfer.md). Camera 5 còn sót 17 ca. Xem [phương pháp, từng ca lỗi và bảng so sánh cả hai cấu hình](experiments/v0.5.md).
 
 | Góc Montréal | Số lần khớp 0.4 → 0.5 | Báo thừa 0.4 → 0.5 |
 |---|---:|---:|
@@ -68,6 +68,10 @@ Bảng dưới so sánh 0.4 với 0.5 **bật cả hai vùng**. Mỗi góc quay 
 | Camera 4 | 3 → **9** / 23 | 1 → 1 |
 | Camera 5 | 3 → **6** / 23 | 3 → 4 |
 | Camera 6 | 10 → **13** / 23 | 1 → 1 |
+| Camera 7 | 14 → **17** / 23 | 5 → 5 |
+| Camera 8 | 11 → **13** / 23 | 4 → 7 |
+
+**Khi đổi người**, 0.5 có báo ở 5/5 clip ngã của S1 nhưng chỉ 2/5 clip của S10 trong UP-Fall. Một trong 12 clip sinh hoạt bị báo khi cúi nhặt đồ. Trong 5 clip mẫu UniDataPro, chỉ có 1 clip được báo. Đây là kết quả theo clip. Xem [phép thử trên 75 video mới và phân tích lỗi](experiments/v0.5-transfer.md).
 
 - Xem [phép kiểm tra hồi quy URFD](experiments/v0.5.md) trên 30 video ngã và 40 video sinh hoạt. Dữ liệu này được chấm theo clip.
 - Trong hai clip mô phỏng, ứng dụng đánh dấu một lần khi laptop dịch chuyển và không đánh dấu khi laptop đứng yên. Chưa đo trên cảnh lấy đồ thực tế.
@@ -107,6 +111,7 @@ Xem [phân tích ca bỏ sót fall-13](experiments/fall-13.md) để tái hiện
 - `npm run compare:urfd -- 16 30` so sánh hai quy tắc trên cùng dữ liệu tư thế theo [hướng dẫn 0.2](experiments/v0.2.md).
 - `npm run compare:falls -- urfd 1 40 5 zoom` đối chiếu 0.4 và 0.5 trên URFD. Với Montréal, dùng `npm run compare:falls -- mcf 1 24 5 zoom 2`. Tham số cuối là số camera từ 1 đến 8.
 - `npm run report:falls -- --html 1 2` tổng hợp hai lượt Montréal đầy đủ ở 5 FPS đã chạy với camera 1 và 2. Mở `runs/SafeVision-0.5-MCF.html` để xem từng lần ngã. Thay danh sách số bằng các góc đã đo.
+- Sau khi [chuẩn bị và chấm các nhóm ngoài Montréal](data/README.md), dùng `npm run report:falls -- --html --external 1 2 3 4 5 6 7 8` để tạo `runs/SafeVision-0.5-transfer.html`.
 - `npm run benchmark -- "private/clip.mp4" both` ghi số đo tốc độ, CPU và bộ nhớ vào `runs/`. Đổi `both` thành `pose` hoặc `items` để đo riêng. Khi đo tư thế, thêm `off` hoặc `zoom` ở cuối để tắt hoặc bật tìm xa.
 - `npm run format` định dạng mã nguồn.
 

@@ -28,6 +28,8 @@ Bản 0.1 triển khai F2, Z1 khi tắt tư thế và Z2 khi bật tư thế. B�
 
 [Bản 0.5](../experiments/v0.5.md) dùng F8 khi bật tìm xa. Camera 1 và 2 dùng để phát triển F7. Camera 3 và 4 kiểm tra chuyển góc sau khi chốt F7. Sau lần đo đó, đã dùng lỗi ở camera 4 để phát triển F8. Chỉ giữ riêng camera 5 và 6 cho lần đối chiếu cuối. Tính theo từng góc, cùng 23 lần ngã. Các góc mới kiểm tra tác động của vị trí camera, chưa kiểm tra người hay địa điểm mới. URFD dùng kiểm tra hồi quy.
 
+[Lượt kiểm tra bổ sung 0.5](../experiments/v0.5-transfer.md) đã mở camera 7–8, UP-Fall S1 và S10, cùng năm clip UniDataPro. Từ đây tất cả tám góc Montréal và các thử nghiệm ngoài nguồn đã xem đều là dữ liệu phát triển. Giữ riêng người mới cho lần chấm sau, kể cả ảnh của họ ở góc thứ hai. Không quy đổi điểm theo clip sang điểm khớp theo thời gian.
+
 Bản 0.4 dùng F6 khi bật tìm xa. [Thực nghiệm 0.4](../experiments/v0.4.md) dùng camera 1 của Montréal để phát triển. Camera 2 được chạy sau khi chốt thuật toán để kiểm tra chuyển góc trên cùng kịch bản. Hai góc thuộc cùng phiên, không được coi là các lần ngã độc lập. Đã sử dụng cả hai góc. Lần đánh giá tiếp cần người, phòng và phiên mới.
 
 Bản 0.3 dùng F4 mặc định, F5 khi bật tìm xa. [Báo cáo 0.3](../experiments/v0.3.md) tách kết quả phát triển trên 70 clip URFD, các kịch bản Montréal 01–12 và 23–24 khỏi lần thử trên 13–22 sau khi chốt quy tắc. Đã xem kết quả của cả 24 kịch bản. Cần chọn dữ liệu mới cho đánh giá tiếp theo, nhất là các cảnh sinh hoạt không ngã.

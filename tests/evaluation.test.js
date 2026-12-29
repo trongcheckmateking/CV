@@ -1,3 +1,4 @@
+import { regionAtSample } from '../scripts/audit-pose-region.js';
 import { summarizePairs } from '../scripts/report-paired.js';
 import { validateMetadata } from '../scripts/paired-upfall.js';
 import { returnCheck } from '../scripts/audit-return.js';
@@ -215,4 +216,11 @@ test('paired views, early alerts, repeats and unscored trials remain separate', 
   assert.throws(() => summarizePairs([rows[1], ...rows.slice(1)], 'v05'));
   rows[0].interval = null;
   assert.throws(() => summarizePairs(rows, 'v05'));
+});
+
+test('exploratory seat and mat checks use normalized x and distinguish missing poses', () => {
+  assert.equal(regionAtSample(null, 1), 'missing');
+  assert.equal(regionAtSample({ x: 1.75, y: 0.4 }, 2), 'right');
+  assert.equal(regionAtSample({ x: 0.5, y: 0.7 }, 1), 'mat');
+  assert.equal(regionAtSample({ x: 0.9, y: 0.9 }, 1), 'other');
 });

@@ -129,3 +129,49 @@ test('a stationary unrelated foreground must not confirm a remote recovered pose
   assert.deepEqual(run(seq), []);
   assert.equal(run([...seq.slice(0, -1), [side, far, burst]])[0].mode, 'recovered');
 });
+
+test('a second region can rotate beside a large background artifact while landmarks disappear', () => {
+  const background = { ...outline, x: 1.14, y: 0.68, length: 0.51, angle: -5, share: 0.04 };
+  const before = { ...outline, x: 0.5, y: 0.4, length: 0.31, angle: 2, share: 0.02 };
+  const after = { ...before, x: 0.58, y: 0.5, angle: -52, elongation: 2.5 };
+  const walking = { ...up, x: 0.58, y: 0.48 };
+  function play({ rate = 5, ref = up, region = burst, pose = null, shape = after } = {}) {
+    const detector = new MultiViewFallDetector();
+    const path = [
+      [null, null],
+      [ref, before],
+      [ref, before],
+      [pose, shape, region],
+      ...Array(8).fill([pose, shape]),
+    ];
+    return path
+      .map(([b, s, m], i) => detector.push(i / rate, b, m, null, background, s))
+      .filter(Boolean);
+  }
+  for (const rate of [3, 5, 8])
+    assert.deepEqual(
+      play({ rate }).map((e) => e.mode),
+      ['secondary'],
+    );
+  assert.deepEqual(play({ ref: null }), []);
+  assert.deepEqual(play({ region: null }), []);
+  assert.deepEqual(play({ region: { ...burst, x: 1.1 } }), []);
+  assert.deepEqual(play({ pose: walking }), []);
+  assert.deepEqual(play({ shape: { ...after, angle: 15 } }), []);
+  assert.deepEqual(play({ shape: { ...after, x: 1.13 } }), []);
+});
+
+test('a newly separated horizontal region needs enough downward travel and span', () => {
+  const main = { ...outline, x: 1.1, y: 0.7 };
+  function play(length) {
+    const detector = new MultiViewFallDetector();
+    const secondary = { ...outline, length, angle: 77 };
+    return [null, up, up, null, null, null]
+      .map((b, i) =>
+        detector.push(i / 5, b, i === 3 ? burst : null, null, main, i >= 3 ? secondary : null),
+      )
+      .filter(Boolean);
+  }
+  assert.equal(play(0.33)[0].mode, 'secondary');
+  assert.deepEqual(play(0.23), []);
+});

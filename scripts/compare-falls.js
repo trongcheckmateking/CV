@@ -57,6 +57,7 @@ try {
       const events = trace.rows
         .filter((row) => row.v05)
         .map((row) => ({ mode: row.v05, start: row.v05Start, at: row.t }));
+      const singleAlerts = trace.rows.filter((r) => r.single).map((r) => r.t);
       const current = label(events.length > 0);
       rows.push({
         id,
@@ -64,6 +65,7 @@ try {
         v03: label(trace.rows.some((row) => row.v03)),
         prior,
         priorEvents,
+        single: label(singleAlerts.length > 0),
         current,
         duration: trace.duration,
         visible: trace.rows.filter((r) => r.centerY !== null).length,
@@ -72,6 +74,7 @@ try {
         events,
         ...(windows && {
           windows,
+          singleTimed: scoreAlerts(windows, singleAlerts),
           priorTimed: scoreAlerts(
             windows,
             priorEvents.map((e) => e.at),
@@ -87,10 +90,10 @@ try {
     }
   });
   if (dataset === 'mcf')
-    for (const key of ['priorTimed', 'timed']) {
+    for (const key of ['priorTimed', 'singleTimed', 'timed']) {
       console.log(
         'Theo thời điểm',
-        key === 'priorTimed' ? '0.4' : '0.5',
+        key === 'priorTimed' ? '0.4' : key === 'singleTimed' ? '0.5 (một vùng)' : '0.5',
         Object.fromEntries(
           ['tp', 'fp', 'fn'].map((k) => [k, rows.reduce((total, r) => total + r[key][k], 0)]),
         ),

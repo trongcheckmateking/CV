@@ -6,6 +6,12 @@ const minimum = size * 0.004;
 // Compare with the fixed view, not the preceding frame. The person must still
 // have a measurable shape after movement stops. No pixels leave this module.
 export function silhouette(reference, current, aspect) {
+  return foregroundRegions(reference, current, aspect).shape;
+}
+
+// Keep the two largest disjoint components from a single pass. A person
+// leaving the reference position can leave a large, persistent outline.
+export function foregroundRegions(reference, current, aspect) {
   if (
     reference.length !== size * 4 ||
     current.length !== size * 4 ||
@@ -26,12 +32,12 @@ export function silhouette(reference, current, aspect) {
       changed++;
     }
   }
-  if (changed < minimum || changed > size * 0.3) return null;
+  if (changed < minimum || changed > size * 0.3) return { shape: null, secondary: null };
 
   // Components can bridge one missing row or column (e.g. a belt or a seam).
   const queue = new Uint16Array(size);
-  let best = null;
-  let largest = 0;
+  let shape = null,
+    secondary = null;
   for (let i = 0; i < size; i++) {
     if (!mask[i]) continue;
     queue[0] = i;
@@ -63,8 +69,7 @@ export function silhouette(reference, current, aspect) {
         }
       }
     }
-    if (n < minimum || n <= largest) continue;
-    largest = n;
+    if (n < minimum || (secondary && n / size <= secondary.share)) continue;
     // Principal axes of the foreground in frame-height units. Orientation is
     // measured from vertical, modulo 180 degrees. The axis has no head or tail.
     const x = sx / n,
@@ -75,7 +80,7 @@ export function silhouette(reference, current, aspect) {
     const gap = Math.hypot(xx - yy, 2 * xy);
     const major = Math.sqrt(Math.max(0, (xx + yy + gap) / 2));
     const minor = Math.sqrt(Math.max(0, (xx + yy - gap) / 2));
-    best = {
+    const component = {
       x,
       y,
       angle: (Math.atan2(2 * xy, yy - xx) * 90) / Math.PI,
@@ -83,6 +88,10 @@ export function silhouette(reference, current, aspect) {
       elongation: major / Math.max(minor, 0.001),
       share: n / size,
     };
+    if (!shape || component.share > shape.share) {
+      secondary = shape;
+      shape = component;
+    } else secondary = component;
   }
-  return best;
+  return { shape, secondary };
 }

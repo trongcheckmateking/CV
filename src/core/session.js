@@ -24,6 +24,7 @@ export class AnalysisSession {
     motion = null,
     recoveredPoints = null,
     shape = null,
+    secondary = null,
   ) {
     if (!Number.isFinite(seconds) || seconds < 0 || seconds <= this.previous)
       throw new RangeError('Sample times must be strictly increasing');
@@ -36,7 +37,7 @@ export class AnalysisSession {
     const body = this.fall ? torso(points, this.aspect) : null;
     const events = [];
     const recovered = !body && this.fall ? torso(recoveredPoints, this.aspect) : null;
-    const event = this.fall?.push(seconds, body, motion, recovered, shape);
+    const event = this.fall?.push(seconds, body, motion, recovered, shape, secondary);
     if (event) events.push(event);
     let score = 0;
     if (this.area) {

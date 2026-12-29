@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { silhouette } from '../src/core/silhouette.js';
+import { foregroundRegions, silhouette } from '../src/core/silhouette.js';
 import { DistantFallDetector } from '../src/core/distant.js';
 
 const tile = () => new Uint8ClampedArray(96 * 72 * 4);
@@ -118,4 +118,18 @@ test('an occupied reference or absent silhouette preserves the standard posture 
   ];
   assert.equal(play(inputs)[0].mode, 'tilt');
   assert.equal(play(inputs.map(([p]) => [p, null]))[0].mode, 'tilt');
+});
+
+test('retain exactly the two largest disjoint regions, including when the largest arrives last', () => {
+  const image = rectangle(rectangle(rectangle(tile(), 3, 3, 5, 8), 24, 22, 6, 10), 50, 50, 20, 7);
+  const { shape, secondary } = foregroundRegions(tile(), image, 4 / 3);
+  assert.deepEqual(silhouette(tile(), image, 4 / 3), shape);
+  assert.equal(shape.share, 140 / (96 * 72));
+  assert.equal(secondary.share, 60 / (96 * 72));
+  assert.ok(Math.abs(secondary.angle) < 1e-6);
+  assert.deepEqual(foregroundRegions(tile(), tile(), 1), { shape: null, secondary: null });
+  const equal = rectangle(rectangle(tile(), 10, 0, 8, 6), 48, 40, 6, 8);
+  const pair = foregroundRegions(tile(), equal, 1);
+  assert.ok(pair.shape.x < pair.secondary.x);
+  assert.equal(pair.shape.share, pair.secondary.share);
 });

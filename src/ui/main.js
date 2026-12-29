@@ -210,7 +210,7 @@ function repaint(time) {
   const entry = $('annotations').checked
     ? replay.get(Math.floor(time * reviewed.rate + 1e-5))
     : null;
-  paint(entry?.points, undefined, entry?.objects, entry?.showAxis ? entry.shape : null);
+  paint(entry?.points, undefined, entry?.objects, entry?.axis);
 }
 function clock() {
   $('clock').textContent = stamp(video.currentTime) + ' / ' + stamp(video.duration || 0);
@@ -445,11 +445,11 @@ function appendEvent(e) {
     stamp(e.start) +
     '</button></div><p></p><label>Đánh giá <select disabled><option>Chưa xem</option><option>Đúng</option><option>Báo nhầm</option><option>Chưa rõ</option></select></label>';
   node.querySelector('p').textContent = e.detail;
-  if (['lateral', 'oblique', 'projected', 'foreshortened'].includes(e.mode)) {
+  if (['lateral', 'oblique', 'projected', 'foreshortened', 'secondary'].includes(e.mode)) {
     node.querySelector('p').textContent += ' Đường vàng biểu thị hướng của vùng ảnh thay đổi.';
     for (let i = Math.round(e.start * reviewed.rate); i <= Math.round(e.at * reviewed.rate); i++) {
       const sample = replay.get(i);
-      if (sample) sample.showAxis = true;
+      if (sample) sample.axis = e.mode === 'secondary' ? sample.secondary : sample.shape;
     }
   }
   if (e.kind === 'fall') {
@@ -545,7 +545,12 @@ $('start').onclick = async () => {
       armed = result.armed;
       const detected = result.recoveredPoints ?? points;
       if (result.objects.length || detected || result.shape)
-        replay.set(n, { objects: result.objects, points: limbs(detected), shape: result.shape });
+        replay.set(n, {
+          objects: result.objects,
+          points: limbs(detected),
+          shape: result.shape,
+          secondary: result.secondary,
+        });
       result.events.forEach(appendEvent);
       paint(detected, result.changed ? '#ffb676' : '#89f7cb', result.objects);
       n++;

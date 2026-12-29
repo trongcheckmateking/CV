@@ -16,20 +16,38 @@ function alert(start, at, mode, detail) {
 
 // Single fixed camera. Use a short burst of local motion to link the last
 // upright pose to a stationary outline, even if the pose disappears briefly.
-function projectedFall(history) {
+function projectedFall(history, key) {
+  const secondary = key === 'secondary';
   const last = history.at(-1),
-    outline = last.shape;
+    outline = last[key];
   if (!outline || outline.length < 0.16 || outline.length > 0.8) return;
+  if (
+    secondary &&
+    (outline.length > 0.68 || Math.abs(outline.angle) < 40 || outline.elongation < 1.5)
+  )
+    return;
   const begin = history.findLastIndex((p) => last.t - p.t >= 0.375 - 1e-6);
   if (begin < 1 || history.length - begin < 3) return;
   const settled = history.slice(begin);
   if (
     settled.some(
-      ({ shape: s }) =>
+      ({ [key]: s }) =>
         !s ||
         distance(s, outline) > 0.12 * outline.length ||
         Math.abs(s.length - outline.length) > 0.2 * outline.length ||
         turn(s, outline) > 25,
+    )
+  )
+    return;
+  // If a larger component is present, insist that the smaller outline
+  // remains separate and that no upright torso remains at the landing.
+  if (
+    secondary &&
+    settled.some(
+      ({ shape, secondary: s, body }) =>
+        !shape ||
+        distance(s, shape) < 0.5 * s.length ||
+        (body && body.up >= 0.82 && distance(body, s) < 0.45 * s.length),
     )
   )
     return;
@@ -39,10 +57,11 @@ function projectedFall(history) {
   const low =
     poses.length >= 2 && poses.every((p) => p.body.up < 0.5) && Math.abs(outline.angle) > 40;
   const flat =
+    !secondary &&
     settled.every((p) => Math.abs(p.shape.angle) > 60 && p.shape.elongation >= 2.2) &&
     history.some((p) => p.t >= landing - 0.25 && linked(p));
   for (let i = begin - 1; i >= 0; i--) {
-    const { t, body, shape } = history[i];
+    const { t, body, [key]: shape } = history[i];
     if (landing - t > 0.6 + 1e-6) break;
     if (!body || body.length > 0.18 || body.up < 0.55) continue;
     const travel = distance(body, outline);
@@ -51,14 +70,31 @@ function projectedFall(history) {
     if (
       !transient.some(
         ({ region: r }) =>
-          r && r.share >= settled[0].shape.share && distance(r, outline) < 0.5 * outline.length,
+          r && r.share >= settled[0][key].share && distance(r, outline) < 0.5 * outline.length,
       )
     )
       continue;
 
+    const down = outline.y - body.y > body.length;
+    if (secondary) {
+      if (body.up < 0.82) continue;
+      const rotated =
+        shape &&
+        distance(shape, body) < 0.5 * shape.length &&
+        Math.abs(shape.angle) < 30 &&
+        turn(shape, outline) > 35;
+      const horizontal = down && Math.abs(outline.angle) > 60 && outline.length >= 2 * body.length;
+      if (rotated || horizontal)
+        return alert(
+          t,
+          last.t,
+          'secondary',
+          'Một vùng nhỏ gần người xoay hoặc hạ nhanh rồi nằm nghiêng ổn định.',
+        );
+      continue;
+    }
     // A diagonal fall may have more vertical than lateral travel. A partly
     // seated start needs independent evidence of a long horizontal outline.
-    const down = outline.y - body.y > body.length;
     if (
       low &&
       travel >= 1.5 * body.length &&
@@ -126,15 +162,17 @@ export class MultiViewFallDetector {
   history = [];
   lastAlert = -Infinity;
 
-  push(t, body, region, recovered = null, shape = null) {
+  push(t, body, region, recovered = null, shape = null, secondary = null) {
     const event = this.previous.push(t, body, region, recovered, shape);
     if (t - this.lastAlert < 1.2 - 1e-6) return;
     const prev = this.history.at(-1);
     if (prev && t - prev.t > 0.4 + 1e-6) this.history = [];
     this.history = this.history.filter((p) => t - p.t <= 1.4 + 1e-6);
-    this.history.push({ t, body: body ?? recovered, region, shape });
+    this.history.push({ t, body: body ?? recovered, region, shape, secondary });
     const result =
-      event && !contradicted(event, this.history) ? event : projectedFall(this.history);
+      event && !contradicted(event, this.history)
+        ? event
+        : (projectedFall(this.history, 'shape') ?? projectedFall(this.history, 'secondary'));
     if (result) {
       this.lastAlert = t;
       this.history = [];

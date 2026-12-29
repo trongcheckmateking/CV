@@ -1,5 +1,5 @@
 import { makeRecovery } from './recover.js';
-import { silhouette } from '../core/silhouette.js';
+import { foregroundRegions } from '../core/silhouette.js';
 import { motionHeight, motionWidth, motionRegion } from '../core/motion.js';
 import { openYOLOX } from './yolox.js';
 import { openPose } from './pose.js';
@@ -41,10 +41,10 @@ function makeMotionReader(source, useZoom) {
     ctx.drawImage(source, 0, 0, motionWidth, motionHeight);
     const current = ctx.getImageData(0, 0, motionWidth, motionHeight).data;
     const motion = previous ? motionRegion(previous, current, aspect) : null;
-    const shape = reference ? silhouette(reference, current, aspect) : null;
+    const regions = reference ? foregroundRegions(reference, current, aspect) : null;
     if (useZoom) reference ??= current;
     previous = current;
-    return { motion, shape };
+    return { motion, ...regions };
   };
 }
 
@@ -101,7 +101,7 @@ export async function* analyze(
     const decoded = performance.now();
     let points = null,
       recoveredPoints;
-    const { motion = null, shape = null } = readMotion?.() ?? {};
+    const { motion = null, shape = null, secondary = null } = readMotion?.() ?? {};
     if (engine) {
       try {
         points = engine.detect(raw).landmarks[0];
@@ -113,7 +113,16 @@ export async function* analyze(
     const posed = performance.now();
     const detections = detect ? await detect(raw) : [];
     const inferred = performance.now();
-    const result = session.push(t, points, sample?.(), detections, motion, recoveredPoints, shape);
+    const result = session.push(
+      t,
+      points,
+      sample?.(),
+      detections,
+      motion,
+      recoveredPoints,
+      shape,
+      secondary,
+    );
     if ((i + 1) / rate >= video.duration) {
       const pending = session.fall?.finish(video.duration);
       if (pending) result.events.push(pending);
@@ -132,6 +141,7 @@ export async function* analyze(
       recoveredPoints,
       motion,
       shape,
+      secondary,
       elapsed: (performance.now() - began) / 1000,
     };
   }

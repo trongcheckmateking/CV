@@ -12,6 +12,8 @@ export async function inspect(rate, useZoom = false) {
   const aspect = canvas.width / canvas.height;
   const prior = new FallDetector();
   const v04Rule = useZoom ? new DistantFallDetector() : new FallDetector();
+  // Ablation: the same v0.5 rule with only the largest foreground region.
+  const single = useZoom ? new MultiViewFallDetector() : null;
   const current = useZoom ? new MultiViewFallDetector() : new FallDetector();
   const rule = new FallRule();
   const original = new FallRule({ hysteresis: false });
@@ -27,7 +29,15 @@ export async function inspect(rate, useZoom = false) {
     const recovered = torso(sample.recoveredPoints, aspect);
     const v03 = prior.push(t, body, sample.motion, recovered);
     const v04 = v04Rule.push(t, body, sample.motion, recovered, sample.shape);
-    const predicted = current.push(t, body, sample.motion, recovered, sample.shape);
+    const mainOnly = single?.push(t, body, sample.motion, recovered, sample.shape);
+    const predicted = current.push(
+      t,
+      body,
+      sample.motion,
+      recovered,
+      sample.shape,
+      sample.secondary,
+    );
     const actual = sample.events.find((e) => e.kind === 'fall');
     if (JSON.stringify(predicted) !== JSON.stringify(actual))
       throw new Error('Kết quả chạy lại lệch với AnalysisSession.');
@@ -45,6 +55,7 @@ export async function inspect(rate, useZoom = false) {
       v03Start: v03?.start ?? null,
       v04: v04?.mode ?? null,
       v04Start: v04?.start ?? null,
+      single: (useZoom ? mainOnly : actual)?.mode ?? null,
       v05: actual?.mode ?? null,
       v05Start: actual?.start ?? null,
       recovered: !!sample.recoveredPoints,

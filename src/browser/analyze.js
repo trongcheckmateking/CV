@@ -57,6 +57,7 @@ export async function* analyze(
     usePose,
     zone,
     category,
+    inspectFrame,
     useFocus = false,
     refineFocus = true,
     useZoom = false,
@@ -111,6 +112,7 @@ export async function* analyze(
     await seekTo(video, t);
     if (isStopped()) break;
     ctx.drawImage(video, 0, 0, raw.width, raw.height);
+    inspectFrame?.(ctx);
     const decoded = performance.now();
     let targetReset = false,
       candidateCount = 0,

@@ -23,7 +23,7 @@ const bounds = [
   [32, 58, 73, 73, 66, 65],
 ];
 
-export function localize(subject, activity, positions) {
+export function localize(subject, activity, positions, trace) {
   const y = bounds[(subject - 11) * 5 + activity - 1];
   if (
     ![11, 12].includes(subject) ||
@@ -45,6 +45,7 @@ export function localize(subject, activity, positions) {
         : regionAtSample(p, 1) === 'right'
           ? 'right'
           : 'other';
+    trace?.push(zone);
     counts[zone]++;
     if ((previous === 'target' && zone === 'right') || (previous === 'right' && zone === 'target'))
       counts.switches++;
@@ -59,23 +60,31 @@ export async function runner() {
       contents: `
   import { analyze } from './src/browser/analyze.js';
   import { torso } from './src/core/fall.js';
-  export async function measure({useFocus,refineFocus,times}){
+  export async function measure({useFocus,refineFocus,times,reacquire,auditFrames}){
     const video=document.getElementById('movie');
-    const options={useFocus,refineFocus,usePose:true,useZoom:true,useSecondary:true,rate:5};
-    const alerts=[],positions=[];let samples=0,resets=0,multiple=0,elapsed=0,visible=0;
+    const frames=[];
+    function inspectFrame(ctx){
+      const {width,height}=ctx.canvas;
+      const bytes=ctx.getImageData(0,0,width,height).data;
+      let h=2166136261;
+      for(let i=0;i<bytes.length;i++) h=Math.imul(h^bytes[i],16777619);
+      frames.push(h>>>0);
+    }
+    const options={inspectFrame:auditFrames?inspectFrame:null,reacquire,useFocus,refineFocus,usePose:true,useZoom:true,useSecondary:true,rate:5};
+    const alerts=[],positions=[];let found=0,samples=0,resets=0,multiple=0,elapsed=0,visible=0;
     for await(const s of analyze(video,options,()=>false)){
       if(times.includes(samples/5)){
         const p=torso(s.recoveredPoints??s.points,1);
         positions.push(p?{x:p.x,y:p.y}:null);
       }
-      visible+=Number(s.hasBody);
+      visible+=Number(s.hasBody);found+=Number(!!s.reacquired);
       multiple+=Number(s.candidateCount>=2);
       resets+=Number(s.targetReset);
       elapsed=s.elapsed;
       for(const e of s.events) if(e.kind==='fall')alerts.push({at:e.at,mode:e.mode});
       samples++;
     }
-    return {samples,duration:video.duration,alerts,positions,visible,multiple,resets,elapsed};
+    return {frames:auditFrames?frames:undefined,found,samples,duration:video.duration,alerts,positions,visible,multiple,resets,elapsed};
   }`,
       resolveDir: process.cwd(),
     },
@@ -88,18 +97,25 @@ export async function runner() {
   return outputFiles[0].text;
 }
 
-export async function measureSet(clips, useFocus, out, refineFocus = true) {
+export async function measureSet(
+  clips,
+  useFocus,
+  out,
+  refineFocus = true,
+  reacquire = false,
+  auditFrames = false,
+) {
   await mkdir(out, { recursive: true });
   // Isolate FFmpeg output on each pass, even if a previous one was interrupted.
   const temp = await mkdtemp(out + '/rgb-');
   try {
-    await measureClips(clips, useFocus, out, refineFocus, temp);
+    await measureClips(clips, useFocus, out, refineFocus, temp, reacquire, auditFrames);
   } finally {
     await rm(temp, { recursive: true, force: true });
   }
 }
 
-async function measureClips(clips, useFocus, out, refineFocus, temp) {
+async function measureClips(clips, useFocus, out, refineFocus, temp, reacquire, auditFrames) {
   const content = await runner();
   await withApp(async ({ page, load }) => {
     await page.addScriptTag({ content });
@@ -109,11 +125,15 @@ async function measureClips(clips, useFocus, out, refineFocus, temp) {
       const audit = camera === 2 && fall;
       const { positions, ...run } = await page.evaluate(
         (options) => window.FocusTest.measure(options),
-        { useFocus, refineFocus, times: audit ? times : [] },
+        { useFocus, refineFocus, reacquire, auditFrames, times: audit ? times : [] },
       );
       if ((!urfd && run.duration !== 10) || run.samples !== Math.ceil(5 * run.duration))
         throw Error('Thiếu mẫu hoặc sai độ dài.');
-      if (audit) run.zones = localize(subject, activity, positions);
+      if (audit) {
+        const trace = [];
+        run.zones = localize(subject, activity, positions, trace);
+        if (auditFrames) run.trace = trace;
+      }
       await writeFile(
         out + '/' + id + '.json',
         JSON.stringify({
@@ -125,6 +145,7 @@ async function measureClips(clips, useFocus, out, refineFocus, temp) {
           interval,
           useFocus,
           refineFocus,
+          reacquire,
           ...run,
         }),
       );
@@ -138,7 +159,7 @@ async function measureClips(clips, useFocus, out, refineFocus, temp) {
   });
 }
 
-function regression() {
+export function regression() {
   const clips = [...trials('s1'), ...trials('s10')];
   for (const [kind, n] of [
     ['fall', 30],
@@ -150,7 +171,7 @@ function regression() {
   return clips;
 }
 
-function paired() {
+export function paired() {
   const clips = [];
   for (const camera of [2, 1])
     for (let a = 1; a <= 11; a++)

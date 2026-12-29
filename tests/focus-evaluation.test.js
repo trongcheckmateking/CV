@@ -45,3 +45,22 @@ test('paired scoring accepts real v0.6 alerts only and keeps both passes separat
   assert.equal(summarizePairs(rows, 'v06').views[1].changedDecision, 10);
   assert.throws(() => summarizePairs(rows, 'v05'));
 });
+
+test('measure the source of gains, including switches from a good pose to a distractor', async () => {
+  const { compareTrace, compareSamples } = await import('../scripts/compare-reacquisition.js');
+  const from = ['right', 'other', 'target', 'missing', 'target', 'target'];
+  const to = ['target', 'missing', 'right', 'target', 'target', 'target'];
+  assert.deepEqual(compareTrace(from, to), {
+    'right-target': 1,
+    'other-missing': 1,
+    'target-right': 1,
+    'missing-target': 1,
+    'target-target': 2,
+  });
+  assert.throws(() => compareTrace([], to));
+  assert.throws(() => compareTrace(from, [...to.slice(1), 'estimate']));
+  const a = { id: 'x', samples: 3, frames: [12, 34, 56] };
+  assert.equal(compareSamples(a, { ...a, frames: [12, 35, 56] }), 1);
+  assert.throws(() => compareSamples(a, { ...a, id: 'y' }));
+  assert.throws(() => compareSamples(a, { ...a, frames: [12, 34] }));
+});

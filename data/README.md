@@ -91,3 +91,23 @@ node scripts/compare-focus.js report regression
 ```
 
 `base` tắt bám người. `first` chỉ bám quỹ đạo, giữ quy tắc ngã cũ. `refined` và `repeat` chạy bản đầy đủ trong hai phiên riêng. Nhóm `regression` dùng lại 22 MP4 của S1, S10 và 70 MP4 gốc của URFD. Công cụ cắt riêng nửa RGB như các đợt trước. Tệp đánh giá và MP4 trung gian chỉ nằm trong `runs/focus/`. Mỗi phiên cắt RGB trong thư mục tạm riêng và dọn khi kết thúc. Mỗi lần chạy cùng chế độ sẽ ghi lại kết quả nhóm đó. Mốc ngã chuẩn được đọc từ CSV trước khi chấm. Mỗi camera được xử lý riêng, chỉ truyền thời điểm lấy mẫu thăm dò vào công cụ đo. Vùng tham chiếu không truyền vào ứng dụng.
+
+## So sánh bản 0.7 với 0.6
+
+Chuẩn bị đúng 44 MP4 và nhãn của S11–S12, 22 MP4 S1, S10 cùng 70 MP4 URFD như trên. Xem [đề cương 0.7](../experiments/v0.7-protocol.md). Sau khi dựng trang, chạy lần lượt từ thư mục gốc.
+
+```sh
+npm run build
+node scripts/compare-reacquisition.js v06 all
+node scripts/compare-reacquisition.js v07 all
+node scripts/compare-reacquisition.js repeat paired
+node scripts/compare-reacquisition.js report paired
+node scripts/compare-reacquisition.js report regression
+node scripts/replay-reacquisition.js
+```
+
+Ba lệnh đo hỗ trợ chia việc theo số thứ tự bắt đầu từ 1 và tổng số phần, ví dụ `node scripts/compare-reacquisition.js v07 all 1 3`. Với ba phần, chạy cả `1 3`, `2 3`, `3 3` và đợi đủ kết quả trước khi chấm. Các phần không giao nhau. Không trộn các tệp từ những đợt khác nhau. Bản đối chứng dùng mã hiện tại với tùy chọn tìm lại 0.7 tắt, giữ bám người, tìm xa và vùng thứ hai.
+
+Trong `runs/v07/`, mỗi JSON chứa mã clip, số mẫu, các cảnh báo và mã kiểm tra FNV-1a 32 bit của từng ảnh RGBA. Mã này dùng để phát hiện thay đổi khi giải mã, có thể trùng giữa hai ảnh khác nhau. Chỉ các clip ngã góc 2 mới có sáu nhãn vùng. Lệnh chấm so sánh v07 với v06 rồi repeat với v07. Các trường `changedDecision`, `changedTimes`, `changedMode` của hai hàng 0.7 so sánh giữa hai lượt 0.7. Dãy `pairs.falls` theo thứ tự cả hai bỏ sót, chỉ góc 1, chỉ góc 2, cả hai báo.
+
+Phép thử bổ sung `replay-reacquisition.js` giải mã một lần cho mỗi clip URFD ngắn, giữ trong RAM tối đa 100 ảnh RGB có kênh alpha. Ở mỗi mốc nó đặt lại cùng điểm ảnh trước mọi bước xử lý, chạy theo thứ tự 0.6, 0.7, 0.7, 0.6. Có thể truyền các mã như `fall-14 adl-16`. Chỉ dùng để tìm nguyên nhân khác biệt, không tính các lượt này vào bảng điểm chính hoặc đo tốc độ.

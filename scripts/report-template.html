@@ -244,6 +244,33 @@
           bản 23 và 24 chỉ có hoạt động sinh hoạt.</small
         >
       </section>
+      <section id="external" hidden>
+        <h2>Đổi nguồn video · Chấm theo clip</h2>
+        <p>
+          Mỗi clip ngã chỉ tính một lần nếu có ít nhất một cảnh báo. Phép đo này chưa kiểm tra thời
+          điểm báo có khớp lúc ngã hay không.
+        </p>
+        <div class="scroll">
+          <table aria-label="Cảnh báo theo clip trên hai nguồn độc lập với Montréal">
+            <thead>
+              <tr>
+                <th>Nguồn</th>
+                <th>v0.4</th>
+                <th>v0.5 một vùng</th>
+                <th>v0.5</th>
+                <th>Báo nhầm v0.5</th>
+                <th>Tổng cảnh báo v0.5</th>
+              </tr>
+            </thead>
+            <tbody id="clipSummary"></tbody>
+          </table>
+        </div>
+        <small
+          >Ba cột phiên bản đếm clip ngã có báo. Báo nhầm đếm clip sinh hoạt có báo. UniDataPro chỉ
+          có clip gắn nhãn ngã, trong đó một cảnh người tựa bàn chưa rõ có ngã xuống sàn. S1 và S10
+          là hai người trong UP-Fall.</small
+        >
+      </section>
       <footer>
         <p>
           Mỗi nhãn ghép với tối đa một cảnh báo từ 0,2 giây trước lúc bắt đầu ngã đến 1,5 giây sau
@@ -251,7 +278,7 @@
           trên video.
         </p>
         <p>
-          Camera 1–4 đã được xem trong quá trình phát triển. Camera 5–6 được kiểm tra sau khi chốt
+          Camera 1–4 đã được xem trong quá trình phát triển. Camera 5–8 được kiểm tra sau khi chốt
           quy tắc. Các góc quay cùng người và cùng cảnh. Kết quả này chưa đánh giá camera tại nhà.
         </p>
       </footer>
@@ -261,7 +288,7 @@
     </script>
     <script>
       const el = (id) => document.getElementById(id);
-      const reports = JSON.parse(el('data').textContent);
+      const { results: reports, external } = JSON.parse(el('data').textContent);
       function add(parent, tag, text = '') {
         const node = document.createElement(tag);
         node.textContent = text;
@@ -335,7 +362,18 @@
         add(tr, 'td', r.previousFP + ' → ' + r.fp);
         add(tr, 'td', r.f1.replace('.', ','));
       }
-      selectCamera(reports.find((r) => r.camera === 2) ?? reports[0]);
+      if (external.length) {
+        el('external').hidden = false;
+        for (const { name, scores } of external) {
+          const tr = add(el('clipSummary'), 'tr');
+          add(tr, 'th', name);
+          for (const score of scores) add(tr, 'td', score.detected + '/' + score.falls);
+          const last = scores.at(-1);
+          add(tr, 'td', last.activities ? last.flagged + '/' + last.activities : '—');
+          add(tr, 'td', last.alerts);
+        }
+      }
+      selectCamera(reports.find((r) => r.camera === (external.length ? 7 : 2)) ?? reports[0]);
     </script>
   </body>
 </html>

@@ -194,6 +194,7 @@ try {
     );
     await page.goto('about:blank');
     await page.setContent(await renderReport(reports));
+    assert.ok(await page.locator('#external').isHidden());
     assert.equal(await page.locator('#cases button').count(), 23);
     assert.match(await page.innerText('#caption'), /Camera 2 · 1\/23/);
     assert.match(await page.innerText('#details'), /04\.2/);
@@ -201,6 +202,23 @@ try {
     assert.match(await page.innerText('#details'), /Không báo/);
     await page.locator('#summary button').first().click();
     assert.match(await page.innerText('#caption'), /Camera 1 · 0\/23/);
+    const scores = [1, 2, 3].map((detected) => ({
+      detected,
+      falls: 5,
+      activities: 6,
+      flagged: 0,
+      alerts: detected,
+    }));
+    await page.goto('about:blank');
+    await page.setContent(await renderReport(reports, [{ name: 'Mẫu', scores }]));
+    assert.ok(await page.locator('#external').isVisible());
+    assert.deepEqual(await page.locator('#clipSummary td').allTextContents(), [
+      '1/5',
+      '2/5',
+      '3/5',
+      '0/6',
+      '3',
+    ]);
     assert.ok(await page.evaluate(() => document.body.scrollWidth <= window.innerWidth));
     console.log(
       'Offline pose + YOLOX, ROI, replay, CSV, benchmark, cancellation and narrow viewport passed.',

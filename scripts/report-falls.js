@@ -1,6 +1,7 @@
 // Summarize full paired MCF runs without rerunning inference or pooling camera views.
 import { readFile, writeFile } from 'node:fs/promises';
 import { fallWindows, matchAlerts } from './mcf-labels.js';
+import { summarizeClips } from './compare-external.js';
 
 const two = (number) => String(number).padStart(2, '0');
 const percent = (value, total) => (total ? ((100 * value) / total).toFixed(1) + '%' : '—');
@@ -79,20 +80,22 @@ export function summarizeCamera(rows, camera) {
   };
 }
 
-export async function renderReport(results) {
+export async function renderReport(results, external = []) {
   const html = await readFile(new URL('./report-template.html', import.meta.url), 'utf8');
-  return html.replace('<!-- RESULTS -->', () => JSON.stringify(results).replaceAll('<', '\\u003c'));
+  return html.replace('<!-- RESULTS -->', () =>
+    JSON.stringify({ results, external }).replaceAll('<', '\\u003c'),
+  );
 }
 
 if (import.meta.main) {
   const args = process.argv.slice(2);
-  const cameras = args.filter((c) => c !== '--html');
+  const cameras = args.filter((c) => c !== '--html' && c !== '--external');
   if (
     !cameras.length ||
     new Set(cameras).size !== cameras.length ||
     cameras.some((c) => !/^[1-8]$/.test(c))
   )
-    throw new Error('Dùng npm run report:falls -- 1 2');
+    throw new Error('Dùng npm run report:falls -- [--html] [--external] 1 2');
   const results = [];
   for (const id of cameras) {
     const name = 'runs/falls-v05-mcf-1-24-5' + (id === '1' ? '' : '-cam' + id) + '-zoom.json';
@@ -102,9 +105,26 @@ if (import.meta.main) {
   console.log(
     'Số lần khớp / báo thừa theo góc, 5 FPS, bật tìm xa. Độ trễ tính từ cuối khoảng ngã.',
   );
+  const external = [];
+  if (args.includes('--external')) {
+    for (const [id, name] of [
+      ['s1', 'UP-Fall · S1'],
+      ['s10', 'UP-Fall · S10'],
+      ['unidata', 'UniDataPro'],
+    ]) {
+      const clips = JSON.parse(await readFile('runs/external-v05-' + id + '.json', 'utf8'));
+      // Do not embed individual external filenames, timings or observations in the HTML.
+      const scores = summarizeClips(id, clips);
+      external.push({ name, scores });
+      console.log(name, '· Chấm theo clip');
+      console.table(scores);
+    }
+  }
   if (args.includes('--html')) {
-    const path = 'runs/SafeVision-0.5-MCF.html';
-    await writeFile(path, await renderReport(results));
+    const path = external.length
+      ? 'runs/SafeVision-0.5-transfer.html'
+      : 'runs/SafeVision-0.5-MCF.html';
+    await writeFile(path, await renderReport(results, external));
     console.log('Đã lưu', path);
   }
   console.table(

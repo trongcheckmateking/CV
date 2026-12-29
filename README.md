@@ -2,6 +2,8 @@
 
 **Đồ án thạc sĩ môn Thị giác máy tính** · Bản 0.5 · Phân tích video tại máy
 
+[Đọc báo cáo nghiên cứu về phát hiện té ngã (PDF, 10 trang)](reports/SafeVision-Nghien-cuu.pdf) · [Tải bản Word](reports/SafeVision-Nghien-cuu.docx)
+
 SafeVision giúp người xem tìm nhanh đoạn video có dấu hiệu té ngã, đồ vật di chuyển hoặc vùng đặt đồ thay đổi kéo dài. Người xem bấm vào mốc thời gian, xem lại video gốc, đánh dấu đúng hoặc báo nhầm và xuất CSV.
 
 Ứng dụng chạy trong Chrome hoặc Edge trên máy cá nhân. Hai mô hình, mã và WebAssembly nằm cùng một tệp HTML. Video không được gửi đến máy chủ.
@@ -56,7 +58,7 @@ Mở **`dist/SafeVision.html`**. Trên Windows có thể dùng `Start-Process .\
 
 ### Kết quả thực nghiệm
 
-**Camera 2 tăng từ 15 lên 23/23 lần ngã khớp mốc** ở 5 FPS khi bật tìm xa. Bản một vùng không báo thừa ở góc này. Bản hai vùng có ba báo thừa nhưng tìm thêm bốn ca ở camera 3 và năm ca ở camera 4 so với bản một vùng.
+**Camera 2 của bộ Montréal tăng từ 15 lên 23/23 lần ngã khớp mốc** ở 5 FPS khi bật tìm xa. Bản một vùng không báo thừa ở góc này. Bản hai vùng có ba báo thừa nhưng tìm thêm bốn ca ở camera 3 và năm ca ở camera 4 so với bản một vùng.
 
 Bảng dưới so sánh 0.4 với 0.5 **bật cả hai vùng**. Mỗi góc quay cùng 23 lần ngã, do đó không cộng gộp thành các ca độc lập. Camera 1–4 được xem trong quá trình phát triển. Góc 5–6 được thử sau khi chốt quy tắc, góc 7–8 được thử trong [đợt kiểm tra bổ sung](experiments/v0.5-transfer.md). Camera 5 còn sót 17 ca. Xem [phương pháp, từng ca lỗi và bảng so sánh cả hai cấu hình](experiments/v0.5.md).
 
@@ -73,13 +75,15 @@ Bảng dưới so sánh 0.4 với 0.5 **bật cả hai vùng**. Mỗi góc quay 
 
 **Khi đổi người**, 0.5 có báo ở 5/5 clip ngã của S1 nhưng chỉ 2/5 clip của S10 trong UP-Fall. Một trong 12 clip sinh hoạt bị báo khi cúi nhặt đồ. Trong 5 clip mẫu UniDataPro, chỉ có 1 clip được báo. Đây là kết quả theo clip. Xem [phép thử trên 75 video mới và phân tích lỗi](experiments/v0.5-transfer.md).
 
+**Khi đổi góc trên cùng một lần ngã**, [phép thử với 44 video UP-Fall của S11 và S12](experiments/v0.5-paired.md) ghi nhận 7/10 lần ngã có báo ở góc 1 và 1/10 ở góc 2. Không lần ngã nào được báo ở cả hai góc. Góc 1 báo nhầm một trong 12 clip sinh hoạt khi người tham gia cúi nhặt đồ. Góc 2 không báo nhầm trong 12 clip. Mỗi camera được phân tích riêng.
+
 - Xem [phép kiểm tra hồi quy URFD](experiments/v0.5.md) trên 30 video ngã và 40 video sinh hoạt. Dữ liệu này được chấm theo clip.
 - Trong hai clip mô phỏng, ứng dụng đánh dấu một lần khi laptop dịch chuyển và không đánh dấu khi laptop đứng yên. Chưa đo trên cảnh lấy đồ thực tế.
 - Đã đo tốc độ trên Cloud với [mẫu góc xa 0.4](experiments/v0.4.md) và [thiết lập trước của 0.2](experiments/benchmark-v02.md). Cần đo riêng trên ThinkPad với video camera thật.
 
 ## Phát triển cùng Codex
 
-[Prompt và kế hoạch 0.6](docs/v0.6-plan.md) ưu tiên bắt đúng cú ngã sau khi ngồi xuống, giảm báo nhầm và kiểm tra trên người chưa dùng để phát triển.
+[Prompt và kế hoạch 0.6](docs/v0.6-plan.md) ưu tiên kiểm tra xem mô hình có theo đúng người khi nhiều người cùng xuất hiện. Các bước sau tập trung vào cú ngã ngay sau khi ngồi, báo nhầm khi nhặt đồ và đánh giá trên người chưa dùng để phát triển.
 
 Dự án có [6 vai trò chuyên môn](docs/agency/README.md) lấy cảm hứng từ [Agency Agents](https://github.com/msitarzewski/agency-agents). Chọn vai trò trong [AGENTS.md](AGENTS.md) để phân tích thuật toán, thiết kế thí nghiệm, phát triển giao diện, đo hiệu năng, kiểm thử hoặc rà soát quyền riêng tư.
 

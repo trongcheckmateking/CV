@@ -36,13 +36,25 @@ try {
       }
     });
     await page.locator('#demoBadge').waitFor({ state: 'visible' });
-    assert.equal(await page.innerText('.version'), '0.5');
+    assert.equal(await page.innerText('.version'), '0.6');
     assert.equal(await page.isChecked('#zoom'), true);
     assert.match(await analyze(), /25 mẫu/);
     assert.equal(await page.innerText('#fallCount'), '1');
     assert.equal(await page.locator('.event[data-kind=fall]').count(), 1);
     assert.ok(await page.isVisible('#comparison'));
     assert.match(await page.innerText('.event small'), /Bắt đầu .* · Báo nghi ngã /);
+    assert.ok(await page.isChecked('#focus'));
+    assert.ok(await page.isHidden('#prior'));
+    assert.match(await page.innerText('#current'), /v0\.6 · Bám người/);
+    assert.match(await page.innerText('#status'), /Khởi tạo lại mục tiêu/);
+    await page.uncheck('#focus');
+    const focusCSV = page.waitForEvent('download');
+    await page.click('#csv');
+    const focused = await readFile(await (await focusCSV).path(), 'utf8');
+    assert.match(focused, /bam_mot_nguoi/);
+    assert.match(focused, /"oblique","1","1","1"/);
+    assert.match(await analyze(), /25 mẫu/);
+    assert.ok(await page.isVisible('#prior'));
     assert.match(await page.innerText('#prior'), /v0\.2\s+\d/);
     assert.match(await page.innerText('#previous'), /v0\.3 · Tìm xa/);
     assert.match(await page.innerText('#v04'), /v0\.4 · Tìm xa\s+0/);
@@ -98,6 +110,7 @@ try {
     assert.equal(await page.innerText('#fallCount'), '1');
     assert.match(await page.innerText('#current'), /v0\.5\s+1\s+00:/);
     await page.waitForFunction(hasOverlay);
+    await page.check('#focus');
     await load(clip);
     assert.ok(await page.isHidden('#demoBadge'));
     assert.ok(await page.isHidden('#comparison'));
@@ -126,6 +139,7 @@ try {
     await page.waitForFunction(() => !document.querySelector('video').paused);
     await page.click('#play');
     await page.uncheck('#pose');
+    assert.ok(await page.isHidden('#focus'));
     await analyze();
     assert.ok(await page.isHidden('#comparison'));
     assert.equal(await page.innerText('#zoneCount'), '1');
@@ -138,13 +152,14 @@ try {
     const raw = await readFile(await (await jsonPending).path(), 'utf8');
     const result = JSON.parse(raw);
     assert.equal(result.runs.length, 9);
-    assert.equal(result.version, '0.5');
+    assert.equal(result.version, '0.6');
     assert.deepEqual(
       result.summary.map((r) => r.rate),
       [3, 5, 8],
     );
     assert.equal(result.zone, true);
     assert.equal(result.secondary, false);
+    assert.equal(result.focus, false);
     assert.equal(raw.includes('sample.mp4'), false);
     assert.equal(await page.locator('.event').count(), 1);
     // Full ONNX inference offline with no selected zone and no pose engine.

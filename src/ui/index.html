@@ -23,7 +23,7 @@
               stroke-linejoin="round"
             />
             <circle cx="16" cy="16" r="5" fill="#adf3c9" /></svg
-          >SafeVision <span class="version">0.5</span>
+          >SafeVision <span class="version">0.6</span>
         </div>
         <div class="tag">
           <svg
@@ -139,6 +139,10 @@
                 <option value="8">8 FPS</option>
               </select></label
             >
+            <div id="focusInfo">
+              <label><input type="checkbox" id="focus" checked />Bám một người</label>
+              <small>Chọn một trong tối đa 3 tư thế. Có thể mất dấu khi người đi cắt ngang.</small>
+            </div>
             <div id="zoomInfo">
               <label><input type="checkbox" id="secondary" checked />Xét vùng thứ hai</label>
               <small>Giúp tìm người khi vùng lớn nhất là nhiễu nền. Tắt nếu hay báo nhầm.</small>
@@ -202,7 +206,7 @@
                   </tr>
                 </tbody>
               </table>
-              <small
+              <small id="compareHint"
                 >Chọn mốc để xem khung hình lúc báo. Các bản dùng cùng video và nhịp lấy mẫu.</small
               >
             </div>
@@ -279,6 +283,12 @@
           đánh giá khả năng chạy camera 24/7.
         </p>
         <p>
+          <b>Bám một người.</b> Bản 0.6 ước lượng tối đa ba tư thế và chọn một người dựa trên tư
+          thế, vị trí và chuyển động. Khi đổi mục tiêu, ứng dụng bắt đầu lại lịch sử ngã. Khung
+          xương chỉ hiển thị tại mẫu có quan sát. Nếu camera nhìn nhiều người, hệ thống có thể bỏ
+          sót người khác. Tắt tùy chọn để chạy lại theo bản 0.5 và so sánh với các phiên bản trước.
+        </p>
+        <p>
           <b>Quy tắc thử nghiệm.</b> MediaPipe ước lượng tư thế. Hệ thống tìm chuyển động hạ thân
           nhanh rồi kiểm tra xem thân người còn ở thấp sau 0,6 giây. Bản 0.5 còn xét chuyển động
           ngang, ngã chéo và trường hợp thân người trông ngắn lại khi ngã theo hướng nhìn. Ứng dụng
@@ -298,7 +308,7 @@
       </details>
       <footer>
         <details>
-          <summary>SafeVision 0.5 · Thành phần và giấy phép</summary>
+          <summary>SafeVision 0.6 · Thành phần và giấy phép</summary>
           <p>
             MediaPipe Tasks Vision 0.10.21 và MediaPipe Pose Landmarker Lite (float16, v1), Google /
             The MediaPipe Authors. Giấy phép Apache 2.0. Mã và trọng số đi kèm ở dạng nén, giải nén

@@ -22,6 +22,7 @@ function selected() {
   return {
     rate: +$('rate').value,
     usePose: $('pose').checked,
+    useFocus: $('pose').checked && $('focus').checked,
     useZoom: $('pose').checked && $('zoom').checked,
     useSecondary: $('pose').checked && $('zoom').checked && $('secondary').checked,
     category: $('track').checked ? $('category').value : null,
@@ -65,6 +66,7 @@ function controls() {
     'pose',
     'zoom',
     'secondary',
+    'focus',
     'track',
     'category',
     'rate',
@@ -72,6 +74,7 @@ function controls() {
     'seek',
   ])
     $(k).disabled = busy;
+  $('focusInfo').hidden = !$('pose').checked;
   $('zoomLabel').hidden = !$('pose').checked;
   $('zoomInfo').hidden = !$('pose').checked || !$('zoom').checked;
   const canRun = ready && (zone || $('pose').checked || $('track').checked);
@@ -257,7 +260,7 @@ $('seek').oninput = () => {
     video.currentTime = +$('seek').value;
   }
 };
-for (const k of ['pose', 'zoom', 'secondary', 'track', 'category'])
+for (const k of ['pose', 'zoom', 'secondary', 'focus', 'track', 'category'])
   $(k).onchange = () => {
     clearMeasure();
     controls();
@@ -470,6 +473,9 @@ function appendEvent(e) {
 }
 function compareFalls(prior, previous, v04) {
   const current = events.filter((e) => e.kind === 'fall');
+  $('compareHint').textContent = reviewed.useFocus
+    ? 'Đang bám một người. Tắt tùy chọn và phân tích lại để so sánh các phiên bản 0.2–0.5.'
+    : 'Chọn mốc để xem khung hình lúc báo. Các bản dùng cùng video và nhịp lấy mẫu.';
   const suffix = reviewed.useZoom ? ' · Tìm xa' : '';
   for (const [id, list, version] of [
     ['prior', prior, 'v0.2'],
@@ -478,9 +484,13 @@ function compareFalls(prior, previous, v04) {
     [
       'current',
       current,
-      'v0.5' + (reviewed.useZoom ? (reviewed.useSecondary ? ' · 2 vùng' : ' · 1 vùng') : ''),
+      reviewed.useFocus
+        ? 'v0.6 · Bám người'
+        : 'v0.5' + (reviewed.useZoom ? (reviewed.useSecondary ? ' · 2 vùng' : ' · 1 vùng') : ''),
     ],
   ]) {
+    $(id).hidden = reviewed.useFocus && id !== 'current';
+    if ($(id).hidden) continue;
     const row = $(id).cells;
     row[0].textContent = version;
     row[1].textContent = list.length;
@@ -515,9 +525,10 @@ $('start').onclick = async () => {
   stop = false;
   clearResults();
   reviewed = selected();
-  const baseline = usePose ? new FallRule() : null;
-  const prevDetector = usePose ? new FallDetector() : null;
-  const distant = reviewed.useZoom ? new DistantFallDetector() : null;
+  const compare = usePose && !reviewed.useFocus;
+  const baseline = compare ? new FallRule() : null;
+  const prevDetector = compare ? new FallDetector() : null;
+  const distant = compare && reviewed.useZoom ? new DistantFallDetector() : null;
   const aspect = screenCanvas.width / screenCanvas.height;
   const prior = [],
     previous = [],
@@ -532,6 +543,8 @@ $('start').onclick = async () => {
   let n = 0,
     seen = 0,
     recovered = 0,
+    resets = 0,
+    multiple = 0,
     armed = 0,
     elapsed = 0;
   try {
@@ -548,6 +561,8 @@ $('start').onclick = async () => {
       if (wideFall) v04.push(wideFall);
       elapsed = result.elapsed;
       if (result.hasBody) seen++;
+      if (result.targetReset) resets++;
+      if (result.candidateCount > 1) multiple++;
       if (result.recoveredPoints) recovered++;
       armed = result.armed;
       const detected = result.recoveredPoints ?? points;
@@ -584,6 +599,9 @@ $('start').onclick = async () => {
         speed.toFixed(2) +
         '× thời lượng thực' +
         (usePose ? ' · Thấy thân người ở ' + seen + '/' + n + ' mẫu.' : '') +
+        (reviewed.useFocus
+          ? ' Có nhiều tư thế ở ' + multiple + ' mẫu. Khởi tạo lại mục tiêu ' + resets + ' lần.'
+          : '') +
         (reviewed.useZoom ? ' Tìm lại được ' + recovered + ' mẫu.' : '') +
         (reviewed.category
           ? noTarget

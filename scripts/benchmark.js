@@ -4,14 +4,17 @@ import { cpus, platform } from 'node:os';
 import { promisify } from 'node:util';
 import { withApp } from './browser.js';
 
-const [file, mode = 'both', distance = mode === 'items' ? 'off' : 'zoom'] = process.argv.slice(2);
+const [file, mode = 'both', distance = mode === 'items' ? 'off' : 'zoom', target = 'single'] =
+  process.argv.slice(2);
 if (
   !file ||
   !['pose', 'items', 'both'].includes(mode) ||
   !['off', 'zoom'].includes(distance) ||
+  !['single', 'focus'].includes(target) ||
+  (mode === 'items' && target === 'focus') ||
   (mode === 'items' && distance === 'zoom')
 ) {
-  console.error('Dùng npm run benchmark -- "clip.mp4" [pose|items|both] [off|zoom]');
+  console.error('Dùng npm run benchmark -- "clip.mp4" [pose|items|both] [off|zoom] [single|focus]');
   process.exit(1);
 }
 
@@ -47,6 +50,7 @@ await withApp(async ({ page, load }) => {
   await load(file);
   await page.setChecked('#pose', mode !== 'items');
   if (mode !== 'items') await page.setChecked('#zoom', distance === 'zoom');
+  if (mode !== 'items') await page.setChecked('#focus', target === 'focus');
   await page.setChecked('#track', mode !== 'pose');
   const browser = page.context().browser();
   const cdp = await browser.newBrowserCDPSession();
@@ -80,6 +84,7 @@ await withApp(async ({ page, load }) => {
   const pending = page.waitForEvent('download');
   await page.click('#exportBench');
   const report = JSON.parse(await readFile(await (await pending).path(), 'utf8'));
+  if (report.focus !== (target === 'focus')) throw Error('Sai cấu hình bám người.');
   if (report.zoom !== (distance === 'zoom')) throw Error('Cấu hình tìm xa không khớp lượt đo.');
   report.machine = {
     platform: platform(),

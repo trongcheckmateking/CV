@@ -62,7 +62,9 @@ Mở **`dist/SafeVision.html`**. Trên Windows có thể dùng `Start-Process .\
 
 ### Kết quả thử nghiệm 0.6
 
-Trên [44 video UP-Fall của S11 và S12](experiments/v0.6-protocol.md), góc 2 tăng từ **1 lên 9/10** ca ngã có báo. Góc 1 giữ **7/10**. Hai góc cùng báo 7/10, cùng bỏ sót một lần ngã chống gối. Với 12 hoạt động sinh hoạt ở mỗi góc, góc 1 báo nhầm một lần khi nhặt đồ và góc 2 không báo nhầm. Các clip này được dùng trong quá trình phát triển 0.6.
+Trên [44 video UP-Fall của S11 và S12](experiments/v0.6-protocol.md), góc 2 tăng từ **1/10 lên 9/10** ca ngã có báo. Góc 1 giữ **7/10**. Hai góc cùng báo 7/10, cùng bỏ sót một lần ngã chống gối. Với 12 hoạt động sinh hoạt ở mỗi góc, góc 1 báo nhầm một lần khi nhặt đồ và góc 2 không báo nhầm. Các clip này được dùng trong quá trình phát triển 0.6.
+
+Trên 60 mốc ở góc 2, số lần chọn đúng vùng thân tăng từ 22 lên 32, nhưng bản mới vẫn mất dấu ở 22 mốc. Trong lần chạy lại trên URFD, bản một tư thế đạt 29/30 clip ngã và 0/40 clip sinh hoạt báo nhầm. Bản 0.6 đạt 28/30 và báo nhầm 1/40. Xem [thời điểm từng ca, độ lặp lại và chi phí CPU](experiments/v0.6.md).
 
 ### Kết quả lịch sử của bản 0.5
 

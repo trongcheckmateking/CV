@@ -49,6 +49,7 @@
         <section class="panel">
           <div class="row">
             <h2 id="filename">Video đầu vào</h2>
+            <button id="companyButton" hidden>Hai người</button>
             <button id="demoButton" hidden>Góc gần</button>
             <button id="wideButton" hidden>Góc xa</button>
             <button id="obliqueButton" hidden>Ngã chéo</button>
@@ -237,9 +238,9 @@
             </div>
           </section>
           <div class="safe">
-            <strong>Phạm vi bản thử nghiệm</strong>Một người, một camera cố định, một vùng đồ vật.
-            Kết quả có thể báo nhầm hoặc bỏ sót. Luôn xem lại clip gốc. Ứng dụng không chẩn đoán đột
-            quỵ, xác định trộm cắp hay gọi cứu hộ.
+            <strong>Phạm vi bản thử nghiệm</strong>Mỗi lần chỉ bám một người trên một camera cố
+            định. Kết quả có thể báo nhầm hoặc bỏ sót. Luôn xem lại clip gốc. Ứng dụng không chẩn
+            đoán đột quỵ, xác định trộm cắp hay gọi cứu hộ.
           </div>
         </aside>
       </div>
@@ -327,6 +328,9 @@
     </main>
     <script>
       /* APP */
+    </script>
+    <script type="application/octet-stream" id="companyDemo">
+      {{companyDemo}}
     </script>
     <script type="application/octet-stream" id="demo">
       {{demo}}

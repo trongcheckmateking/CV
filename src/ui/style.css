@@ -148,7 +148,7 @@ svg {
   vertical-align: middle;
 }
 #filename {
-  min-width: 0;
+  min-width: min(180px, 100%);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -641,6 +641,7 @@ pre {
   color: var(--accent);
   border-color: #a7cec8;
 }
+#companyButton,
 #obliqueButton,
 #wideButton,
 #demoButton {
@@ -651,6 +652,7 @@ pre {
   #filename {
     flex-basis: 100%;
   }
+  #companyButton,
   #obliqueButton,
   #wideButton,
   #demoButton,

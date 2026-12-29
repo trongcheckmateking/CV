@@ -16,6 +16,7 @@ let measuring = false,
   demoFile,
   wideFile,
   obliqueFile,
+  companyFile,
   wideSample = false;
 let replay = new Map();
 function selected() {
@@ -62,6 +63,7 @@ function controls() {
     'demoButton',
     'wideButton',
     'obliqueButton',
+    'companyButton',
     'change',
     'pose',
     'zoom',
@@ -308,12 +310,14 @@ for (const ev of ['dragover', 'dragleave', 'drop'])
 function openDemo(file) {
   if (busy || !file) return;
   $('pose').checked = true;
-  $('zoom').checked = file === wideFile || file === obliqueFile;
+  $('zoom').checked = file === wideFile || file === obliqueFile || file === companyFile;
+  if (file === companyFile) $('focus').checked = true;
   $('secondary').checked = true;
   $('track').checked = false;
   $('rate').value = '5';
   loadFile(file);
 }
+$('companyButton').onclick = () => openDemo(companyFile);
 $('demoButton').onclick = () => openDemo(demoFile);
 $('wideButton').onclick = () => openDemo(wideFile);
 $('obliqueButton').onclick = () => openDemo(obliqueFile);
@@ -324,9 +328,17 @@ document.addEventListener('DOMContentLoaded', async () => {
     obliqueFile = new File([await unpack('obliqueDemo')], 'Ngã chéo về phía camera', {
       type: 'video/mp4',
     });
+    companyFile = new File([await unpack('companyDemo')], 'Ngã cạnh người ngồi', {
+      type: 'video/mp4',
+    });
     // Never replace a video chosen while the demo was loading.
     if (!src) openDemo(obliqueFile);
-    else $('demoButton').hidden = $('wideButton').hidden = $('obliqueButton').hidden = false;
+    else
+      $('companyButton').hidden =
+        $('demoButton').hidden =
+        $('wideButton').hidden =
+        $('obliqueButton').hidden =
+          false;
   } catch {
     // A missing illustration must not prevent manual file selection.
     controls();
@@ -344,7 +356,8 @@ function loadFile(file) {
   src = URL.createObjectURL(file);
   const target = src;
   $('filename').textContent = file.name;
-  wideSample = file === wideFile || file === obliqueFile;
+  wideSample = file === wideFile || file === obliqueFile || file === companyFile;
+  $('companyButton').hidden = !companyFile || file === companyFile;
   $('demoButton').hidden = !demoFile || file === demoFile;
   $('wideButton').hidden = !wideFile || file === wideFile;
   $('obliqueButton').hidden = !obliqueFile || file === obliqueFile;

@@ -3,7 +3,7 @@ import { chromium } from 'playwright-core';
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 
-function paint({ t, wide, oblique }) {
+function paint({ t, wide, oblique, company }) {
   const c = document.querySelector('canvas').getContext('2d');
   const box = (x, y, w, h, fill, r = 0) => {
     c.fillStyle = fill;
@@ -84,6 +84,43 @@ function paint({ t, wide, oblique }) {
   path('#739894', 153, 345, 614, 345, 701, 411, 85, 411);
   path('#a5c2b5', 162, 349, 608, 349, 684, 406, 100, 406);
   path('#93b4a8', 171, 355, 600, 355, 656, 400, 123, 400);
+  if (company) {
+    // A seated reader on the sofa. Limbs, torso and book are procedural.
+    c.save();
+    c.translate(583, 268);
+    ellipse(-50, 74, 69, 7, '#59463738');
+    for (const side of [-1, 1]) {
+      const x = -40 + side * 12;
+      const knee = [x, 10 + side * 4],
+        ankle = [x - 6, 62 + side * 5];
+      const navy = side < 0 ? '#24354a' : '#345074';
+      line([side * 7, -1], knee, 22, navy);
+      line(knee, ankle, 16, navy);
+      line([ankle[0] + 4, ankle[1] + 4], [ankle[0] - 14, ankle[1] + 5], 10, '#263446');
+      line([ankle[0] + 6, ankle[1] + 9], [ankle[0] - 18, ankle[1] + 10], 2, '#fefcf4');
+    }
+    const skin = '#a76647',
+      shirt = '#365390';
+    line([-8, -59], [-15, -74], 12, skin);
+    path(shirt, -21, -54, -8, -63, 9, -57, 16, -23, 12, -4, -18, -5, -18, -32);
+    path('#243e72', -20, -52, -10, -42, -13, -16, 10, -6, -18, -5);
+    ellipse(-16, -84, 14, 17, '#be7d55', -0.22);
+    ellipse(-13, -93, 16, 9, '#272d37');
+    ellipse(-4, -84, 6, 13, '#272d37');
+    ellipse(-8, -82, 3, 4, '#d99773');
+    path('#be7d55', -28, -85, -33, -78, -26, -78);
+    ellipse(-25, -84, 1.3, 1.6, '#222535');
+    line([-20, -87], [-26, -88], 1.5, '#272d37');
+    path('#f4ddb2', -57, -43, -39, -35, -24, -40, -26, -22, -38, -17, -54, -21);
+    path('#8f3f30', -59, -41, -39, -33, -23, -38, -25, -21, -38, -15, -54, -20);
+    line([-39, -33], [-38, -16], 1.6, '#fbb067');
+    ellipse(-53, -25, 4, 6, skin);
+    line([2, -51], [1, -26], 14, shirt);
+    line([1, -26], [-3, -17], 10, skin);
+    line([-3, -17], [-27, -23], 9, '#be7d55');
+    ellipse(-28, -24, 5, 6, '#c98662');
+    c.restore();
+  }
   // Articulated side fall, with the arms reaching down before the torso.
   const clamp = (v) => Math.min(1, Math.max(0, v)),
     smooth = (v) => {
@@ -187,7 +224,8 @@ function paint({ t, wide, oblique }) {
   c.restore();
   return c.canvas.toDataURL('image/png').split(',')[1];
 }
-const oblique = process.argv.includes('--oblique');
+const company = process.argv.includes('--company');
+const oblique = company || process.argv.includes('--oblique');
 const wide = oblique || process.argv.includes('--wide');
 const binary =
   process.env.CHROME_PATH ||
@@ -198,7 +236,9 @@ try {
   await page.setContent('<canvas width="768" height="432"></canvas>');
   const images = [];
   for (let i = 0; i < 100; i++)
-    images.push(Buffer.from(await page.evaluate(paint, { t: i / 20, wide, oblique }), 'base64'));
+    images.push(
+      Buffer.from(await page.evaluate(paint, { t: i / 20, wide, oblique, company }), 'base64'),
+    );
   execFileSync(
     'ffmpeg',
     [
@@ -224,7 +264,13 @@ try {
       '-movflags',
       '+faststart',
       '-y',
-      oblique ? 'assets/fall-oblique.mp4' : wide ? 'assets/fall-wide.mp4' : 'assets/fall-demo.mp4',
+      company
+        ? 'assets/fall-company.mp4'
+        : oblique
+          ? 'assets/fall-oblique.mp4'
+          : wide
+            ? 'assets/fall-wide.mp4'
+            : 'assets/fall-demo.mp4',
     ],
     { input: Buffer.concat(images) },
   );

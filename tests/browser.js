@@ -101,6 +101,14 @@ try {
       await readFile(await (await marked).path(), 'utf8'),
       /Nghi té ngã.*"lateral","1","0"/,
     );
+    await page.click('#companyButton');
+    await page.locator('#demoBadge').waitFor({ state: 'visible' });
+    assert.ok(await page.isChecked('#focus'));
+    assert.equal(await page.innerText('#filename'), 'Ngã cạnh người ngồi');
+    assert.match(await analyze(), /25 mẫu/);
+    assert.equal(await page.innerText('#fallCount'), '1');
+    assert.ok(await page.isVisible('#current button'));
+    await page.uncheck('#focus');
     await page.click('#demoButton');
     await page.locator('#demoBadge').waitFor({ state: 'visible' });
     assert.equal(await page.isChecked('#zoom'), false);

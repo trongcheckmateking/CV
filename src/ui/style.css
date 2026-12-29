@@ -147,8 +147,12 @@ svg {
   flex: none;
   vertical-align: middle;
 }
+.row:has(#filename) {
+  column-gap: 6px;
+  row-gap: 8px;
+}
 #filename {
-  min-width: min(180px, 100%);
+  min-width: min(155px, 100%);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -645,13 +649,16 @@ pre {
 #obliqueButton,
 #wideButton,
 #demoButton {
+  padding-inline: 8px;
   color: var(--accent);
   border-color: transparent;
 }
-@media (max-width: 580px) {
+@media (max-width: 815px), (min-width: 881px) and (max-width: 1190px) {
   #filename {
     flex-basis: 100%;
   }
+}
+@media (max-width: 580px) {
   #companyButton,
   #obliqueButton,
   #wideButton,

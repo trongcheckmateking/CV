@@ -17,6 +17,8 @@ Mục tiêu chính của môn học là đánh giá dấu hiệu té ngã. Theo 
 | F6 | F5 kết hợp trục chính vùng khác nền, dịch ngang và xác nhận cuối chuyển động | Khi người ngã theo phương ngang của ảnh, có cải thiện số lần báo đúng thời điểm mà không làm tăng cảnh báo thừa? |
 | F7 | F6 cùng các dấu hiệu ngã chéo, thu ngắn thân trên ảnh và kiểm tra bằng chứng mâu thuẫn | Còn bỏ sót bao nhiêu ca khi ngã theo hướng nhìn? |
 | F8 | F7 với vùng liên thông thứ hai | Khi vùng khác nền lớn nhất ở xa người, có thể tìm lại thêm bao nhiêu lần ngã và phát sinh bao nhiêu báo thừa? |
+| F9 | Duy trì một quỹ đạo trong tối đa ba tư thế | Có giảm chuyển sang người bên cạnh mà vẫn giữ đủ quan sát không? |
+| F10 | F9 cùng bộ nhớ vị trí người khác, tìm lại trên vùng chuyển động và kiểm tra tư thế đảo chiều | Có tìm thêm ca ngã sau mất dấu và hạn chế báo thừa không? |
 | Z0 | So sánh vùng với ảnh đầu, không yêu cầu thời gian duy trì | Bóng đổ và người đi ngang gây bao nhiêu báo nhầm? |
 | Z1 | Z0 với hai giây duy trì và điều kiện khôi phục | Giảm được bao nhiêu lần báo lặp? |
 | Z2 | Z1 với bộ lọc các khớp che vùng | Lợi ích có đủ bù cho chi phí chạy tư thế không? |
@@ -25,6 +27,8 @@ Mục tiêu chính của môn học là đánh giá dấu hiệu té ngã. Theo 
 Bản 0.1 triển khai F2, Z1 khi tắt tư thế và Z2 khi bật tư thế. Bản 0.2 triển khai F3 và M1. [So sánh F2 với F3](../experiments/v0.2.md) dùng cùng khung hình. Để so sánh Z2 với M1, dùng cùng vùng và chấm riêng hai loại sự kiện trên cùng nhãn vật rời vùng. F0, F1 và Z0 là đối chứng đề xuất cho đợt tiếp theo. Chưa có bằng chứng phương pháp đang dùng vượt các đối chứng. Không dùng kết quả từ một nhóm clip để khẳng định tính mới.
 
 ## Dữ liệu và phân chia
+
+[Đề cương 0.6](../experiments/v0.6-protocol.md) dùng F8 làm đối chứng và F9 làm thử nghiệm đầu tiên. F10 là thay đổi sau khi xem lỗi. Dùng S11 và S12 để phát triển, không suy rộng sang người mới. Đánh giá theo cặp, chấm vùng thân tại sáu mốc ở góc 2 và tính riêng trường hợp mất dấu. [Lệnh chạy lại](../data/README.md#bám-người-trên-hai-góc-up-fall) dùng trình duyệt ngoại tuyến.
 
 [Bản 0.5](../experiments/v0.5.md) dùng F8 khi bật tìm xa. Camera 1 và 2 dùng để phát triển F7. Camera 3 và 4 kiểm tra chuyển góc sau khi chốt F7. Sau lần đo đó, đã dùng lỗi ở camera 4 để phát triển F8. Chỉ giữ riêng camera 5 và 6 cho lần đối chiếu cuối. Tính theo từng góc, cùng 23 lần ngã. Các góc mới kiểm tra tác động của vị trí camera, chưa kiểm tra người hay địa điểm mới. URFD dùng kiểm tra hồi quy.
 

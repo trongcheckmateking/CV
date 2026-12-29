@@ -11,8 +11,9 @@ Dự án tập trung vào đồ án cá nhân với laptop có sẵn, không thu
 | 0.5 · Đã có | Phát hiện ngã chéo, xử lý vùng khác nền gây nhiễu, xem lại mốc của bốn phiên bản | [So sánh sáu góc Montréal và kiểm tra lại URFD](../experiments/v0.5.md), ba mẫu mô phỏng ngoại tuyến |
 | 0.5 · Đã kiểm tra thêm | Hai góc Montréal mới, đổi người và đổi bối cảnh | [75 video và phân tích báo sớm](../experiments/v0.5-transfer.md) |
 | 0.5 · Đã kiểm tra cặp góc | Thay đổi camera khi giữ nguyên hoạt động | [44 video và phép thử che hai mép ảnh](../experiments/v0.5-paired.md) |
-| 0.6 · Kế hoạch | Duy trì đúng người khi có nhiều người, sau đó kiểm tra báo sớm, cúi nhặt đồ, ngã sát mép và ngoài trời | [Prompt, thí nghiệm đối chứng và mốc nghiệm thu](v0.6-plan.md) |
-| 0.5 · Cần đo tại nhà | Đo hiệu năng ThinkPad với video webcam và Imou. Ghi đúng mã CPU, RAM, cấu hình nguồn | Bảng tốc độ và bộ nhớ theo 3 mức FPS và từng nhánh, nhật ký lỗi giải mã |
+| 0.6 · Bản thử nghiệm | Chọn một người từ tối đa ba tư thế, tìm lại theo chuyển động, kiểm tra ngã ngửa và mẫu hai người | [Đề cương](../experiments/v0.6-protocol.md) và [cách chạy lại](../data/README.md#bám-người-trên-hai-góc-up-fall) |
+| Sau 0.6 | Kiểm tra độ lặp lại, mất dấu người thật khi đổi mục tiêu, khụy gối, nhặt đồ và người chưa dùng để phát triển | [Prompt và điều kiện thử](v0.6-plan.md) |
+| 0.6 · Cần đo tại nhà | Đo hiệu năng ThinkPad với video webcam và Imou. Ghi đúng mã CPU, RAM, cấu hình nguồn | Bảng tốc độ và bộ nhớ theo 3 mức FPS và từng nhánh, nhật ký lỗi giải mã |
 | Tiếp theo · Đánh giá thêm | Gán nhãn đồ vật và mốc thời gian ngã trên dữ liệu được phép. Kiểm tra báo nhầm khi tìm xa, góc quay mới và cảnh sinh hoạt dài | Đối chiếu theo từng sự kiện, ngày/đêm và góc máy. Báo số lần báo nhầm mỗi giờ |
 | Tiếp theo · Tuần 6–8 | Kiểm tra tính ổn định khi đổi ánh sáng, đối chiếu YOLOX và ByteTrack với thay đổi vùng trên cùng các clip | So sánh độ chính xác và chi phí với cách khoanh vùng. Chốt ngưỡng trước kiểm tra cuối |
 | 1.0 · Tuần 9–12 | Chạy tập kiểm tra tách biệt, viết báo cáo, quay demo với dữ liệu cho phép | Bảng kết quả, ca lỗi, mã nguồn tái lập và video minh họa |

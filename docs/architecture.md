@@ -2,14 +2,16 @@
 
 [Trang chính](../README.md) · [Thực nghiệm](research.md) · [Lộ trình](roadmap.md)
 
-## Luồng chạy phiên bản 0.5
+## Luồng chạy phiên bản 0.6
 
 ```mermaid
 flowchart TD
   U["Người xem chọn tệp và vùng đồ vật"] --> UI["Giao diện trong trình duyệt"]
   UI --> V["Đọc video, lấy mẫu ở 3, 5 hoặc 8 FPS"]
   V --> C["Canvas gốc không vẽ chú thích"]
-  C --> M["MediaPipe Pose Lite trên CPU"]
+  C --> Poses["MediaPipe Pose Lite trên CPU"]
+  Poses --> M["Một tư thế hoặc chọn một quỹ đạo trong tối đa ba tư thế"]
+  T --> M
   C --> T["Chênh lệch hai ảnh 96 × 72"]
   T --> W["Tìm lại tư thế ở xa khi bật tùy chọn"]
   W --> F
@@ -39,13 +41,23 @@ flowchart TD
 
 Tư thế, theo dõi đồ vật và đo thay đổi vùng có thể bật độc lập. Bỏ chọn tư thế sẽ bỏ cả bước kiểm tra khớp người che vùng. Không vẽ ô thì không tính thay đổi vùng. Máy không có WebGL 2 vẫn có thể thử riêng nhánh đồ vật nếu trình duyệt giải mã được video.
 
+## Bám người trong bản 0.6
+
+`useFocus` bật sẵn ở giao diện, tắt mặc định trong API phân tích để các thí nghiệm lịch sử vẫn chạy đúng. Mỗi lượt tạo một `PoseFocus` riêng. Cấu hình dùng tối đa ba tư thế trên cùng ảnh. Không nhận dạng khuôn mặt hoặc lưu danh tính. Mỗi mẫu chỉ có một bộ điểm được đưa vào phát hiện ngã. Chế độ này dùng thêm CPU. Khi tắt, mô hình trở về tối đa một tư thế. Bảng so sánh lịch sử chỉ hiện đủ các phiên bản cũ trong chế độ một tư thế.
+
+1. [Chọn người](../src/core/focus.js) theo độ dài chiếu từ vai đến gối và vị trí chuyển động lúc bắt đầu có nhiều người. Các trục tọa độ đều tính theo chiều cao khung hình. Sau đó dự đoán vị trí ngắn hạn từ vận tốc và chọn theo khoảng cách, kích thước thân và chuyển động. Bỏ mẫu khó phân biệt, tránh nhảy sang người đã nhìn thấy ở xa. Thời gian mất dấu quá 1,6 giây hoặc chuyển người làm khởi tạo lại bộ phát hiện ngã. Bộ theo dõi vật và nền vùng đồ không bị xóa.
+2. Nếu có nhiều tư thế rồi mất người đang bám, [vùng cắt](../src/browser/recover.js) chỉ được dùng khi bật tìm xa và có chuỗi chuyển động gần vị trí đã thấy. Cho phép dùng lại tâm chuyển động tối đa 0,6 giây. Kiểm tra lại điểm thân sau khi chiếu về toàn ảnh. Mỗi ảnh cắt chỉ bổ sung quan sát cho cùng thời điểm. Không điền các khớp dự đoán vào chỗ trống.
+3. [Quy tắc sau khi mất dấu](../src/core/inversion.js) chỉ chạy trên nhánh tìm xa khi đã thấy nhiều người. Cần tư thế đứng ban đầu, khoảng mất tư thế toàn ảnh, chuyển động hạ nhanh và tư thế đảo chiều ổn định trên ảnh toàn cảnh. Tất cả đi qua cùng bộ chặn cảnh báo lặp. Khi đổi người, không nối lịch sử của hai quỹ đạo.
+
+Vị trí người khác chỉ tồn tại trong phiên. CSV ghi cờ `bam_mot_nguoi`, JSON đo tốc độ ghi `focus`. Số lần khởi tạo lại không phải số lần chuyển nhầm người. Bài đo vị trí dùng vùng thân được đánh dấu riêng sau khi tách dữ liệu thử nghiệm khỏi mã ứng dụng.
+
 ## Phân chia trách nhiệm
 
 | Thành phần | Đầu vào | Đầu ra và giới hạn |
 |---|---|---|
 | `src/ui/main.js` | Thao tác chuột, tệp, tùy chọn | Điều khiển chỉ một phiên, hiển thị ảnh chú thích, hủy, xem lại, lưu CSV |
 | `src/browser/video.js` | Phần tử video và thời gian đích | Chờ sự kiện tua xong, sau đó cho trình duyệt một nhịp hiển thị để cập nhật ảnh, giới hạn chờ cập nhật 80 ms |
-| `src/browser/pose.js` | Tài nguyên đã nén trong HTML | Mô hình khởi tạo khi cần, dùng lại trong tab. Chế độ IMAGE, tối đa một người |
+| `src/browser/pose.js` | Tài nguyên đã nén trong HTML | Mô hình khởi tạo khi cần, dùng lại trong tab. Chế độ IMAGE, tối đa một hoặc ba tư thế tùy cấu hình |
 | `src/browser/yolox.js` và `src/core/yolox.js` | Ảnh BGR 416 × 416 và mô hình ONNX | Hộp người và vật theo tọa độ chuẩn hóa, loại bớt hộp trùng |
 | `src/core/tracking.js` | Hộp theo từng mẫu, nhịp lấy mẫu và vùng tùy chọn | Mã theo dõi trong phiên, vị trí tham chiếu và sự kiện di chuyển |
 | `src/browser/benchmark.js` và `src/core/performance.js` | Đoạn đầu video, cấu hình và số đo từng mẫu | Chín lượt sau khởi động, trung vị và thời gian chậm nhất |

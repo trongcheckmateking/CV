@@ -27,12 +27,30 @@ export class PoseFocus {
   challenger = null;
   guide = null;
 
-  constructor(refine = true) {
+  constructor(refine = true, reacquire = false) {
+    this.reacquire = reacquire;
     this.refine = refine;
   }
   others = [];
   pick(t, bodies, motion = null) {
+    // A single crop must never steer the full-frame ranking. At expiry only,
+    // retain identity if multiple recent measurements support the same track.
+    if (
+      this.last &&
+      t - this.last.t > 1.6 &&
+      this.patch?.hits >= 2 &&
+      t - this.patch.t <= 0.8 + 1e-6
+    ) {
+      this.last = this.patch;
+      this.vx = this.vy = 0;
+      this.patch = null;
+    }
+    this.ambiguous = false;
     const choice = this.match(t, bodies, motion);
+    if (choice.body || choice.reset || this.ambiguous) {
+      this.patch = null;
+      this.hint = null;
+    }
     if (this.refine) {
       if (choice.reset) this.others = [];
       if (choice.body) {
@@ -40,6 +58,22 @@ export class PoseFocus {
       }
     }
     return choice;
+  }
+
+  observePatch(t, body) {
+    if (
+      !this.reacquire ||
+      !this.crowded ||
+      !body ||
+      this.ambiguous ||
+      !this.last ||
+      t <= this.last.t
+    )
+      return;
+    const prior = this.patch;
+    const linked =
+      prior && t > prior.t && t - prior.t <= 0.6 + 1e-6 && distance(prior, body) < 0.22;
+    this.patch = { ...body, t, hits: linked ? prior.hits + 1 : 1 };
   }
 
   match(t, bodies, motion = null) {
@@ -68,7 +102,10 @@ export class PoseFocus {
     const active = motion?.share >= 0.015 ? motion : null;
     const acquire = (b) => b.stance + (active ? Math.max(0, 0.2 - distance(b, active)) : 0);
     if (!this.last || !wasCrowded) {
-      const best = bodies.reduce((a, b) => (!a || acquire(b) > acquire(a) ? b : a), null);
+      const best = bodies.reduce((a, b) => {
+        const margin = this.reacquire && !active && a ? 0.08 * Math.max(a.length, b.length) : 0;
+        return !a || acquire(b) > acquire(a) + margin ? b : a;
+      }, null);
       const reset = !!last && (!this.last || (best && distance(last, best) > 1.6 * last.length));
       return this.accept(t, best, reset);
     }
@@ -110,6 +147,7 @@ export class PoseFocus {
     if (ranked.length > 1 && ranked[1].cost - ranked[0].cost < 0.12 * scale) {
       this.challenger = null;
       this.guide = null;
+      this.ambiguous = true;
       return { body: null, reset: false };
     }
     const best = ranked[0]?.body;

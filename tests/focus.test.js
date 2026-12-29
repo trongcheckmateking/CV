@@ -163,3 +163,101 @@ test('a new low inverted pose needs spatially linked motion and sustained confir
   ])
     assert.equal(invertedLanding(bad), undefined);
 });
+
+test('a reacquisition crop follows a nearby subject, never an old stationary competitor', async () => {
+  const { searchRegion, validRecovery } = await import('../src/core/reacquire.js');
+  for (const rate of [3, 5, 8]) {
+    const f = new PoseFocus();
+    f.pick(0, [seat, walking]);
+    const t = 1 / rate;
+    f.pick(t, [seat], move(0.41, 0.47));
+    const local = { ...move(0.42, 0.52), length: 0.28 };
+    const area = searchRegion(f, t, [seat], [seat, local]);
+    assert.equal(area.y, local.y);
+    assert.ok(validRecovery(area, body(0.4, 0.54), 1));
+    assert.ok(!validRecovery(area, seat, 1));
+    assert.ok(!validRecovery(area, body(0.42, 0.5, 0.6), 1));
+    assert.equal(searchRegion(f, 2, [seat], []), null);
+    f.pick(t + 0.1, [body(0.34), body(0.42)]);
+    assert.equal(searchRegion(f, t + 0.1, [], []), null);
+  }
+});
+
+test('projecting a rotated crop preserves orientation and frame aspect', async () => {
+  const { mapPatch } = await import('../src/core/reacquire.js');
+  const points = [{ x: 0.3, y: 0.6, z: 0.25, visibility: 0.9 }];
+  const center = { x: 1.4, y: 0.65 };
+  const [p] = mapPatch(points, center, 0.5, -1, 2);
+  assert.ok(Math.abs(p.x - 0.675) < 1e-6);
+  assert.ok(Math.abs(p.y - 0.55) < 1e-6);
+  assert.equal(p.z, 0.0625);
+  assert.equal(p.visibility, 0.9);
+  assert.equal(mapPatch(points, center, 0.5, 0, 2)[0].y, 0.7);
+});
+
+test('one patch cannot prolong a track or alter its velocity, two linked observations can', () => {
+  for (const rate of [3, 5, 8]) {
+    for (const pair of [false, true]) {
+      const f = new PoseFocus(true, true);
+      f.pick(0, [walking, seat]);
+      const landing = body(0.41, 0.65, 0.1);
+      if (pair) f.observePatch(1.5 - 1 / rate, landing);
+      f.observePatch(1.5, landing);
+      assert.equal(f.last.x, walking.x);
+      const result = f.pick(1.5 + 1 / rate, [seat]);
+      assert.equal(result.reset, !pair);
+      assert.equal(result.body, pair ? null : seat);
+      assert.equal(f.patch, null);
+    }
+  }
+});
+
+test('crop evidence expires and is cleared at crossings, resets and raw reappearance', () => {
+  const f = new PoseFocus(true, true);
+  f.pick(0, [walking, seat]);
+  f.observePatch(0.2, walking);
+  f.pick(0.4, [body(0.34), body(0.42)]);
+  assert.equal(f.patch, null);
+  f.observePatch(0.4, walking);
+  assert.equal(f.patch, null);
+  f.pick(0.6, [walking, seat]);
+  f.observePatch(0.8, walking);
+  f.pick(1, [walking, seat]);
+  assert.equal(f.patch, null);
+  f.observePatch(1.2, walking);
+  f.observePatch(1.4, walking);
+  assert.equal(f.pick(2.8, [seat]).reset, true);
+  assert.equal(f.patch, null);
+});
+
+test('small stance fluctuations do not override the primary detection on acquisition', () => {
+  const primary = body(0.83, 0.6, 0.2, 0.23),
+    other = body(0.16, 0.63, 0.16, 0.237);
+  assert.equal(new PoseFocus(true, true).pick(0, [primary, other]).body, primary);
+  assert.equal(new PoseFocus(true, false).pick(0, [primary, other]).body, other);
+  assert.equal(new PoseFocus(true, true).pick(0, [primary, other], move(0.16, 0.63)).body, other);
+});
+
+test('nearby persistent foreground wins over motion drifting toward a seated bystander', async () => {
+  const { searchRegion, nearRival } = await import('../src/core/reacquire.js');
+  const f = new PoseFocus(true, true);
+  f.pick(0, [walking, seat]);
+  const resting = body(0.48, 0.7);
+  f.observePatch(0.4, resting);
+  f.observePatch(0.6, resting);
+  const shape = { ...move(0.46, 0.74), length: 0.26 };
+  const a = searchRegion(f, 0.8, [seat], [shape], move(0.74, 0.5));
+  assert.equal(a.x, shape.x);
+  assert.ok(nearRival(f, 0.8, [seat], body(0.85, 0.41)));
+  assert.ok(!nearRival(f, 0.8, [seat], resting));
+});
+
+test('neither end of a recovered torso may come from outside the camera frame', async () => {
+  const { validRecovery } = await import('../src/core/reacquire.js');
+  const area = { x: 0.55, y: 0.91, last: body(0.55, 0.82), rivals: [] };
+  assert.ok(!validRecovery(area, body(0.55, 0.94, 0.19), 1));
+  assert.ok(validRecovery(area, body(0.55, 0.87, 0.19), 1));
+  const nearEdge = { x: 1.47, y: 0.3, last: body(1.46, 0.34), rivals: [] };
+  assert.ok(!validRecovery(nearEdge, { ...body(1.48, 0.3), up: 0 }, 1.5));
+  assert.ok(validRecovery(nearEdge, { ...body(1.38, 0.3), up: 0 }, 1.5));
+});

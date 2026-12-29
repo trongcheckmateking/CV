@@ -10,6 +10,22 @@ export async function openPose(useFocus = false) {
     }
     return net;
   }
+  net = await createPose(numPoses, 0.45, 0.45);
+  count = numPoses;
+  return net;
+}
+
+// A separate single-person model instance only for a spatially gated patch.
+// Never relax the detector used on the whole image or change its options.
+let local;
+export function openLocalPose() {
+  return (local ??= createPose(1, 0.18, 0.32).catch((error) => {
+    local = null;
+    throw error;
+  }));
+}
+
+async function createPose(numPoses, minPoseDetectionConfidence, minPosePresenceConfidence) {
   async function assetURL(id, type) {
     return URL.createObjectURL(new Blob([await unpack(id)], { type }));
   }
@@ -18,13 +34,11 @@ export async function openPose(useFocus = false) {
     wasmLoaderPath: await assetURL('js', 'application/javascript'),
     wasmBinaryPath: await assetURL('wasm', 'application/wasm'),
   };
-  net = await PoseLandmarker.createFromOptions(assets, {
+  return PoseLandmarker.createFromOptions(assets, {
     baseOptions: { modelAssetBuffer: await unpack('model'), delegate: 'CPU' },
     runningMode: 'IMAGE',
     numPoses,
-    minPoseDetectionConfidence: 0.45,
-    minPosePresenceConfidence: 0.45,
+    minPoseDetectionConfidence,
+    minPosePresenceConfidence,
   });
-  count = numPoses;
-  return net;
 }

@@ -1,4 +1,7 @@
+import { nearRival } from '../core/reacquire.js';
+import { torso } from '../core/fall.js';
 import { PoseFocus, poseCandidates } from '../core/focus.js';
+import { patchReader } from './reacquire.js';
 import { makeRecovery } from './recover.js';
 import { foregroundRegions } from '../core/silhouette.js';
 import { motionHeight, motionWidth, motionRegion } from '../core/motion.js';
@@ -60,6 +63,7 @@ export async function* analyze(
     inspectFrame,
     useFocus = false,
     refineFocus = true,
+    reacquire = true,
     useZoom = false,
     useSecondary = true,
     limit = Infinity,
@@ -72,7 +76,9 @@ export async function* analyze(
   raw.height = Math.round(video.videoHeight * scale);
   const ctx = raw.getContext('2d', { willReadFrequently: true });
   const recover = usePose && useZoom ? makeRecovery(raw) : null;
-  const focus = usePose && useFocus ? new PoseFocus(refineFocus) : null;
+  const focus =
+    usePose && useFocus ? new PoseFocus(refineFocus, !!recover && refineFocus && reacquire) : null;
+  const patch = focus && recover && refineFocus && reacquire ? patchReader(raw) : null;
   const readMotion = usePose ? makeMotionReader(raw, useZoom) : null;
   const sample = zone ? makeTileReader(raw, zone) : null;
   const loading = performance.now();
@@ -117,14 +123,15 @@ export async function* analyze(
     let targetReset = false,
       candidateCount = 0,
       points = null,
+      reacquired = false,
       recoveredPoints;
     const { motion = null, shape = null, secondary = null } = readMotion?.() ?? {};
     if (engine) {
       try {
         const poses = engine.detect(raw).landmarks;
         points = poses[0];
+        const candidates = focus ? poseCandidates(poses, session.aspect) : [];
         if (focus) {
-          const candidates = poseCandidates(poses, session.aspect);
           candidateCount = candidates.length;
           const chosen = focus.pick(t, candidates, motion);
           points = chosen.body ? poses[chosen.body.index] : null;
@@ -136,7 +143,20 @@ export async function* analyze(
         if (!focus?.crowded) recoveredPoints = recover?.(engine, motion, points);
         else if (refineFocus && !points && focus.guide && t - focus.guide.t <= 0.6 + 1e-6) {
           recoveredPoints = recover?.(engine, focus.guide, null, true);
+          if (patch && nearRival(focus, t, candidates, torso(recoveredPoints, session.aspect)))
+            recoveredPoints = undefined;
         }
+        if (patch && focus.crowded && !points && !recoveredPoints) {
+          recoveredPoints = await patch(
+            focus,
+            t,
+            candidates,
+            [shape, useSecondary ? secondary : null],
+            motion,
+          );
+          reacquired = !!recoveredPoints;
+        }
+        if (patch && recoveredPoints) focus.observePatch(t, torso(recoveredPoints, session.aspect));
       } catch (cause) {
         throw new Error(poseError, { cause });
       }
@@ -168,6 +188,7 @@ export async function* analyze(
     yield {
       ...result,
       targetReset,
+      reacquired,
       candidateCount,
       timing,
       points,

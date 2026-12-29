@@ -10,7 +10,17 @@ export function seekTo(video, t) {
     }
     function done() {
       clean();
-      resolve();
+      // Under CPU contention Chromium can fire seeked while drawImage still
+      // reads the previous frame. Give the compositor a turn before sampling.
+      // In a background tab animation frames can be suspended indefinitely.
+      const fallback = setTimeout(() => {
+        cancelAnimationFrame(frame);
+        resolve();
+      }, 80);
+      const frame = requestAnimationFrame(() => {
+        clearTimeout(fallback);
+        resolve();
+      });
     }
     function bad() {
       clean();

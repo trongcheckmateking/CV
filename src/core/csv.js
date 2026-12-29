@@ -25,6 +25,7 @@ export function eventCSV(events, reviewed) {
       'tim_lai_tu_the',
       'xet_vung_thu_hai',
       'bam_mot_nguoi',
+      'tim_lai_khi_mat_dau',
     ],
   ];
   const box = reviewed.zone;
@@ -46,6 +47,9 @@ export function eventCSV(events, reviewed) {
       Number(!!reviewed.useZoom),
       Number(!!reviewed.useZoom && reviewed.useSecondary !== false),
       Number(!!reviewed.usePose && !!reviewed.useFocus),
+      Number(
+        !!reviewed.usePose && !!reviewed.useZoom && !!reviewed.useFocus && !!reviewed.reacquire,
+      ),
     ]);
   }
   const body = rows

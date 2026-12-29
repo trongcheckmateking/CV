@@ -10,11 +10,14 @@ if (
   !file ||
   !['pose', 'items', 'both'].includes(mode) ||
   !['off', 'zoom'].includes(distance) ||
-  !['single', 'focus'].includes(target) ||
-  (mode === 'items' && target === 'focus') ||
+  !['single', 'focus', 'rescue'].includes(target) ||
+  (mode === 'items' && target !== 'single') ||
+  (target === 'rescue' && distance !== 'zoom') ||
   (mode === 'items' && distance === 'zoom')
 ) {
-  console.error('Dùng npm run benchmark -- "clip.mp4" [pose|items|both] [off|zoom] [single|focus]');
+  console.error(
+    'Dùng npm run benchmark -- "clip.mp4" [pose|items|both] [off|zoom] [single|focus|rescue]',
+  );
   process.exit(1);
 }
 
@@ -50,7 +53,9 @@ await withApp(async ({ page, load }) => {
   await load(file);
   await page.setChecked('#pose', mode !== 'items');
   if (mode !== 'items') await page.setChecked('#zoom', distance === 'zoom');
-  if (mode !== 'items') await page.setChecked('#focus', target === 'focus');
+  if (mode !== 'items') await page.setChecked('#focus', target !== 'single');
+  if (target !== 'single' && distance === 'zoom')
+    await page.setChecked('#rescue', target === 'rescue');
   await page.setChecked('#track', mode !== 'pose');
   const browser = page.context().browser();
   const cdp = await browser.newBrowserCDPSession();
@@ -84,7 +89,8 @@ await withApp(async ({ page, load }) => {
   const pending = page.waitForEvent('download');
   await page.click('#exportBench');
   const report = JSON.parse(await readFile(await (await pending).path(), 'utf8'));
-  if (report.focus !== (target === 'focus')) throw Error('Sai cấu hình bám người.');
+  if (report.reacquire !== (target === 'rescue')) throw Error('Sai cấu hình tìm lại khi mất dấu.');
+  if (report.focus !== (target !== 'single')) throw Error('Sai cấu hình bám người.');
   if (report.zoom !== (distance === 'zoom')) throw Error('Cấu hình tìm xa không khớp lượt đo.');
   report.machine = {
     platform: platform(),

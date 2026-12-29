@@ -24,6 +24,7 @@ function selected() {
     rate: +$('rate').value,
     usePose: $('pose').checked,
     useFocus: $('pose').checked && $('focus').checked,
+    reacquire: $('pose').checked && $('focus').checked && $('zoom').checked && $('rescue').checked,
     useZoom: $('pose').checked && $('zoom').checked,
     useSecondary: $('pose').checked && $('zoom').checked && $('secondary').checked,
     category: $('track').checked ? $('category').value : null,
@@ -69,6 +70,7 @@ function controls() {
     'zoom',
     'secondary',
     'focus',
+    'rescue',
     'track',
     'category',
     'rate',
@@ -77,6 +79,7 @@ function controls() {
   ])
     $(k).disabled = busy;
   $('focusInfo').hidden = !$('pose').checked;
+  $('rescueLabel').hidden = !$('focus').checked || !$('zoom').checked;
   $('zoomLabel').hidden = !$('pose').checked;
   $('zoomInfo').hidden = !$('pose').checked || !$('zoom').checked;
   const canRun = ready && (zone || $('pose').checked || $('track').checked);
@@ -262,7 +265,7 @@ $('seek').oninput = () => {
     video.currentTime = +$('seek').value;
   }
 };
-for (const k of ['pose', 'zoom', 'secondary', 'focus', 'track', 'category'])
+for (const k of ['pose', 'zoom', 'secondary', 'focus', 'rescue', 'track', 'category'])
   $(k).onchange = () => {
     clearMeasure();
     controls();
@@ -487,7 +490,9 @@ function appendEvent(e) {
 function compareFalls(prior, previous, v04) {
   const current = events.filter((e) => e.kind === 'fall');
   $('compareHint').textContent = reviewed.useFocus
-    ? 'Đang bám một người. Tắt tùy chọn và phân tích lại để so sánh các phiên bản 0.2–0.5.'
+    ? reviewed.reacquire
+      ? 'Tắt “Tìm lại khi mất dấu” và phân tích lại để đối chiếu với 0.6.'
+      : 'Đang bám một người. Tắt bám người để so sánh các phiên bản 0.2–0.5.'
     : 'Chọn mốc để xem khung hình lúc báo. Các bản dùng cùng video và nhịp lấy mẫu.';
   const suffix = reviewed.useZoom ? ' · Tìm xa' : '';
   for (const [id, list, version] of [
@@ -498,7 +503,9 @@ function compareFalls(prior, previous, v04) {
       'current',
       current,
       reviewed.useFocus
-        ? 'v0.6 · Bám người'
+        ? reviewed.reacquire
+          ? 'v0.7 · Tìm lại'
+          : 'v0.6 · Bám người'
         : 'v0.5' + (reviewed.useZoom ? (reviewed.useSecondary ? ' · 2 vùng' : ' · 1 vùng') : ''),
     ],
   ]) {
@@ -556,6 +563,7 @@ $('start').onclick = async () => {
   let n = 0,
     seen = 0,
     recovered = 0,
+    rescued = 0,
     resets = 0,
     multiple = 0,
     armed = 0,
@@ -577,6 +585,7 @@ $('start').onclick = async () => {
       if (result.targetReset) resets++;
       if (result.candidateCount > 1) multiple++;
       if (result.recoveredPoints) recovered++;
+      if (result.reacquired) rescued++;
       armed = result.armed;
       const detected = result.recoveredPoints ?? points;
       if (result.objects.length || detected || result.shape)
@@ -615,7 +624,12 @@ $('start').onclick = async () => {
         (reviewed.useFocus
           ? ' Có nhiều tư thế ở ' + multiple + ' mẫu. Khởi tạo lại mục tiêu ' + resets + ' lần.'
           : '') +
-        (reviewed.useZoom ? ' Tìm lại được ' + recovered + ' mẫu.' : '') +
+        (reviewed.useZoom
+          ? ' Tìm lại được ' +
+            recovered +
+            ' mẫu' +
+            (reviewed.reacquire ? ', gồm ' + rescued + ' mẫu nhờ quét bổ sung.' : '.')
+          : '') +
         (reviewed.category
           ? noTarget
             ? ' Chưa xác lập được đồ vật. Kiểm tra loại vật, ánh sáng và vùng chọn.'

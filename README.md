@@ -79,6 +79,8 @@ Bảng dưới so sánh 0.4 với 0.5 **bật cả hai vùng**. Mỗi góc quay 
 
 ## Phát triển cùng Codex
 
+[Prompt và kế hoạch 0.6](docs/v0.6-plan.md) ưu tiên bắt đúng cú ngã sau khi ngồi xuống, giảm báo nhầm và kiểm tra trên người chưa dùng để phát triển.
+
 Dự án có [6 vai trò chuyên môn](docs/agency/README.md) lấy cảm hứng từ [Agency Agents](https://github.com/msitarzewski/agency-agents). Chọn vai trò trong [AGENTS.md](AGENTS.md) để phân tích thuật toán, thiết kế thí nghiệm, phát triển giao diện, đo hiệu năng, kiểm thử hoặc rà soát quyền riêng tư.
 
 Sau khi cài thư viện, dùng hai lệnh sau để liệt kê vai trò và in lời nhắc mẫu tại máy.

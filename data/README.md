@@ -7,7 +7,7 @@ Chỉ tài liệu này thuộc Git trong thư mục `data/`. Các tệp trong `d
 ```text
 data/
   urfd/                   MP4 gốc từ UR Fall Detection Dataset
-  mcf/                    chute01-cam1.mp4 đến chute24-cam2.mp4, hai góc Montréal
+  mcf/                    chute01-cam1.mp4 đến chute24-cam6.mp4, sáu góc Montréal
   home/
     session-001/          Clip đã được đồng ý sử dụng
     session-002/
@@ -39,4 +39,4 @@ Mỗi dòng JSONL là một clip. Mốc tính bằng giây, bắt đầu từ 0.
 - Không yêu cầu ai ngã hoặc giả lập tình huống nguy hiểm. Dùng dữ liệu nghiên cứu được phép cho tình huống ngã.
 - Kiểm tra `git status --short` và `git diff --cached --stat` trước mỗi lần đẩy mã. Tệp CSV tải về có thể nằm trong thư mục Downloads ngoài kho mã.
 
-Xem [điều kiện sử dụng URFD](../experiments/urfd-pilot.md) và [cách chuẩn bị hai bộ dữ liệu cho 0.3](../experiments/v0.3.md) và [quy ước nhãn hai góc 0.4](../experiments/v0.4.md).
+Xem [điều kiện sử dụng URFD](../experiments/urfd-pilot.md), [cách chuẩn bị hai bộ dữ liệu cho 0.3](../experiments/v0.3.md) và [quy ước nhãn theo góc quay từ 0.5](../experiments/v0.5.md).

@@ -2,7 +2,7 @@
 
 [Trang chính](../README.md) · [Thực nghiệm](research.md) · [Lộ trình](roadmap.md)
 
-## Luồng chạy phiên bản 0.4
+## Luồng chạy phiên bản 0.5
 
 ```mermaid
 flowchart TD
@@ -14,8 +14,8 @@ flowchart TD
   T --> W["Tìm lại tư thế ở xa khi bật tùy chọn"]
   W --> F
   T --> F
-  C --> S["So với ảnh đầu, tìm vùng liên thông lớn nhất"]
-  S --> L["Góc xa · kiểm tra dịch ngang, hướng xoay và tư thế sau đó"]
+  C --> S["So với ảnh đầu, giữ tối đa hai vùng lớn nhất"]
+  S --> L["Góc xa · xét dịch ngang, ngã chéo và độ ngắn của thân trên ảnh"]
   F --> L
   C --> R["Mẫu RGBA của vùng 64 × 64"]
   C --> Y["YOLOX-Nano qua ONNX Runtime Web"]
@@ -33,7 +33,8 @@ flowchart TD
   E --> P["Phát lại từ trước sự kiện 3 giây"]
   V2 --> P
   F -->|Mốc 0.3 để so sánh| P
-  P --> L["Đánh giá thủ công và xuất CSV"]
+  L -->|Mốc 0.4 để so sánh| P
+  P --> Q["Đánh giá thủ công và xuất CSV"]
 ```
 
 Tư thế, theo dõi đồ vật và đo thay đổi vùng có thể bật độc lập. Bỏ chọn tư thế sẽ bỏ cả bước kiểm tra khớp người che vùng. Không vẽ ô thì không tính thay đổi vùng. Máy không có WebGL 2 vẫn có thể thử riêng nhánh đồ vật nếu trình duyệt giải mã được video.
@@ -43,7 +44,7 @@ Tư thế, theo dõi đồ vật và đo thay đổi vùng có thể bật độ
 | Thành phần | Đầu vào | Đầu ra và giới hạn |
 |---|---|---|
 | `src/ui/main.js` | Thao tác chuột, tệp, tùy chọn | Điều khiển chỉ một phiên, hiển thị ảnh chú thích, hủy, xem lại, lưu CSV |
-| `src/browser/video.js` | Phần tử video và thời gian đích | Chờ giải mã xong sau mỗi lần tua, báo lỗi sau 12 giây |
+| `src/browser/video.js` | Phần tử video và thời gian đích | Chờ sự kiện tua xong, sau đó cho trình duyệt một nhịp hiển thị để cập nhật ảnh, giới hạn chờ cập nhật 80 ms |
 | `src/browser/pose.js` | Tài nguyên đã nén trong HTML | Mô hình khởi tạo khi cần, dùng lại trong tab. Chế độ IMAGE, tối đa một người |
 | `src/browser/yolox.js` và `src/core/yolox.js` | Ảnh BGR 416 × 416 và mô hình ONNX | Hộp người và vật theo tọa độ chuẩn hóa, loại bớt hộp trùng |
 | `src/core/tracking.js` | Hộp theo từng mẫu, nhịp lấy mẫu và vùng tùy chọn | Mã theo dõi trong phiên, vị trí tham chiếu và sự kiện di chuyển |
@@ -54,6 +55,7 @@ Tư thế, theo dõi đồ vật và đo thay đổi vùng có thể bật độ
 | `src/core/motion.js` và `src/browser/recover.js` | Hai ảnh liên tiếp, tư thế toàn ảnh | Đặc trưng chuyển động và tư thế bổ sung trong vùng cắt tùy chọn |
 | `src/core/fall-detector.js`, `descent.js`, `motion-evidence.js` | Thân và chuyển động theo thời gian | Kiểm tra tốc độ, nhận diện khi mất dấu và gộp sự kiện |
 | `src/core/silhouette.js` và `src/core/distant.js` | Nền, ảnh hiện tại, thời gian và tư thế | Trục chính của vùng thay đổi, kiểm tra tư thế từ xa và chọn cảnh báo |
+| `src/core/multiview.js` | Thân, chuyển động, trục của hai vùng khác nền lớn nhất | Xác nhận theo hướng ngã và gộp các cảnh báo cùng thời điểm |
 | `src/core/zone.js` | Vùng mẫu, vùng hiện tại, điểm khớp | Đếm tỷ lệ thay đổi và điều kiện che khuất |
 | `src/core/csv.js` | Sự kiện do người xem đánh giá và cấu hình khi chạy | Chuỗi CSV, không nhúng tên tệp hoặc dữ liệu ảnh |
 
@@ -82,7 +84,7 @@ console.log(frame.events);
 - `points` là mảng điểm khớp MediaPipe hoặc `null`. Tọa độ x và y chia theo chiều rộng và chiều cao. Vùng chọn có cùng quy ước, gốc ở góc trên trái.
 - `rgba` có bốn kênh cho mỗi điểm, cùng kích thước suốt phiên. Mẫu đầu được sao chép để tránh thay đổi dữ liệu tham chiếu.
 - `detections` chứa các hộp `{ x, y, w, h, id, confidence }`. `id` là chỉ số lớp COCO tính từ 0, `track` là mã vệt theo từng lớp trong phiên. Dùng `category: null` để tắt, `'all'` để chọn tám loại, hoặc chuỗi mã lớp như `'63'` để chỉ theo dõi laptop.
-- Ba tham số cuối của `push(seconds, points, rgba, detections, motion, recoveredPoints, shape)` mặc định là `null`. `motion` chứa tâm x, y theo chiều cao ảnh, phân vị 10% theo trục dọc `top` và tỷ lệ pixel thay đổi `share`. `recoveredPoints` chứa khớp đã quy về ảnh ban đầu khi không thấy rõ thân trên toàn ảnh. `shape` tóm tắt vị trí và hướng vùng khác nền. Khi `useZoom` tắt, lớp xử lý không giữ ảnh nền để tìm người.
+- Bốn tham số cuối của `push(seconds, points, rgba, detections, motion, recoveredPoints, shape, secondary)` mặc định là `null`. `motion` chứa tâm x, y theo chiều cao ảnh, phân vị 10% theo trục dọc `top` và tỷ lệ pixel thay đổi `share`. `recoveredPoints` chứa khớp đã quy về ảnh ban đầu khi không thấy rõ thân trên toàn ảnh. `shape` và `secondary` tóm tắt vị trí, kích thước và hướng hai vùng khác nền lớn nhất. Khi `useZoom` tắt, lớp xử lý không giữ ảnh nền để tìm người.
 - Mỗi mẫu trả `{ events, score, hasBody, changed, objects, armed }`. Một mẫu có thể sinh nhiều sự kiện. `armed` đếm tổng số vệt đã đủ điều kiện theo dõi từ đầu phiên. `score` là tỷ lệ điểm ảnh đổi màu, không phải xác suất trộm.
 - Sự kiện chứa `kind`, `start`, `at` và `detail`. `start` là lúc điều kiện bắt đầu đúng, `at` là lúc xác nhận. Sự kiện ngã có thêm `mode`. Sự kiện di chuyển ghi `item` và `personNear`. Với `review`, `at` là thời điểm hết video. Giao diện bổ sung `label` sau khi người dùng xem lại.
 
@@ -104,7 +106,7 @@ Tính tâm vai từ điểm 11 và 12, tâm hông từ 23 và 24. Nếu một b�
 2. Nhánh tư thế của 0.3 lọc thêm khi thân co ngắn bất thường hoặc đứng thẳng trở lại. Nhánh `Descent` tìm ít nhất ba mẫu chuyển động hướng xuống gần người vừa đứng ổn định. Cần thấy thân nghiêng (`descent`) hoặc dấu hiệu hạ thân trước khi mất dấu và vùng ảnh tiếp tục hạ sâu (`occluded`).
 3. `rapidDescent` đối chiếu tốc độ tâm và mép trên trong khoảng 0,25–0,5 giây để lọc các động tác chậm. Nếu có dưới ba quan sát chuyển động, vẫn cho phép dùng riêng tư thế. Ở cảnh ít mẫu thấy thân, `landing` tìm tư thế nghiêng gần điểm kết thúc của quỹ đạo đi xuống.
 4. Khi bật tìm xa, nếu thiếu thân và vùng thay đổi nhỏ hơn 5,5% ảnh, thử thêm trên ô vuông cạnh bằng 68% cạnh ngắn của ảnh. Chỉ chấp nhận thân nằm cách tâm chuyển động dưới 0,22 chiều cao ảnh. Nhánh phụ dùng cùng mốc thời gian, giữ riêng lịch sử và gắn mã `recovered` nếu tạo được cảnh báo bổ sung.
-5. Sau khi báo, cả ba nhánh chờ thấy người đứng thẳng liên tục ít nhất 0,4 giây mới khởi động lại. Giao diện cũng chạy 0.2 trên tư thế toàn ảnh và 0.3 trên cùng các quan sát với 0.4 để đối chiếu. Các cảnh và tệp CSV chỉ lấy kết quả 0.4.
+5. Sau khi báo, cả ba nhánh chờ thấy người đứng thẳng liên tục ít nhất 0,4 giây mới khởi động lại. Giao diện đối chiếu 0.2 trên tư thế toàn ảnh với 0.3, 0.4 và 0.5 trên cùng lượt suy luận. Danh sách sự kiện và CSV lấy kết quả 0.5.
 
 ### Ngã ngang ở xa trong 0.4
 
@@ -116,6 +118,24 @@ Khi bật **Tìm người ở xa**, `DistantFallDetector` kết hợp quy tắc 
 4. Dịch ngang phải đủ nhanh trong 0,18–0,4 giây và lớn hơn 1,1 lần dịch dọc. Trục quay ít nhất 28°, nghiêng tối thiểu 30° và tỷ số độ thon dài đạt 1,65. Khi ảnh cuối lại gần thẳng, có thể dùng bằng chứng phụ gồm xoay trung gian, dịch ngang lớn và chiều dài thân giảm trên 32%.
 5. Đợi tối thiểu ba mẫu trải trên ít nhất 0,375 giây giữ ổn định vị trí, hướng và chiều dài. Ghi `mode=lateral`, vẽ trục nét đứt vàng khi phát lại đoạn từ `start` đến `at`. Chặn báo lặp trong 1,2 giây sau cảnh báo.
 6. Nếu thấy người đứng trong ảnh nền hoặc thiếu căn cứ về người ở xa, giữ cảnh báo tư thế của 0.3. Với người ở xa đủ căn cứ, giữ trực tiếp các nhánh `landing`, `occluded`, `drop`. Các nhánh còn lại cần xác nhận bằng chuyển động ngang. Cách lọc này có thể bỏ sót ca mà 0.3 đã nhận ra. Xem [các trường hợp sai](../experiments/v0.4.md).
+
+### Ngã chéo và hướng nhìn trong 0.5
+
+Mỗi phiên vẫn nhận **một video từ một camera cố định**. [MultiViewFallDetector](../src/core/multiview.js) dùng hình học của khung hình hiện tại, không cần số hiệu camera hoặc hiệu chuẩn vị trí phòng. Phần phóng vùng và mô hình tư thế giữ nguyên. Khi tắt **Tìm người ở xa**, các phiên bản từ 0.3 dùng chung quy tắc tư thế thông thường.
+
+- Giữ tối đa 1,4 giây quan sát bổ sung. Khi hai mẫu cách nhau quá 0,4 giây thì xóa lịch sử này. Tìm vùng ổn định qua ít nhất ba mẫu trải trên 0,375 giây. Tâm lệch tối đa 12% chiều dài trục, độ dài lệch tối đa 20% và hướng lệch tối đa 25° so với mẫu cuối. Tất cả khoảng cách không gian cùng tính theo chiều cao ảnh.
+- Trong 0,6 giây trước lúc vùng ổn định, cần tư thế tham chiếu có chiều dài thân tối đa 18% chiều cao ảnh và một đợt chuyển động gần vùng đích. Diện tích thay đổi giữa hai mẫu phải ít nhất bằng diện tích vùng đích lúc bắt đầu ổn định.
+- Ưu tiên cảnh báo 0.4. Ở góc xa có thể loại cảnh báo nếu người đã ở xa hẳn vùng theo dõi trong hai mẫu liên tiếp, nếu tư thế tìm lại cách xa vùng và không có chuyển động gần đây, hoặc nếu vùng vừa bật lên và xoay trở lại phương đứng khi còn chuyển động mạnh. Các bộ lọc này có thể loại nhầm ca ngã thật.
+- Nếu chưa có cảnh báo, xét các trường hợp sau theo thứ tự. Mỗi lần xác nhận xóa lịch sử bổ sung và chặn báo trùng trong 1,2 giây. Clip vẫn có thể có nhiều sự kiện.
+
+| Mã trong CSV | Bằng chứng bổ sung |
+|---|---|
+| `oblique` | Ít nhất hai mẫu thấy thân nghiêng hoặc đảo chiều gần vùng đích, thân đã dịch đủ nhanh. Tư thế bắt đầu chưa thẳng cần vùng cuối thon dài và gần ngang. |
+| `projected` | Thân trông như vẫn đứng do góc nhìn. Vùng đích nằm ngang, thon dài, rộng hơn 3,5 lần chiều dài thân ban đầu và có người gần thời điểm tiếp đất. |
+| `foreshortened` | Vùng ban đầu gần thẳng đứng, có nhịp xoay trên 35° và chiều dài thân sau đó còn dưới 68%. Cả hai đầu chuyển động cần thấy thân ở gần vùng tương ứng. |
+| `secondary` | Khi vùng lớn nhất che lấp tín hiệu, kiểm tra vùng liên thông lớn thứ hai. Vùng này phải tách biệt, xoay rõ hoặc hạ xuống gần ngang sau một tư thế đứng. Loại nếu còn thấy thân đứng ngay tại đó. |
+
+[Phép tách vùng](../src/core/silhouette.js) chỉ quét các thành phần liên thông một lượt, giữ hai bộ thông số hình học. Tắt **Xét vùng thứ hai** sẽ bỏ vùng phụ trước khi gửi vào phiên phân tích và lưu kết quả phát lại. Cột `xet_vung_thu_hai` của CSV lưu cấu hình khi bắt đầu phiên, kể cả khi người xem đã đổi lựa chọn sau khi chạy. Đây chưa phải theo dõi danh tính. Khi các vùng đổi thứ tự hoặc dính nhau, có thể mất dấu. Khi phát lại, trục vàng ứng với vùng đã kích hoạt cảnh báo. Bảng đối chiếu cho phép dừng ở khung hình báo đầu của từng phiên bản. [Báo cáo 0.5](../experiments/v0.5.md) đo riêng ảnh hưởng của vùng thứ hai.
 
 ### Theo dõi đồ vật
 

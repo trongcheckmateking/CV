@@ -8,9 +8,10 @@ Dự án tập trung vào đồ án cá nhân với laptop có sẵn, không thu
 | 0.2 · Đã có | YOLOX-Nano và ByteTrack, xác nhận ngã với hai ngưỡng, đo hiệu năng và xuất JSON | [40 clip URFD và hai clip mô phỏng](../experiments/v0.2.md), [tốc độ và bộ nhớ trên Cloud](../experiments/benchmark-v02.md) |
 | 0.3 · Đã có | Kết hợp chuyển động khi mất dấu, tìm người ở xa tùy chọn, so sánh với 0.2, phát lại khung xương và video mẫu | [70 clip URFD, 24 clip Montréal và đo hiệu năng trên Cloud](../experiments/v0.3.md) |
 | 0.4 · Đã có | Xử lý ngã ngang ở xa, chấm đúng thời điểm, thử đổi góc quay, thêm video mẫu góc xa | [Hai góc Montréal và URFD](../experiments/v0.4.md), kiểm thử ngoại tuyến và so sánh 0.2, 0.3, 0.4 |
-| 0.4 · Cần đo tại nhà | Đo hiệu năng ThinkPad với video webcam và Imou. Ghi đúng mã CPU, RAM, cấu hình nguồn | Bảng tốc độ và bộ nhớ theo 3 mức FPS và từng nhánh, nhật ký lỗi giải mã |
-| 0.5 · Đánh giá thêm | Gán nhãn đồ vật và mốc thời gian ngã trên dữ liệu được phép. Kiểm tra báo nhầm khi tìm xa, góc quay mới và cảnh sinh hoạt dài | Đối chiếu theo từng sự kiện, ngày/đêm và góc máy. Báo số lần báo nhầm mỗi giờ |
-| 0.5 · Tuần 6–8 | Kiểm tra tính ổn định khi đổi ánh sáng, đối chiếu YOLOX và ByteTrack với thay đổi vùng trên cùng các clip | So sánh độ chính xác và chi phí với cách khoanh vùng. Chốt ngưỡng trước kiểm tra cuối |
+| 0.5 · Đã có | Phát hiện ngã chéo, xử lý vùng khác nền gây nhiễu, xem lại mốc của bốn phiên bản | [So sánh sáu góc Montréal và kiểm tra lại URFD](../experiments/v0.5.md), ba mẫu mô phỏng ngoại tuyến |
+| 0.5 · Cần đo tại nhà | Đo hiệu năng ThinkPad với video webcam và Imou. Ghi đúng mã CPU, RAM, cấu hình nguồn | Bảng tốc độ và bộ nhớ theo 3 mức FPS và từng nhánh, nhật ký lỗi giải mã |
+| Tiếp theo · Đánh giá thêm | Gán nhãn đồ vật và mốc thời gian ngã trên dữ liệu được phép. Kiểm tra báo nhầm khi tìm xa, góc quay mới và cảnh sinh hoạt dài | Đối chiếu theo từng sự kiện, ngày/đêm và góc máy. Báo số lần báo nhầm mỗi giờ |
+| Tiếp theo · Tuần 6–8 | Kiểm tra tính ổn định khi đổi ánh sáng, đối chiếu YOLOX và ByteTrack với thay đổi vùng trên cùng các clip | So sánh độ chính xác và chi phí với cách khoanh vùng. Chốt ngưỡng trước kiểm tra cuối |
 | 1.0 · Tuần 9–12 | Chạy tập kiểm tra tách biệt, viết báo cáo, quay demo với dữ liệu cho phép | Bảng kết quả, ca lỗi, mã nguồn tái lập và video minh họa |
 | Sau môn học | Thử luồng trực tiếp một camera, rồi đánh giá khả năng chạy liên tục | Nhật ký theo các đợt 1 giờ, 8 giờ, 24 giờ và 7 ngày |
 

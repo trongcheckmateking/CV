@@ -1,5 +1,5 @@
 // Summarize full paired MCF runs without rerunning inference or pooling camera views.
-import { readFile } from 'node:fs/promises';
+import { readFile, writeFile } from 'node:fs/promises';
 import { fallWindows, matchAlerts } from './mcf-labels.js';
 
 const two = (number) => String(number).padStart(2, '0');
@@ -15,7 +15,8 @@ export function summarizeCamera(rows, camera) {
     gained = [],
     lost = [],
     extra = [],
-    delays = [];
+    delays = [],
+    cases = [];
   for (const [index, row] of rows.entries()) {
     const id = two(index + 1);
     const labels = fallWindows(index + 1, camera);
@@ -41,6 +42,7 @@ export function summarizeCamera(rows, camera) {
       const key = labels.length === 1 ? id : id + '.' + (i + 1);
       const before = prior.matches[i] !== null;
       const at = current.matches[i];
+      cases.push({ key, start: labels[i].start, end, prior: prior.matches[i], at });
       if (before) previous++;
       if (at === null) {
         missed.push(key);
@@ -58,6 +60,7 @@ export function summarizeCamera(rows, camera) {
   const median = tp ? (delays[Math.floor((tp - 1) / 2)] + delays[Math.floor(tp / 2)]) / 2 : null;
   return {
     camera,
+    cases,
     previous,
     previousFP,
     single,
@@ -76,9 +79,19 @@ export function summarizeCamera(rows, camera) {
   };
 }
 
+export async function renderReport(results) {
+  const html = await readFile(new URL('./report-template.html', import.meta.url), 'utf8');
+  return html.replace('<!-- RESULTS -->', () => JSON.stringify(results).replaceAll('<', '\\u003c'));
+}
+
 if (import.meta.main) {
-  const cameras = process.argv.slice(2);
-  if (!cameras.length || cameras.some((c) => !/^[1-8]$/.test(c)))
+  const args = process.argv.slice(2);
+  const cameras = args.filter((c) => c !== '--html');
+  if (
+    !cameras.length ||
+    new Set(cameras).size !== cameras.length ||
+    cameras.some((c) => !/^[1-8]$/.test(c))
+  )
     throw new Error('Dùng npm run report:falls -- 1 2');
   const results = [];
   for (const id of cameras) {
@@ -89,6 +102,11 @@ if (import.meta.main) {
   console.log(
     'Số lần khớp / báo thừa theo góc, 5 FPS, bật tìm xa. Độ trễ tính từ cuối khoảng ngã.',
   );
+  if (args.includes('--html')) {
+    const path = 'runs/SafeVision-0.5-MCF.html';
+    await writeFile(path, await renderReport(results));
+    console.log('Đã lưu', path);
+  }
   console.table(
     results.map((r) => ({
       Góc: r.camera,

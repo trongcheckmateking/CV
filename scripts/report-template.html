@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'"
+    />
+    <title>SafeVision 0.5 · Kết quả theo góc quay</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #f3f6f6;
+        color: #16333c;
+        font:
+          15px/1.5 system-ui,
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+      }
+      main {
+        max-width: 1090px;
+        width: 94%;
+        margin: 30px auto;
+      }
+      h1,
+      h2,
+      p {
+        margin: 0 0 8px;
+      }
+      h1 {
+        font-size: clamp(25px, 4vw, 36px);
+        letter-spacing: -1.2px;
+      }
+      h2 {
+        font-size: 20px;
+      }
+      header {
+        border-bottom: 1px solid #d7e1e1;
+        padding-bottom: 14px;
+        margin-bottom: 22px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 8px;
+        flex-wrap: wrap;
+      }
+      header b {
+        color: #086b5a;
+        font-size: 19px;
+      }
+      header span,
+      p,
+      small,
+      footer {
+        color: #45616a;
+      }
+      section {
+        padding: 20px;
+        border: 1px solid #d6e3e1;
+        border-radius: 16px;
+        background: white;
+        margin: 18px 0;
+      }
+      .scroll {
+        overflow-x: auto;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        text-align: right;
+        white-space: nowrap;
+      }
+      th,
+      td {
+        padding: 10px;
+        border-bottom: 1px solid #edf1f2;
+      }
+      th:first-child {
+        text-align: left;
+      }
+      thead {
+        font-size: 13px;
+        color: #526970;
+      }
+      tbody tr[data-active] {
+        background: #e7f5ef;
+      }
+      button {
+        font: inherit;
+        background: transparent;
+        border: none;
+        color: inherit;
+        cursor: pointer;
+        border-radius: 5px;
+      }
+      button:focus-visible {
+        outline: 3px solid #113956;
+        outline-offset: 1px;
+      }
+      button:hover {
+        box-shadow: 0 0 0 2px #086b5a;
+      }
+      table button {
+        color: #006254;
+        padding: 4px 8px;
+        text-decoration: underline;
+        text-underline-offset: 3px;
+      }
+      .bar {
+        height: 8px;
+        min-width: 85px;
+        background: #e6eceb;
+        border-radius: 3px;
+        overflow: hidden;
+      }
+      .bar span {
+        display: block;
+        height: 100%;
+        background: #087465;
+      }
+      #cases {
+        display: grid;
+        grid-template-columns: repeat(12, 1fr);
+        gap: 7px;
+        margin: 18px 0;
+      }
+      #cases button {
+        padding: 10px 0;
+        font-size: 15px;
+        font-weight: 650;
+      }
+      #cases button[aria-pressed='true'] {
+        box-shadow: inset 0 0 0 2px #112f3b;
+        text-decoration: underline;
+        text-underline-offset: 4px;
+      }
+      .missed {
+        background: #ffeadc;
+        color: #943600;
+      }
+      .kept {
+        background: #e7eff5;
+        color: #28455e;
+      }
+      .gain {
+        background: #ceefdf;
+        color: #03523e;
+      }
+      .lost {
+        background: #fbd7de;
+        color: #8d152e;
+      }
+      .keys {
+        display: flex;
+        gap: 7px;
+        flex-wrap: wrap;
+        font-size: 13px;
+      }
+      .keys span {
+        padding: 4px 8px;
+        border-radius: 6px;
+      }
+      #details {
+        border-radius: 9px;
+        background: #f4f7f7;
+        padding: 14px;
+        display: flex;
+        gap: 16px;
+        justify-content: space-between;
+        flex-wrap: wrap;
+        margin-bottom: 12px;
+      }
+      #details span {
+        display: block;
+        color: #47616a;
+        font-size: 13px;
+      }
+      footer {
+        font-size: 13px;
+      }
+      @media (max-width: 810px) {
+        #cases {
+          grid-template-columns: repeat(6, 1fr);
+        }
+        section {
+          padding: 13px;
+        }
+        #details div {
+          min-width: 40%;
+        }
+        th,
+        td {
+          padding: 8px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header><b>SafeVision · 0.5</b><span>Montréal MCF · 5 FPS · Bật tìm xa</span></header>
+      <h1>Phát hiện té ngã theo góc quay</h1>
+      <p>
+        Mỗi camera quan sát cùng 23 lần ngã trong 24 video. Chọn một camera để xem các ca tìm lại
+        được và các ca còn sót.
+      </p>
+      <section>
+        <div class="scroll">
+          <table aria-label="Số lần khớp và báo thừa theo góc camera">
+            <thead>
+              <tr>
+                <th>Camera</th>
+                <th>v0.4</th>
+                <th>v0.5 một vùng</th>
+                <th>v0.5</th>
+                <th colspan="2">Recall · v0.5</th>
+                <th>Báo thừa</th>
+                <th>F1</th>
+              </tr>
+            </thead>
+            <tbody id="summary"></tbody>
+          </table>
+        </div>
+        <small
+          >Ba cột phiên bản đếm số lần ngã khớp nhãn. Cột báo thừa so sánh v0.4 → v0.5. Recall là tỷ
+          lệ ca ngã được phát hiện. F1 tính cho v0.5.</small
+        >
+      </section>
+      <section>
+        <h2 id="caption"></h2>
+        <p id="recap"></p>
+        <div class="keys">
+          <span class="gain">+ Tìm thêm</span><span class="kept">✓ Cả hai cùng báo</span
+          ><span class="missed">– Cùng bỏ sót</span><span class="lost">× Chỉ v0.4 báo</span>
+        </div>
+        <div id="cases"></div>
+        <div id="details" aria-live="polite"></div>
+        <p id="extras"></p>
+        <small
+          >Chọn mã kịch bản để xem mốc tính bằng giây trong video. Kịch bản 04 có hai lần ngã. Kịch
+          bản 23 và 24 chỉ có hoạt động sinh hoạt.</small
+        >
+      </section>
+      <footer>
+        <p>
+          Mỗi nhãn ghép với tối đa một cảnh báo từ 0,2 giây trước lúc bắt đầu ngã đến 1,5 giây sau
+          khi kết thúc. Cảnh báo lặp hoặc ngoài khoảng đều tính thừa. Các mốc thể hiện thời gian
+          trên video.
+        </p>
+        <p>
+          Camera 1–4 đã được xem trong quá trình phát triển. Camera 5–6 được kiểm tra sau khi chốt
+          quy tắc. Các góc quay cùng người và cùng cảnh. Kết quả này chưa đánh giá camera tại nhà.
+        </p>
+      </footer>
+    </main>
+    <script id="data" type="application/json">
+      <!-- RESULTS -->
+    </script>
+    <script>
+      const el = (id) => document.getElementById(id);
+      const reports = JSON.parse(el('data').textContent);
+      function add(parent, tag, text = '') {
+        const node = document.createElement(tag);
+        node.textContent = text;
+        parent.appendChild(node);
+        return node;
+      }
+      const time = (t) => (t === null ? 'Không báo' : t.toFixed(2).replace('.', ',') + ' s');
+      function showCase(button, entry) {
+        for (const b of el('cases').children) b.setAttribute('aria-pressed', String(b === button));
+        const data = el('details');
+        data.replaceChildren();
+        for (const [title, value] of [
+          ['Kịch bản', entry.key],
+          ['Khoảng ngã', time(entry.start) + ' – ' + time(entry.end)],
+          ['v0.4', time(entry.prior)],
+          ['v0.5', time(entry.at)],
+        ]) {
+          const box = add(data, 'div');
+          add(box, 'span', title);
+          add(box, 'b', value);
+        }
+      }
+      function selectCamera(r) {
+        for (const tr of el('summary').rows) {
+          const active = tr.dataset.id === String(r.camera);
+          tr.toggleAttribute('data-active', active);
+          tr.querySelector('button').setAttribute('aria-pressed', String(active));
+        }
+        el('caption').textContent = 'Camera ' + r.camera + ' · ' + r.tp + '/23 lần ngã khớp nhãn';
+        el('recap').textContent =
+          'Tìm thêm ' +
+          r.gained.length +
+          ' ca so với v0.4, còn sót ' +
+          r.fn +
+          ' ca. ' +
+          (r.median === null
+            ? ''
+            : 'Trung vị thời gian báo so với cuối khoảng ngã là ' + time(r.median) + '.');
+        const grid = el('cases');
+        grid.replaceChildren();
+        let first;
+        for (const entry of r.cases) {
+          const [symbol, status] =
+            entry.at === null
+              ? entry.prior === null
+                ? ['–', 'missed']
+                : ['×', 'lost']
+              : entry.prior === null
+                ? ['+', 'gain']
+                : ['✓', 'kept'];
+          const button = add(grid, 'button', symbol + ' ' + entry.key);
+          button.className = status;
+          button.onclick = () => showCase(button, entry);
+          if (status === 'gain') first ??= button;
+        }
+        (first ?? grid.firstChild).click();
+        el('extras').textContent = r.extra.length
+          ? 'Báo thừa của v0.5 (kịch bản @ giây) · ' + r.extra.join(' · ')
+          : 'v0.5 không có cảnh báo thừa ở góc này.';
+      }
+      for (const r of reports) {
+        const tr = add(el('summary'), 'tr');
+        tr.dataset.id = r.camera;
+        const button = add(add(tr, 'th'), 'button', 'Camera ' + r.camera);
+        button.onclick = () => selectCamera(r);
+        for (const n of [r.previous, r.single, r.tp]) add(tr, 'td', n + '/23');
+        add(tr, 'td', r.recall.replace('.', ','));
+        const bar = add(add(tr, 'td'), 'div');
+        bar.className = 'bar';
+        add(bar, 'span').style.width = r.recall;
+        add(tr, 'td', r.previousFP + ' → ' + r.fp);
+        add(tr, 'td', r.f1.replace('.', ','));
+      }
+      selectCamera(reports.find((r) => r.camera === 2) ?? reports[0]);
+    </script>
+  </body>
+</html>

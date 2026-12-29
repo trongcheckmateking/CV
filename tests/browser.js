@@ -3,6 +3,8 @@ import { execFileSync } from 'node:child_process';
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import { fallWindows, scoreAlerts } from '../scripts/mcf-labels.js';
+import { renderReport, summarizeCamera } from '../scripts/report-falls.js';
 import { withApp } from '../scripts/browser.js';
 
 const dir = await mkdtemp(join(tmpdir(), 'safevision-'));
@@ -165,6 +167,32 @@ try {
     await page.click('#obliqueButton');
     await page.locator('#demoBadge').waitFor({ state: 'visible' });
     assert.equal(await page.innerText('#filename'), 'Ngã chéo về phía camera');
+    assert.ok(await page.evaluate(() => document.body.scrollWidth <= window.innerWidth));
+    // Only public timestamps and simulated predictions, including two falls in one clip.
+    const reports = [1, 2].map((camera) =>
+      summarizeCamera(
+        Array.from({ length: 24 }, (_, i) => {
+          const windows = fallWindows(i + 1, camera);
+          return {
+            id: 'chute' + String(i + 1).padStart(2, '0') + '-cam' + camera,
+            windows,
+            priorEvents: [],
+            singleTimed: scoreAlerts(windows, []),
+            events: camera === 2 && i === 3 ? [{ at: windows[1].end }] : [],
+          };
+        }),
+        camera,
+      ),
+    );
+    await page.goto('about:blank');
+    await page.setContent(await renderReport(reports));
+    assert.equal(await page.locator('#cases button').count(), 23);
+    assert.match(await page.innerText('#caption'), /Camera 2 · 1\/23/);
+    assert.match(await page.innerText('#details'), /04\.2/);
+    await page.locator('#cases button').first().click();
+    assert.match(await page.innerText('#details'), /Không báo/);
+    await page.locator('#summary button').first().click();
+    assert.match(await page.innerText('#caption'), /Camera 1 · 0\/23/);
     assert.ok(await page.evaluate(() => document.body.scrollWidth <= window.innerWidth));
     console.log(
       'Offline pose + YOLOX, ROI, replay, CSV, benchmark, cancellation and narrow viewport passed.',

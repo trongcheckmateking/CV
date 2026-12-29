@@ -95,7 +95,7 @@ Bảng dưới so sánh 0.4 với 0.5 **bật cả hai vùng**. Mỗi góc quay 
 
 ## Phát triển cùng Codex
 
-[Prompt và kế hoạch sau 0.6](docs/v0.6-plan.md) ưu tiên kiểm tra độ lặp lại, chuyển nhầm người, ca ngã chống gối và báo nhầm khi nhặt đồ. Nhóm S2–S5 vẫn dành riêng cho đánh giá sau khi khóa mã.
+[Prompt và kế hoạch sau 0.7](docs/v0.8-plan.md) ưu tiên kiểm tra độ lặp lại, chuyển nhầm người, ca ngã chống gối và báo nhầm khi nhặt đồ. Nhóm S2–S5 vẫn dành riêng cho đánh giá sau khi khóa mã.
 
 Dự án có [6 vai trò chuyên môn](docs/agency/README.md) lấy cảm hứng từ [Agency Agents](https://github.com/msitarzewski/agency-agents). Chọn vai trò trong [AGENTS.md](AGENTS.md) để phân tích thuật toán, thiết kế thí nghiệm, phát triển giao diện, đo hiệu năng, kiểm thử hoặc rà soát quyền riêng tư.
 

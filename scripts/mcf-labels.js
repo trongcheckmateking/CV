@@ -50,14 +50,22 @@ export function fallWindows(scenario, camera) {
 
 // Fixed tolerance at all rates. Allow one 5 Hz sample early for quantization
 // and up to 1.5 s after landing to confirm posture. Never match twice.
-export function scoreAlerts(windows, alerts) {
-  const pending = [...windows];
-  let fp = 0;
+export function matchAlerts(windows, alerts) {
+  const matches = windows.map(() => null);
+  const extra = [];
   for (const at of alerts) {
     if (!Number.isFinite(at)) throw new TypeError('Expected an alert time in seconds');
-    const i = pending.findIndex((w) => at >= w.start - 0.2 && at <= w.end + 1.5);
-    if (i < 0) fp++;
-    else pending.splice(i, 1);
+    const i = windows.findIndex(
+      (w, k) => matches[k] === null && at >= w.start - 0.2 && at <= w.end + 1.5,
+    );
+    if (i < 0) extra.push(at);
+    else matches[i] = at;
   }
-  return { tp: windows.length - pending.length, fp, fn: pending.length };
+  return { matches, extra };
+}
+
+export function scoreAlerts(windows, alerts) {
+  const { matches, extra } = matchAlerts(windows, alerts);
+  const fn = matches.filter((t) => t === null).length;
+  return { tp: windows.length - fn, fp: extra.length, fn };
 }

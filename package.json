@@ -18,6 +18,7 @@
     "trace:fall": "node scripts/trace-fall.js",
     "agents": "node scripts/agents.js",
     "compare:falls": "node scripts/compare-falls.js",
+    "report:falls": "node scripts/report-falls.js",
     "compare:urfd": "node scripts/compare-urfd.js",
     "benchmark": "node scripts/benchmark.js"
   },

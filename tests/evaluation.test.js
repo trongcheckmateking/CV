@@ -1,3 +1,4 @@
+import { returnCheck } from '../scripts/audit-return.js';
 import { selectFrames } from '../scripts/prepare-upfall.js';
 import { measureClip, summarizeClips, trials } from '../scripts/compare-external.js';
 import test from 'node:test';
@@ -128,4 +129,18 @@ test('external study scores clips once, counts repeated alarms and excludes revi
   assert.throws(() => measureClip({ duration: 1, rows }));
   assert.equal(trials('unidata').filter((c) => c.fall).length, 5);
   assert.throws(() => trials('other'));
+});
+
+test('return audit needs adjacent upright samples at the original height after an alert', () => {
+  const ref = { t: 0, centerY: 0.4, length: 0.2, up: 1 };
+  const event = { t: 0.6, v05Start: 0.2, centerY: 0.7, up: 0.1 };
+  const missing = { centerY: null, up: null };
+  const check = (values) =>
+    returnCheck([ref, event, ...values.map((r, i) => ({ ...r, t: 0.8 + i / 5 }))], 1);
+  assert.equal(check([ref, ref]), 'returned');
+  assert.equal(check([ref]), 'unknown');
+  assert.equal(check(Array(6).fill(missing)), 'unknown');
+  assert.equal(check(Array(6).fill({ ...ref, centerY: 0.61 })), 'unconfirmed');
+  assert.equal(check([ref, missing, ref, missing, missing, ref, ref]), 'unconfirmed');
+  assert.equal(returnCheck([event, ref, ref], 0), 'no-reference');
 });

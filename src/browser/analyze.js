@@ -1,3 +1,4 @@
+import { PoseFocus, poseCandidates } from '../core/focus.js';
 import { makeRecovery } from './recover.js';
 import { foregroundRegions } from '../core/silhouette.js';
 import { motionHeight, motionWidth, motionRegion } from '../core/motion.js';
@@ -51,7 +52,16 @@ function makeMotionReader(source, useZoom) {
 // One decoded sample at a time. Never draw overlays into the reference image.
 export async function* analyze(
   video,
-  { rate, usePose, zone, category, useZoom = false, useSecondary = true, limit = Infinity },
+  {
+    rate,
+    usePose,
+    zone,
+    category,
+    useFocus = false,
+    useZoom = false,
+    useSecondary = true,
+    limit = Infinity,
+  },
   isStopped,
 ) {
   const raw = document.createElement('canvas');
@@ -60,13 +70,14 @@ export async function* analyze(
   raw.height = Math.round(video.videoHeight * scale);
   const ctx = raw.getContext('2d', { willReadFrequently: true });
   const recover = usePose && useZoom ? makeRecovery(raw) : null;
+  const focus = usePose && useFocus ? new PoseFocus() : null;
   const readMotion = usePose ? makeMotionReader(raw, useZoom) : null;
   const sample = zone ? makeTileReader(raw, zone) : null;
   const loading = performance.now();
   let engine = null;
   if (usePose) {
     try {
-      engine = await openPose();
+      engine = await openPose(useFocus);
     } catch (cause) {
       throw new Error(poseError, { cause });
     }
@@ -99,13 +110,26 @@ export async function* analyze(
     if (isStopped()) break;
     ctx.drawImage(video, 0, 0, raw.width, raw.height);
     const decoded = performance.now();
-    let points = null,
+    let targetReset = false,
+      candidateCount = 0,
+      points = null,
       recoveredPoints;
     const { motion = null, shape = null, secondary = null } = readMotion?.() ?? {};
     if (engine) {
       try {
-        points = engine.detect(raw).landmarks[0];
-        recoveredPoints = recover?.(engine, motion, points);
+        const poses = engine.detect(raw).landmarks;
+        points = poses[0];
+        if (focus) {
+          const candidates = poseCandidates(poses, session.aspect);
+          candidateCount = candidates.length;
+          const chosen = focus.pick(t, candidates, motion);
+          points = chosen.body ? poses[chosen.body.index] : null;
+          targetReset = chosen.reset;
+          if (targetReset) session.resetTarget();
+        }
+        // A crop without association could silently put a bystander back
+        // into the trajectory we just rejected.
+        if (!focus?.crowded) recoveredPoints = recover?.(engine, motion, points);
       } catch (cause) {
         throw new Error(poseError, { cause });
       }
@@ -136,6 +160,8 @@ export async function* analyze(
     };
     yield {
       ...result,
+      targetReset,
+      candidateCount,
       timing,
       points,
       recoveredPoints,

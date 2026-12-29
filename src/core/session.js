@@ -16,6 +16,11 @@ export class AnalysisSession {
     this.previous = -1;
   }
 
+  // New target, new fall evidence. The zone and object tracks belong to the scene.
+  resetTarget() {
+    if (this.fall) this.fall = new this.fall.constructor();
+  }
+
   push(
     seconds,
     points,

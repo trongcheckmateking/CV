@@ -1,7 +1,15 @@
 import { unpack } from './assets.js';
 let net = null;
-export async function openPose() {
-  if (net) return net;
+let count;
+export async function openPose(useFocus = false) {
+  const numPoses = useFocus ? 3 : 1;
+  if (net) {
+    if (count !== numPoses) {
+      await net.setOptions({ numPoses });
+      count = numPoses;
+    }
+    return net;
+  }
   async function assetURL(id, type) {
     return URL.createObjectURL(new Blob([await unpack(id)], { type }));
   }
@@ -13,9 +21,10 @@ export async function openPose() {
   net = await PoseLandmarker.createFromOptions(assets, {
     baseOptions: { modelAssetBuffer: await unpack('model'), delegate: 'CPU' },
     runningMode: 'IMAGE',
-    numPoses: 1,
+    numPoses,
     minPoseDetectionConfidence: 0.45,
     minPosePresenceConfidence: 0.45,
   });
+  count = numPoses;
   return net;
 }

@@ -4,7 +4,7 @@ import { scoreAlerts } from './mcf-labels.js';
 
 export const variants = ['v04', 'single', 'v05'];
 export function summarizePairs(rows, version, pass = 0) {
-  if (!variants.includes(version) || ![0, 1].includes(pass))
+  if ((version !== 'v06' && !variants.includes(version)) || ![0, 1].includes(pass))
     throw Error('Sai phiên bản hoặc lượt.');
   const pairs = { falls: [0, 0, 0, 0], activities: [0, 0, 0, 0] };
   const views = [1, 2].map((camera) => ({

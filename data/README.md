@@ -73,3 +73,17 @@ node scripts/report-paired.js
 ```
 
 Hai tham số cuối là hoạt động đầu và cuối. Chạy từng cặp như trên sẽ khởi động trình duyệt mới cho từng lượt của cặp đó. Mỗi lượt kiểm tra cùng hai video 10 giây với 0.4, 0.5 một vùng và 0.5 hai vùng. Chạy lại sẽ tạo lại những MP4 tương ứng trong `data/external/` và ghi lại kết quả vào `runs/paired/`. Báo cáo từ chối nhóm thiếu cặp, nhãn không khớp hoặc thiếu lượt. `changedDecision` đếm clip thay đổi tình trạng có báo, `changedTimes` đếm clip có danh sách mốc khác giữa hai lượt, `changedMode` đếm clip có danh sách loại cảnh báo khác. Mục `strict` không nới cửa sổ nhãn, `timed` dùng quy ước Montréal. Thứ tự bốn ô kết quả ghép cặp là không góc nào báo, chỉ góc 1, chỉ góc 2, cả hai góc.
+
+## Bám người trên hai góc UP-Fall
+
+Dùng đúng 44 MP4 đã tạo bằng `paired-upfall.js` cùng hai tệp CSV của từng hoạt động. Đọc [đề cương 0.6](../experiments/v0.6-protocol.md) trước khi đo. Mỗi lệnh nạp trình duyệt ngoại tuyến mới. Trong thư mục dự án, chạy sau `npm run build`.
+
+```sh
+node scripts/compare-focus.js base
+node scripts/compare-focus.js first
+node scripts/compare-focus.js repeat
+node scripts/compare-focus.js report
+node scripts/compare-focus.js first regression
+```
+
+Nhóm `regression` dùng lại 22 MP4 của S1, S10 và 70 MP4 gốc của URFD. Công cụ cắt riêng nửa RGB như các đợt trước. Tệp đánh giá và MP4 trung gian chỉ nằm trong `runs/focus/`. Mỗi lần chạy cùng chế độ sẽ ghi lại kết quả nhóm đó. Mốc ngã chuẩn được đọc từ CSV trước khi chấm. Mỗi camera được xử lý riêng, chỉ truyền thời điểm lấy mẫu thăm dò vào công cụ đo. Vùng tham chiếu không truyền vào ứng dụng.

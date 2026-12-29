@@ -1,6 +1,6 @@
 # SafeVision · CV
 
-**Đồ án thạc sĩ môn Thị giác máy tính** · Bản thử nghiệm 0.6 · Phân tích video tại máy
+**Đồ án thạc sĩ môn Thị giác máy tính** · Bản thử nghiệm 0.7 · Phân tích video tại máy
 
 [Đọc báo cáo nghiên cứu về phát hiện té ngã (PDF, 13 trang)](reports/SafeVision-Nghien-cuu.pdf) · [Tải bản Word](reports/SafeVision-Nghien-cuu.docx)
 
@@ -13,9 +13,9 @@ SafeVision giúp người xem tìm nhanh đoạn video có dấu hiệu té ngã
 
 ## Chạy trong vài phút
 
-Tải gói **SafeVision-offline** từ mục **Artifacts** của một [lần chạy GitHub Actions thành công](https://github.com/trongcheckmateking/CV/actions/workflows/check.yml) cho bản 0.6, giải nén và mở `SafeVision.html` bằng Chrome hoặc Edge mới trên laptop. GitHub yêu cầu đăng nhập để tải gói và giữ gói trong 14 ngày. Khi dùng ứng dụng không cần cài Node.js, Python, GPU rời hay mở cổng camera.
+Tải gói **SafeVision-offline** từ mục **Artifacts** của một [lần chạy GitHub Actions thành công](https://github.com/trongcheckmateking/CV/actions/workflows/check.yml) cho bản 0.7, giải nén và mở `SafeVision.html` bằng Chrome hoặc Edge mới trên laptop. GitHub yêu cầu đăng nhập để tải gói và giữ gói trong 14 ngày. Khi dùng ứng dụng không cần cài Node.js, Python, GPU rời hay mở cổng camera.
 
-**Thử cảnh Hai người** bằng cách chọn **Hai người** rồi bấm **Phân tích video**. Một người mặc áo cam đi ngang và ngã cạnh người đang đọc sách. Chọn mốc báo trong bảng và bật **Hiện khung AI** để xem tư thế được chọn. Tắt **Bám một người** và chạy lại để thử bản 0.5. Mẫu được vẽ bằng mã và chỉ dùng để kiểm tra giao diện cùng luồng suy luận.
+**Thử cảnh Hai người** bằng cách chọn **Hai người** rồi bấm **Phân tích video**. Một người mặc áo cam đi ngang và ngã cạnh người đang đọc sách. Chọn mốc báo trong bảng và bật **Hiện khung AI** để xem tư thế được chọn. Để so sánh 0.7 và 0.6, tắt **Tìm lại khi mất dấu** rồi chạy lại và xem số mẫu thấy thân. Tắt **Bám một người** để thử bản 0.5. Mẫu được vẽ bằng mã và chỉ dùng để kiểm tra giao diện cùng luồng suy luận.
 
 **Thử cảnh Ngã chéo** bằng cách bấm **Phân tích video** trên cảnh **Ngã chéo về phía camera** dài 5 giây. Trong lần thử với Chromium, bản 0.4 bỏ sót và 0.5 báo ở giây 3,0. Chọn mốc trong bảng để dừng đúng lúc báo hoặc bấm nút phát ở thẻ sự kiện để xem cả chuyển động. Đường vàng nét đứt cho biết hướng của vùng ảnh thay đổi. Tắt **Hiện khung AI** để đối chiếu với hình gốc.
 
@@ -44,13 +44,15 @@ Mở **`dist/SafeVision.html`**. Trên Windows có thể dùng `Start-Process .\
 5. Bấm mốc để phát từ ba giây trước lúc xuất hiện dấu hiệu. Đánh giá từng cảnh và **Xuất CSV** trước khi chuyển video hoặc chạy lại. Kết quả chỉ nằm trong bộ nhớ của tab cho tới khi tải xuống.
 6. Dùng cảnh đi, cúi và ngồi xuống để kiểm tra báo nhầm. Lấy mẫu ngã từ bộ dữ liệu nghiên cứu được cấp phép. **Không tự ngã để quay thử.**
 
-**Bám một người** bật sẵn trên web 0.6. Ứng dụng ước lượng tối đa ba tư thế, chọn một quỹ đạo và xóa lịch sử phát hiện ngã khi chuyển mục tiêu. Số lần khởi tạo lại ở cuối phiên bao gồm cả trường hợp mất dấu lâu. Có thể chọn sai hoặc không phát hiện người khác trong cùng khung hình. Tắt tùy chọn để dùng một tư thế và xem lại bảng so sánh 0.2–0.5.
+**Bám một người** bật sẵn trên web 0.7. Ứng dụng ước lượng tối đa ba tư thế, chọn một quỹ đạo và xóa lịch sử phát hiện ngã khi chuyển mục tiêu. Số lần khởi tạo lại ở cuối phiên bao gồm cả trường hợp mất dấu lâu. Có thể chọn sai hoặc không phát hiện người khác trong cùng khung hình. Tắt tùy chọn để dùng một tư thế và xem lại bảng so sánh 0.2–0.5.
+
+**Tìm lại khi mất dấu** bật sẵn khi bám người và tìm xa cùng hoạt động. Khi không thấy người đang bám, bản 0.7 thử tư thế trên ảnh cắt quanh quỹ đạo cũ. Số mẫu nhờ quét bổ sung nằm trong tổng số mẫu tìm lại. Ứng dụng có thể chạy chậm hơn và vẫn bám nhầm khi người đi cắt ngang. Xem [chi tiết thuật toán](docs/architecture.md#tìm-lại-khi-mất-dấu-ở-bản-07).
 
 **Tìm người ở xa** được bật sẵn khi mở ứng dụng. Chế độ này sử dụng ảnh đầu làm nền và thử tìm tư thế trong vùng chuyển động nhỏ khi mất dấu. Đặt camera cố định và ưu tiên clip có khung hình đầu trống. Nếu đổi từ mẫu góc gần sang video riêng, kiểm tra lại tùy chọn vì mẫu gần sẽ tắt tìm xa. Có thể tắt tìm xa để giảm tải CPU và đối chiếu với cách phân tích thông thường.
 
 **Xét vùng thứ hai** bật sẵn khi dùng tìm xa. Nếu vùng khác nền lớn nhất không bám theo người, tùy chọn này cho phép kiểm tra thêm một vùng nhỏ hơn. Nếu hay báo nhầm, thử tắt riêng tùy chọn này. CSV lưu cấu hình của lần phân tích.
 
-## Bản 0.6 làm được gì?
+## Bản 0.7 làm được gì?
 
 | Tính năng | Cách làm | Giới hạn |
 |---|---|---|
@@ -128,7 +130,7 @@ Xem [phân tích ca bỏ sót fall-13](experiments/fall-13.md) để tái hiện
 - `npm run compare:falls -- urfd 1 40 5 zoom` đối chiếu 0.4 và 0.5 trên URFD. Với Montréal, dùng `npm run compare:falls -- mcf 1 24 5 zoom 2`. Tham số cuối là số camera từ 1 đến 8.
 - `npm run report:falls -- --html 1 2` tổng hợp hai lượt Montréal đầy đủ ở 5 FPS đã chạy với camera 1 và 2. Mở `runs/SafeVision-0.5-MCF.html` để xem từng lần ngã. Thay danh sách số bằng các góc đã đo.
 - Sau khi [chuẩn bị và chấm các nhóm ngoài Montréal](data/README.md), dùng `npm run report:falls -- --html --external 1 2 3 4 5 6 7 8` để tạo `runs/SafeVision-0.5-transfer.html`.
-- `npm run benchmark -- "private/clip.mp4" both` ghi số đo tốc độ, CPU và bộ nhớ vào `runs/`. Đổi `both` thành `pose` hoặc `items` để đo riêng. Khi đo tư thế, thêm `off` hoặc `zoom` để tắt hoặc bật tìm xa. Cuối lệnh thêm `focus` để bật bám người. Dòng lệnh mặc định dùng `single` để tái lập các đợt cũ. Ví dụ `npm run benchmark -- "private/clip.mp4" pose zoom focus`.
+- `npm run benchmark -- "private/clip.mp4" both` ghi số đo tốc độ, CPU và bộ nhớ vào `runs/`. Đổi `both` thành `pose` hoặc `items` để đo riêng. Khi đo tư thế, thêm `off` hoặc `zoom` để tắt hoặc bật tìm xa. Cuối lệnh thêm `focus` để đo 0.6 hoặc `rescue` để đo 0.7 khi tìm xa. Dòng lệnh mặc định dùng `single` để tái lập các đợt cũ. Ví dụ `npm run benchmark -- "private/clip.mp4" pose zoom rescue`.
 - `node scripts/render-demo.js --company` dựng lại cảnh hai người từ mã, không cần tệp camera.
 - `npm run format` định dạng mã nguồn.
 

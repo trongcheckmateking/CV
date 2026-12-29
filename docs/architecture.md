@@ -2,7 +2,7 @@
 
 [Trang chính](../README.md) · [Thực nghiệm](research.md) · [Lộ trình](roadmap.md)
 
-## Luồng chạy phiên bản 0.6
+## Luồng chạy phiên bản 0.7
 
 ```mermaid
 flowchart TD
@@ -50,6 +50,18 @@ Tư thế, theo dõi đồ vật và đo thay đổi vùng có thể bật độ
 3. [Quy tắc sau khi mất dấu](../src/core/inversion.js) chỉ chạy trên nhánh tìm xa khi đã thấy nhiều người. Cần tư thế đứng ban đầu, khoảng mất tư thế toàn ảnh, chuyển động hạ nhanh và tư thế đảo chiều ổn định trên ảnh toàn cảnh. Tất cả đi qua cùng bộ chặn cảnh báo lặp. Khi đổi người, không nối lịch sử của hai quỹ đạo.
 
 Vị trí người khác chỉ tồn tại trong phiên. CSV ghi cờ `bam_mot_nguoi`, JSON đo tốc độ ghi `focus`. Số lần khởi tạo lại không phải số lần chuyển nhầm người. Bài đo vị trí dùng vùng thân được đánh dấu riêng sau khi tách dữ liệu thử nghiệm khỏi mã ứng dụng.
+
+## Tìm lại khi mất dấu ở bản 0.7
+
+**Điều kiện hoạt động.** Chế độ này cần bật tìm người ở xa và bám người. Trong thư viện, truyền `reacquire: false` để tái lập đúng 0.6. Các lệnh lịch sử của `compare-focus.js` luôn tắt bước mới. Khi lần đầu gặp nhiều người và không có chuyển động rõ, ứng viên sau chỉ thay ứng viên đầu nếu điểm tư thế vượt hơn 8% chiều dài thân lớn hơn. Mục đích là giảm nguy cơ chuyển sang tư thế phụ khi hai điểm gần bằng nhau.
+
+**Chọn vùng.** [Bộ tìm vùng](../src/core/reacquire.js) chỉ chạy sau khi đã thấy hai thân tách biệt. Từ chối trường hợp hòa điểm, quá hạn, chưa từng có mục tiêu hoặc gần thân đối thủ. Trong lúc mất dấu, giữ chuỗi chuyển động gần quan sát cuối. Dùng vùng khác nền gần chuỗi này, ưu tiên vùng còn đứng yên cạnh hai quan sát vừa khớp khi chuyển động mới đã lệch xa. Dùng tọa độ tính theo chiều cao ảnh. Không dùng vùng ghế, màu áo, ID hoặc vùng chấm điểm.
+
+**Kiểm tra tư thế.** Khi ảnh toàn cảnh và tìm xa thông thường đều thất bại, [bộ đọc ảnh cắt](../src/browser/reacquire.js) mới nạp thêm một phiên bản của cùng mô hình Pose Lite cho một người. Ngưỡng tìm và hiện diện trên ảnh cắt là 0,18 và 0,32. Ảnh toàn cảnh vẫn là 0,45 và 0,45. Thử lần lượt cạnh 56% cạnh ngắn, cùng ảnh xoay −90°, cạnh 72% rồi cạnh 56% xoay +90°. Dừng ngay khi tìm thấy tư thế hợp lệ. Chiếu ngược về tọa độ gốc, dùng cùng điều kiện thấy vai và hông ở mức 0,45, chiều dài thân tối thiểu 0,055. Loại trục thân vượt khung, kích thước không hợp lý, tâm quá xa và tư thế gần người vừa bị loại. Dùng chung bước kiểm tra người cạnh bên cho ảnh cắt theo chuyển động của 0.6.
+
+**Giữ quỹ đạo.** Ảnh cắt cung cấp tối đa một tư thế thật ở mỗi mốc. Quan sát đó đi qua nhánh `recovered`, không thay điểm toàn ảnh. Một lần tìm lại không làm đổi vận tốc hoặc vị trí tham chiếu toàn cảnh. Khi quan sát toàn cảnh cuối quá 1,6 giây, chỉ gia hạn nếu có ít nhất hai quan sát cục bộ liên tiếp, cách nhau tối đa 0,6 giây, khoảng cách dưới 0,22 chiều cao ảnh và quan sát mới nhất cách hiện tại tối đa 0,8 giây. Đặt vận tốc về 0 khi gia hạn. Xóa bằng chứng phụ khi thấy lại tư thế toàn cảnh, hòa điểm hoặc đặt lại mục tiêu.
+
+**Giới hạn.** Hai tư thế cục bộ vẫn có thể cùng sai. Vùng khác nền có thể là vị trí cũ đã trống. Hệ thống không nhận dạng danh tính. Thêm lượt suy luận làm tăng chi phí CPU và bộ nhớ. CSV lưu cờ `tim_lai_khi_mat_dau`, tệp đo tốc độ lưu `reacquire`. Bộ chấm cục bộ có thể ghi mã kiểm tra 32 bit của ảnh để so sánh hai lượt, ứng dụng không ghi các mã này.
 
 ## Phân chia trách nhiệm
 

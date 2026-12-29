@@ -19,6 +19,7 @@ Mục tiêu chính của môn học là đánh giá dấu hiệu té ngã. Theo 
 | F8 | F7 với vùng liên thông thứ hai | Khi vùng khác nền lớn nhất ở xa người, có thể tìm lại thêm bao nhiêu lần ngã và phát sinh bao nhiêu báo thừa? |
 | F9 | Duy trì một quỹ đạo trong tối đa ba tư thế | Có giảm chuyển sang người bên cạnh mà vẫn giữ đủ quan sát không? |
 | F10 | F9 cùng bộ nhớ vị trí người khác, tìm lại trên vùng chuyển động và kiểm tra tư thế đảo chiều | Có tìm thêm ca ngã sau mất dấu và hạn chế báo thừa không? |
+| F11 | F10 kèm tìm lại trên ảnh cắt có xoay, theo dõi tách biệt và kiểm tra vị trí người khác | Giảm số mốc mất dấu mà không tăng bám nhầm hoặc báo nhầm được không? |
 | Z0 | So sánh vùng với ảnh đầu, không yêu cầu thời gian duy trì | Bóng đổ và người đi ngang gây bao nhiêu báo nhầm? |
 | Z1 | Z0 với hai giây duy trì và điều kiện khôi phục | Giảm được bao nhiêu lần báo lặp? |
 | Z2 | Z1 với bộ lọc các khớp che vùng | Lợi ích có đủ bù cho chi phí chạy tư thế không? |
@@ -27,6 +28,8 @@ Mục tiêu chính của môn học là đánh giá dấu hiệu té ngã. Theo 
 Bản 0.1 triển khai F2, Z1 khi tắt tư thế và Z2 khi bật tư thế. Bản 0.2 triển khai F3 và M1. [So sánh F2 với F3](../experiments/v0.2.md) dùng cùng khung hình. Để so sánh Z2 với M1, dùng cùng vùng và chấm riêng hai loại sự kiện trên cùng nhãn vật rời vùng. F0, F1 và Z0 là đối chứng đề xuất cho đợt tiếp theo. Chưa có bằng chứng phương pháp đang dùng vượt các đối chứng. Không dùng kết quả từ một nhóm clip để khẳng định tính mới.
 
 ## Dữ liệu và phân chia
+
+[Đề cương 0.7](../experiments/v0.7-protocol.md) so sánh F10 và F11. Đếm chuyển vùng theo từng mốc, số khung khác nhau khi giải mã, các quyết định thay đổi và chi phí CPU. Giữ nguyên sáu mốc và nhãn của 0.6. Vị trí vùng thân chỉ là chỉ số gần đúng, chưa đánh giá định danh liên tục.
 
 [Đề cương 0.6](../experiments/v0.6-protocol.md) dùng F8 làm đối chứng và F9 làm thử nghiệm đầu tiên. F10 là thay đổi sau khi xem lỗi. Dùng S11 và S12 để phát triển, không suy rộng sang người mới. Đánh giá theo cặp, chấm vùng thân tại sáu mốc ở góc 2 và tính riêng trường hợp mất dấu. [Lệnh chạy lại](../data/README.md#bám-người-trên-hai-góc-up-fall) dùng trình duyệt ngoại tuyến.
 

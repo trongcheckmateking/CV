@@ -4,6 +4,7 @@ import { categories } from '../core/yolox.js';
 import { measure, clearMeasure } from './measure.js';
 import { eventCSV, titles } from '../core/csv.js';
 import { FallRule, torso } from '../core/fall.js';
+import { DistantFallDetector } from '../core/distant.js';
 import { FallDetector } from '../core/fall-detector.js';
 const $ = (s) => document.getElementById(s);
 const video = $('movie'),
@@ -14,6 +15,7 @@ for (const [key, label] of Object.entries(categories))
 let measuring = false,
   demoFile,
   wideFile,
+  obliqueFile,
   wideSample = false;
 let replay = new Map();
 function selected() {
@@ -57,6 +59,7 @@ function controls() {
   for (const k of [
     'demoButton',
     'wideButton',
+    'obliqueButton',
     'change',
     'pose',
     'zoom',
@@ -92,7 +95,8 @@ function controls() {
             : !ready || draw
               ? 'Kéo chuột trên hình đầu để chọn một vùng cố định hoặc bật theo dõi đồ vật bên dưới.'
               : 'Bấm “Về đầu” để khoanh vùng đồ vật.';
-  for (const n of $('events').querySelectorAll('button,select')) n.disabled = busy;
+  for (const n of document.querySelectorAll('#events button, #events select, #comparison button'))
+    n.disabled = busy;
 }
 function clearResults() {
   events = [];
@@ -299,20 +303,24 @@ for (const ev of ['dragover', 'dragleave', 'drop'])
 function openDemo(file) {
   if (busy || !file) return;
   $('pose').checked = true;
-  $('zoom').checked = file === wideFile;
+  $('zoom').checked = file === wideFile || file === obliqueFile;
   $('track').checked = false;
   $('rate').value = '5';
   loadFile(file);
 }
 $('demoButton').onclick = () => openDemo(demoFile);
 $('wideButton').onclick = () => openDemo(wideFile);
+$('obliqueButton').onclick = () => openDemo(obliqueFile);
 document.addEventListener('DOMContentLoaded', async () => {
   try {
     demoFile = new File([await unpack('demo')], 'Cảnh ngã mô phỏng', { type: 'video/mp4' });
     wideFile = new File([await unpack('wideDemo')], 'Ngã ngang ở xa', { type: 'video/mp4' });
+    obliqueFile = new File([await unpack('obliqueDemo')], 'Ngã chéo về phía camera', {
+      type: 'video/mp4',
+    });
     // Never replace a video chosen while the demo was loading.
-    if (!src) openDemo(wideFile);
-    else $('demoButton').hidden = $('wideButton').hidden = false;
+    if (!src) openDemo(obliqueFile);
+    else $('demoButton').hidden = $('wideButton').hidden = $('obliqueButton').hidden = false;
   } catch {
     // A missing illustration must not prevent manual file selection.
     controls();
@@ -330,9 +338,10 @@ function loadFile(file) {
   src = URL.createObjectURL(file);
   const target = src;
   $('filename').textContent = file.name;
-  wideSample = file === wideFile;
+  wideSample = file === wideFile || file === obliqueFile;
   $('demoButton').hidden = !demoFile || file === demoFile;
-  $('wideButton').hidden = !wideFile || wideSample;
+  $('wideButton').hidden = !wideFile || file === wideFile;
+  $('obliqueButton').hidden = !obliqueFile || file === obliqueFile;
   $('demoBadge').hidden = true;
   $('empty').hidden = false;
   video.hidden = screenCanvas.hidden = $('change').hidden = true;
@@ -436,7 +445,7 @@ function appendEvent(e) {
     stamp(e.start) +
     '</button></div><p></p><label>Đánh giá <select disabled><option>Chưa xem</option><option>Đúng</option><option>Báo nhầm</option><option>Chưa rõ</option></select></label>';
   node.querySelector('p').textContent = e.detail;
-  if (e.mode === 'lateral') {
+  if (['lateral', 'oblique', 'projected', 'foreshortened'].includes(e.mode)) {
     node.querySelector('p').textContent += ' Đường vàng biểu thị hướng của vùng ảnh thay đổi.';
     for (let i = Math.round(e.start * reviewed.rate); i <= Math.round(e.at * reviewed.rate); i++) {
       const sample = replay.get(i);
@@ -456,16 +465,32 @@ function appendEvent(e) {
   };
   $('events').appendChild(node);
 }
-function compareFalls(prior, previous) {
+function compareFalls(prior, previous, v04) {
   const current = events.filter((e) => e.kind === 'fall');
-  for (const [id, list] of Object.entries({ prior, previous, current })) {
-    const row = $(id).cells;
-    row[1].textContent = list.length;
-    row[2].textContent = list.length ? stamp(list[0].at) : '—';
-  }
   const suffix = reviewed.useZoom ? ' · Tìm xa' : '';
-  $('previous').cells[0].textContent = 'v0.3' + suffix;
-  $('current').cells[0].textContent = 'v0.4' + suffix;
+  for (const [id, list, version] of [
+    ['prior', prior, 'v0.2'],
+    ['previous', previous, 'v0.3' + suffix],
+    ['v04', v04, 'v0.4' + suffix],
+    ['current', current, 'v0.5' + suffix],
+  ]) {
+    const row = $(id).cells;
+    row[0].textContent = version;
+    row[1].textContent = list.length;
+    row[2].textContent = '—';
+    if (!list.length) continue;
+    const { at } = list[0];
+    const jump = document.createElement('button');
+    jump.textContent = stamp(at);
+    jump.setAttribute('aria-label', 'Xem mốc báo đầu của ' + version + ' lúc ' + stamp(at));
+    jump.onclick = () => {
+      if (busy || !ready) return;
+      video.pause();
+      video.currentTime = at;
+      clock();
+    };
+    row[2].replaceChildren(jump);
+  }
   $('comparison').hidden = false;
 }
 $('start').onclick = async () => {
@@ -485,9 +510,11 @@ $('start').onclick = async () => {
   reviewed = selected();
   const baseline = usePose ? new FallRule() : null;
   const prevDetector = usePose ? new FallDetector() : null;
+  const distant = reviewed.useZoom ? new DistantFallDetector() : null;
   const aspect = screenCanvas.width / screenCanvas.height;
   const prior = [],
-    previous = [];
+    previous = [],
+    v04 = [];
   if (reviewed.category) $('moveCount').textContent = '0';
   if (usePose) $('fallCount').textContent = '0';
   if (zone) $('zoneCount').textContent = '0';
@@ -507,13 +534,11 @@ $('start').onclick = async () => {
       const body = torso(points, aspect);
       const old = baseline?.push(n / rate, body);
       if (old) prior.push(old);
-      const previousFall = prevDetector?.push(
-        n / rate,
-        body,
-        result.motion,
-        torso(result.recoveredPoints, aspect),
-      );
+      const extra = torso(result.recoveredPoints, aspect);
+      const previousFall = prevDetector?.push(n / rate, body, result.motion, extra);
       if (previousFall) previous.push(previousFall);
+      const wideFall = distant?.push(n / rate, body, result.motion, extra, result.shape);
+      if (wideFall) v04.push(wideFall);
       elapsed = result.elapsed;
       if (result.hasBody) seen++;
       if (result.recoveredPoints) recovered++;
@@ -561,7 +586,7 @@ $('start').onclick = async () => {
       'Kết quả chỉ phản ánh các mẫu đã phân tích. Hãy kiểm tra lại video gốc.',
     );
     if (!stop) bar.value = 1;
-    if (usePose && !stop) compareFalls(prior, previous);
+    if (usePose && !stop) compareFalls(prior, previous, distant ? v04 : previous);
   } catch (err) {
     console.error(err);
     message(err.message, true);
@@ -574,9 +599,7 @@ $('start').onclick = async () => {
     if (!events.length && !video.error) video.currentTime = 0;
     if (events.length && !video.error)
       video.currentTime =
-        wideSample && events[0].mode === 'lateral'
-          ? events[0].at
-          : Math.max(0, events[0].start - 3);
+        wideSample && events[0].kind === 'fall' ? events[0].at : Math.max(0, events[0].start - 3);
     clock();
   }
 };

@@ -3,7 +3,7 @@ import { chromium } from 'playwright-core';
 import { execFileSync } from 'node:child_process';
 import { existsSync } from 'node:fs';
 
-function paint({ t, wide }) {
+function paint({ t, wide, oblique }) {
   const c = document.querySelector('canvas').getContext('2d');
   const box = (x, y, w, h, fill, r = 0) => {
     c.fillStyle = fill;
@@ -90,7 +90,7 @@ function paint({ t, wide }) {
       v = clamp(v);
       return v * v * (3 - 2 * v);
     };
-  const u = wide ? clamp((t - 2.0) / 0.68) : clamp((t - 1.25) / 0.95),
+  const u = wide ? clamp((t - 2.0) / (oblique ? 0.56 : 0.68)) : clamp((t - 1.25) / 0.95),
     k = smooth(u ** 1.7),
     lean = smooth(u),
     reach = smooth((u - 0.15) * 1.6);
@@ -98,9 +98,15 @@ function paint({ t, wide }) {
   const step = Math.sin(walk * 6 * Math.PI);
   c.save();
   if (wide) {
-    // Wider side view. Enter the frame, then slide forward while losing balance.
-    c.translate(-70 + 384 * walk + 54 * k, 344);
-    c.scale(0.5, 0.49);
+    // Project the forward axis onto a diagonal path on the floor.
+    if (oblique) {
+      c.translate(-70 + 384 * walk, 310 + 26 * walk);
+      c.transform(0.51, 0.15, 0, 0.49, 0, 0);
+    } else {
+      // Wider side view. Enter the frame, then slide forward while losing balance.
+      c.translate(-70 + 384 * walk + 54 * k, 344);
+      c.scale(0.5, 0.49);
+    }
     c.translate(-290, -381);
   }
   const theta = lean * 0.35 + 1.19 * k;
@@ -181,7 +187,8 @@ function paint({ t, wide }) {
   c.restore();
   return c.canvas.toDataURL('image/png').split(',')[1];
 }
-const wide = process.argv.includes('--wide');
+const oblique = process.argv.includes('--oblique');
+const wide = oblique || process.argv.includes('--wide');
 const binary =
   process.env.CHROME_PATH ||
   ['/usr/bin/google-chrome', '/usr/bin/chromium'].find((p) => existsSync(p));
@@ -191,7 +198,7 @@ try {
   await page.setContent('<canvas width="768" height="432"></canvas>');
   const images = [];
   for (let i = 0; i < 100; i++)
-    images.push(Buffer.from(await page.evaluate(paint, { t: i / 20, wide }), 'base64'));
+    images.push(Buffer.from(await page.evaluate(paint, { t: i / 20, wide, oblique }), 'base64'));
   execFileSync(
     'ffmpeg',
     [
@@ -217,7 +224,7 @@ try {
       '-movflags',
       '+faststart',
       '-y',
-      wide ? 'assets/fall-wide.mp4' : 'assets/fall-demo.mp4',
+      oblique ? 'assets/fall-oblique.mp4' : wide ? 'assets/fall-wide.mp4' : 'assets/fall-demo.mp4',
     ],
     { input: Buffer.concat(images) },
   );

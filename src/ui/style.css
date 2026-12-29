@@ -319,6 +319,18 @@ select {
   color: var(--accent);
   font-weight: 700;
 }
+#comparison button {
+  font: inherit;
+  border: none;
+  color: var(--accent);
+  padding: 2px 4px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  background: transparent;
+}
+#comparison button:hover:enabled {
+  background: var(--weak);
+}
 #comparison small {
   display: block;
   margin-top: 6px;
@@ -616,6 +628,7 @@ pre {
   color: var(--accent);
   border-color: #a7cec8;
 }
+#obliqueButton,
 #wideButton,
 #demoButton {
   color: var(--accent);
@@ -625,6 +638,7 @@ pre {
   #filename {
     flex-basis: 100%;
   }
+  #obliqueButton,
   #wideButton,
   #demoButton,
   #change {

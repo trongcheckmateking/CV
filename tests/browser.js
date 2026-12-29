@@ -34,7 +34,7 @@ try {
       }
     });
     await page.locator('#demoBadge').waitFor({ state: 'visible' });
-    assert.equal(await page.innerText('.version'), '0.4');
+    assert.equal(await page.innerText('.version'), '0.5');
     assert.equal(await page.isChecked('#zoom'), true);
     assert.match(await analyze(), /25 mẫu/);
     assert.equal(await page.innerText('#fallCount'), '1');
@@ -43,7 +43,8 @@ try {
     assert.match(await page.innerText('.event small'), /Bắt đầu .* · Báo nghi ngã /);
     assert.match(await page.innerText('#prior'), /v0\.2\s+\d/);
     assert.match(await page.innerText('#previous'), /v0\.3 · Tìm xa/);
-    assert.match(await page.innerText('#current'), /v0\.4 · Tìm xa\s+1\s+00:/);
+    assert.match(await page.innerText('#v04'), /v0\.4 · Tìm xa\s+0/);
+    assert.match(await page.innerText('#current'), /v0\.5 · Tìm xa\s+1\s+00:/);
     assert.match(await page.innerText('.event p'), /Đường vàng/);
     const hasOverlay = () => {
       const canvas = document.getElementById('overlay');
@@ -57,6 +58,26 @@ try {
     assert.equal(await page.evaluate(hasOverlay), false);
     await page.check('#annotations');
     assert.equal(await page.evaluate(hasOverlay), true);
+    await page.click('#first');
+    await page.waitForFunction(() => document.querySelector('video').currentTime < 0.05);
+    await page.click('#current button');
+    await page.waitForFunction(() => {
+      const video = document.querySelector('video');
+      return video.paused && !video.seeking && video.currentTime > 2;
+    });
+    assert.ok(await page.evaluate(hasOverlay));
+    const diagonal = page.waitForEvent('download');
+    await page.click('#csv');
+    assert.match(
+      await readFile(await (await diagonal).path(), 'utf8'),
+      /Nghi té ngã.*"oblique","1"/,
+    );
+    await page.click('#wideButton');
+    await page.locator('#demoBadge').waitFor({ state: 'visible' });
+    assert.ok(await page.isHidden('#comparison'));
+    assert.match(await analyze(), /25 mẫu/);
+    assert.match(await page.innerText('#v04'), /v0\.4 · Tìm xa\s+1/);
+    assert.match(await page.innerText('#current'), /v0\.5 · Tìm xa\s+1/);
     const marked = page.waitForEvent('download');
     await page.click('#csv');
     assert.match(await readFile(await (await marked).path(), 'utf8'), /Nghi té ngã.*"lateral","1"/);
@@ -66,7 +87,7 @@ try {
     assert.ok(await page.isVisible('#wideButton'));
     assert.match(await analyze(), /25 mẫu/);
     assert.equal(await page.innerText('#fallCount'), '1');
-    assert.match(await page.innerText('#current'), /v0\.4\s+1\s+00:/);
+    assert.match(await page.innerText('#current'), /v0\.5\s+1\s+00:/);
     await page.waitForFunction(hasOverlay);
     await load(clip);
     assert.ok(await page.isHidden('#demoBadge'));
@@ -108,7 +129,7 @@ try {
     const raw = await readFile(await (await jsonPending).path(), 'utf8');
     const result = JSON.parse(raw);
     assert.equal(result.runs.length, 9);
-    assert.equal(result.version, '0.4');
+    assert.equal(result.version, '0.5');
     assert.deepEqual(
       result.summary.map((r) => r.rate),
       [3, 5, 8],
@@ -141,6 +162,9 @@ try {
     await page.click('#wideButton');
     await page.locator('#demoBadge').waitFor({ state: 'visible' });
     assert.ok(await page.isChecked('#zoom'));
+    await page.click('#obliqueButton');
+    await page.locator('#demoBadge').waitFor({ state: 'visible' });
+    assert.equal(await page.innerText('#filename'), 'Ngã chéo về phía camera');
     assert.ok(await page.evaluate(() => document.body.scrollWidth <= window.innerWidth));
     console.log(
       'Offline pose + YOLOX, ROI, replay, CSV, benchmark, cancellation and narrow viewport passed.',

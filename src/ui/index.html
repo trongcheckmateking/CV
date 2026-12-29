@@ -23,7 +23,7 @@
               stroke-linejoin="round"
             />
             <circle cx="16" cy="16" r="5" fill="#adf3c9" /></svg
-          >SafeVision <span class="version">0.4</span>
+          >SafeVision <span class="version">0.5</span>
         </div>
         <div class="tag">
           <svg
@@ -49,8 +49,9 @@
         <section class="panel">
           <div class="row">
             <h2 id="filename">Video đầu vào</h2>
-            <button id="demoButton" hidden>Mẫu góc gần</button>
-            <button id="wideButton" hidden>Mẫu góc xa</button>
+            <button id="demoButton" hidden>Góc gần</button>
+            <button id="wideButton" hidden>Góc xa</button>
+            <button id="obliqueButton" hidden>Ngã chéo</button>
             <button id="change" hidden>
               <svg
                 width="16"
@@ -116,7 +117,7 @@
             <label><input type="checkbox" checked id="pose" />Tìm dấu hiệu té ngã</label>
             <label
               id="zoomLabel"
-              title="Kết hợp tư thế với hướng xoay của vùng chuyển động. Có thể chậm hơn."
+              title="Xét cả ngã ngang, ngã chéo và ngã theo hướng nhìn trên camera cố định. Có thể chậm hơn."
               ><input type="checkbox" id="zoom" checked />Tìm người ở xa</label
             >
             <label><input type="checkbox" id="track" />Theo dõi đồ vật</label>
@@ -139,7 +140,8 @@
               </select></label
             >
             <small id="zoomInfo"
-              >Dùng camera cố định. Kết quả tốt hơn khi khung hình đầu chưa có người.</small
+              >Dùng camera cố định để xét cả ngã ngang và ngã chéo. Nên chọn cảnh đầu chưa có
+              người.</small
             >
           </div>
           <div id="progressBox" hidden>
@@ -188,14 +190,21 @@
                     <td></td>
                     <td></td>
                   </tr>
-                  <tr id="current">
+                  <tr id="v04">
                     <th>v0.4</th>
+                    <td></td>
+                    <td></td>
+                  </tr>
+                  <tr id="current">
+                    <th>v0.5</th>
                     <td></td>
                     <td></td>
                   </tr>
                 </tbody>
               </table>
-              <small>Cùng video và nhịp lấy mẫu. Cần xem lại để biết cảnh nào báo đúng.</small>
+              <small
+                >Chọn mốc để xem khung hình lúc báo. Các bản dùng cùng video và nhịp lấy mẫu.</small
+              >
             </div>
           </section>
           <section class="panel measure">
@@ -247,16 +256,16 @@
             báo di chuyển. Người ở gần chỉ là một quan sát trên hình ảnh.
           </li>
           <li>
-            <b>Video mẫu.</b> Cả hai cảnh mô phỏng được vẽ bằng mã. Bấm “Phân tích video” để chạy
+            <b>Video mẫu.</b> Cả ba cảnh mô phỏng được vẽ bằng mã. Bấm “Phân tích video” để chạy
             cùng mô hình và thuật toán dùng cho video của bạn. Kết quả trên hình minh họa chỉ dùng
             để thử thao tác.
           </li>
           <li>
             <b>Tư thế.</b> “Tìm người ở xa” chạy thêm mô hình trên vùng chuyển động nhỏ khi mất dấu
-            và theo dõi hướng xoay so với ảnh đầu. Đường vàng khi xem lại cảnh ngã ngang cho biết
-            hướng của vùng ảnh thay đổi. Tắt tùy chọn này nếu máy chậm hoặc camera di chuyển. Chọn
-            video thấy rõ vai và hông của một người. Thử cảnh đi, cúi, ngồi xuống để kiểm tra báo
-            nhầm. Dùng bộ dữ liệu nghiên cứu được cấp phép khi cần mẫu ngã. Đừng tự ngã để quay thử.
+            và theo dõi hướng xoay so với ảnh đầu. Đường vàng khi xem lại cho biết hướng của vùng
+            ảnh thay đổi. Tắt tùy chọn này nếu máy chậm hoặc camera di chuyển. Chọn video thấy rõ
+            vai và hông của một người. Thử cảnh đi, cúi, ngồi xuống để kiểm tra báo nhầm. Dùng bộ dữ
+            liệu nghiên cứu được cấp phép khi cần mẫu ngã. Đừng tự ngã để quay thử.
           </li>
           <li>
             Giữ tab mở. Thời gian phân tích phụ thuộc máy, định dạng và nhịp lấy mẫu. Nhấn vào thời
@@ -271,14 +280,15 @@
         </p>
         <p>
           <b>Quy tắc thử nghiệm.</b> MediaPipe ước lượng tư thế. Hệ thống tìm chuyển động hạ thân
-          nhanh rồi kiểm tra xem thân người còn ở thấp sau 0,6 giây. Bản 0.4 còn xét sự dịch ngang
-          nhanh và hướng nghiêng ổn định ở góc xa. Ứng dụng theo dõi vùng ảnh thay đổi khi thân
-          nghiêng hoặc mất dấu. Chỉ mất dấu không đủ để báo ngã. Một số chuyển động gần cuối video
-          không có đủ bằng chứng sẽ được xếp riêng để xem lại. Vùng đồ vật được so sánh với hình ban
-          đầu. Khi có ít nhất 35% số điểm ảnh mẫu đổi màu rõ rệt trong 2 giây, hệ thống ghi nhận sự
-          kiện. Bật tìm té ngã cũng giúp lọc một số lúc người che khuất đồ vật. Tín hiệu thay đổi
-          vùng và tín hiệu di chuyển là độc lập. Khi đã khoanh vùng, tâm của vật phải ra ngoài vùng
-          để báo di chuyển. Chỉ mất dấu không tạo cảnh báo di chuyển.
+          nhanh rồi kiểm tra xem thân người còn ở thấp sau 0,6 giây. Bản 0.5 còn xét chuyển động
+          ngang, ngã chéo và trường hợp thân người trông ngắn lại khi ngã theo hướng nhìn. Ứng dụng
+          theo dõi vùng ảnh thay đổi khi thân nghiêng hoặc mất dấu. Chỉ mất dấu không đủ để báo ngã.
+          Một số chuyển động gần cuối video không có đủ bằng chứng sẽ được xếp riêng để xem lại.
+          Vùng đồ vật được so sánh với hình ban đầu. Khi có ít nhất 35% số điểm ảnh mẫu đổi màu rõ
+          rệt trong 2 giây, hệ thống ghi nhận sự kiện. Bật tìm té ngã cũng giúp lọc một số lúc người
+          che khuất đồ vật. Tín hiệu thay đổi vùng và tín hiệu di chuyển là độc lập. Khi đã khoanh
+          vùng, tâm của vật phải ra ngoài vùng để báo di chuyển. Chỉ mất dấu không tạo cảnh báo di
+          chuyển.
         </p>
         <p>
           Thay đổi ánh sáng, vật bị che, máy quay rung, nhiều người, góc từ trên cao hoặc thiếu sáng
@@ -288,7 +298,7 @@
       </details>
       <footer>
         <details>
-          <summary>SafeVision 0.4 · Thành phần và giấy phép</summary>
+          <summary>SafeVision 0.5 · Thành phần và giấy phép</summary>
           <p>
             MediaPipe Tasks Vision 0.10.21 và MediaPipe Pose Landmarker Lite (float16, v1), Google /
             The MediaPipe Authors. Giấy phép Apache 2.0. Mã và trọng số đi kèm ở dạng nén, giải nén
@@ -310,6 +320,9 @@
     </script>
     <script type="application/octet-stream" id="demo">
       {{demo}}
+    </script>
+    <script type="application/octet-stream" id="obliqueDemo">
+      {{obliqueDemo}}
     </script>
     <script type="application/octet-stream" id="wideDemo">
       {{wideDemo}}

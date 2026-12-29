@@ -42,7 +42,7 @@ recordings/
 *.tflite
 *.pt
 
-# Only the two procedural scenes from scripts/render-demo.js are distributable here.
+# Only the procedural scenes from scripts/render-demo.js are distributable here.
 !assets/fall-demo.mp4
-
 !assets/fall-wide.mp4
+!assets/fall-oblique.mp4

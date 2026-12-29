@@ -51,7 +51,7 @@ function makeMotionReader(source, useZoom) {
 // One decoded sample at a time. Never draw overlays into the reference image.
 export async function* analyze(
   video,
-  { rate, usePose, zone, category, useZoom = false, limit = Infinity },
+  { rate, usePose, zone, category, useZoom = false, useSecondary = true, limit = Infinity },
   isStopped,
 ) {
   const raw = document.createElement('canvas');
@@ -121,7 +121,7 @@ export async function* analyze(
       motion,
       recoveredPoints,
       shape,
-      secondary,
+      useSecondary ? secondary : null,
     );
     if ((i + 1) / rate >= video.duration) {
       const pending = session.fall?.finish(video.duration);
@@ -141,7 +141,7 @@ export async function* analyze(
       recoveredPoints,
       motion,
       shape,
-      secondary,
+      secondary: useSecondary ? secondary : null,
       elapsed: (performance.now() - began) / 1000,
     };
   }

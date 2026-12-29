@@ -31,6 +31,7 @@ export async function benchmark(video, options, stopped, progress) {
     limit,
     pose: options.usePose,
     zoom: !!options.useZoom,
+    secondary: !!options.useZoom && options.useSecondary !== false,
     category: options.category,
     zone: Boolean(options.zone),
     warmup,

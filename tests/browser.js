@@ -46,7 +46,7 @@ try {
     assert.match(await page.innerText('#prior'), /v0\.2\s+\d/);
     assert.match(await page.innerText('#previous'), /v0\.3 · Tìm xa/);
     assert.match(await page.innerText('#v04'), /v0\.4 · Tìm xa\s+0/);
-    assert.match(await page.innerText('#current'), /v0\.5 · Tìm xa\s+1\s+00:/);
+    assert.match(await page.innerText('#current'), /v0\.5 · 2 vùng\s+1\s+00:/);
     assert.match(await page.innerText('.event p'), /Đường vàng/);
     const hasOverlay = () => {
       const canvas = document.getElementById('overlay');
@@ -68,24 +68,31 @@ try {
       return video.paused && !video.seeking && video.currentTime > 2;
     });
     assert.ok(await page.evaluate(hasOverlay));
+    await page.uncheck('#secondary');
     const diagonal = page.waitForEvent('download');
     await page.click('#csv');
     assert.match(
       await readFile(await (await diagonal).path(), 'utf8'),
-      /Nghi té ngã.*"oblique","1"/,
+      /Nghi té ngã.*"oblique","1","1"/,
     );
     await page.click('#wideButton');
     await page.locator('#demoBadge').waitFor({ state: 'visible' });
     assert.ok(await page.isHidden('#comparison'));
+    assert.ok(await page.isChecked('#secondary'));
+    await page.uncheck('#secondary');
     assert.match(await analyze(), /25 mẫu/);
     assert.match(await page.innerText('#v04'), /v0\.4 · Tìm xa\s+1/);
-    assert.match(await page.innerText('#current'), /v0\.5 · Tìm xa\s+1/);
+    assert.match(await page.innerText('#current'), /v0\.5 · 1 vùng\s+1/);
     const marked = page.waitForEvent('download');
     await page.click('#csv');
-    assert.match(await readFile(await (await marked).path(), 'utf8'), /Nghi té ngã.*"lateral","1"/);
+    assert.match(
+      await readFile(await (await marked).path(), 'utf8'),
+      /Nghi té ngã.*"lateral","1","0"/,
+    );
     await page.click('#demoButton');
     await page.locator('#demoBadge').waitFor({ state: 'visible' });
     assert.equal(await page.isChecked('#zoom'), false);
+    assert.ok(await page.isHidden('#secondary'));
     assert.ok(await page.isVisible('#wideButton'));
     assert.match(await analyze(), /25 mẫu/);
     assert.equal(await page.innerText('#fallCount'), '1');
@@ -137,6 +144,7 @@ try {
       [3, 5, 8],
     );
     assert.equal(result.zone, true);
+    assert.equal(result.secondary, false);
     assert.equal(raw.includes('sample.mp4'), false);
     assert.equal(await page.locator('.event').count(), 1);
     // Full ONNX inference offline with no selected zone and no pose engine.

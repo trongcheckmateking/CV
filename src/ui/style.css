@@ -524,6 +524,16 @@ pre {
   column-gap: 20px;
   row-gap: 10px;
 }
+#zoomInfo {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  column-gap: 15px;
+  row-gap: 5px;
+}
+#zoomInfo small {
+  font-size: 13px;
+}
 #zoomInfo,
 #trackInfo {
   flex-basis: 100%;

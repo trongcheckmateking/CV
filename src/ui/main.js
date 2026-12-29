@@ -23,6 +23,7 @@ function selected() {
     rate: +$('rate').value,
     usePose: $('pose').checked,
     useZoom: $('pose').checked && $('zoom').checked,
+    useSecondary: $('pose').checked && $('zoom').checked && $('secondary').checked,
     category: $('track').checked ? $('category').value : null,
     zone: zone ? { ...zone } : null,
   };
@@ -63,6 +64,7 @@ function controls() {
     'change',
     'pose',
     'zoom',
+    'secondary',
     'track',
     'category',
     'rate',
@@ -255,7 +257,7 @@ $('seek').oninput = () => {
     video.currentTime = +$('seek').value;
   }
 };
-for (const k of ['pose', 'zoom', 'track', 'category'])
+for (const k of ['pose', 'zoom', 'secondary', 'track', 'category'])
   $(k).onchange = () => {
     clearMeasure();
     controls();
@@ -304,6 +306,7 @@ function openDemo(file) {
   if (busy || !file) return;
   $('pose').checked = true;
   $('zoom').checked = file === wideFile || file === obliqueFile;
+  $('secondary').checked = true;
   $('track').checked = false;
   $('rate').value = '5';
   loadFile(file);
@@ -472,7 +475,11 @@ function compareFalls(prior, previous, v04) {
     ['prior', prior, 'v0.2'],
     ['previous', previous, 'v0.3' + suffix],
     ['v04', v04, 'v0.4' + suffix],
-    ['current', current, 'v0.5' + suffix],
+    [
+      'current',
+      current,
+      'v0.5' + (reviewed.useZoom ? (reviewed.useSecondary ? ' · 2 vùng' : ' · 1 vùng') : ''),
+    ],
   ]) {
     const row = $(id).cells;
     row[0].textContent = version;

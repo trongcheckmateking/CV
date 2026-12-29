@@ -23,6 +23,7 @@ export function eventCSV(events, reviewed) {
       'co_nguoi_gan',
       'quy_tac_nga',
       'tim_lai_tu_the',
+      'xet_vung_thu_hai',
     ],
   ];
   const box = reviewed.zone;
@@ -42,6 +43,7 @@ export function eventCSV(events, reviewed) {
       e.personNear === undefined ? '' : e.personNear ? 'Có' : 'Chưa thấy',
       e.mode ?? '',
       Number(!!reviewed.useZoom),
+      Number(!!reviewed.useZoom && reviewed.useSecondary !== false),
     ]);
   }
   const body = rows

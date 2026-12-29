@@ -27,7 +27,22 @@ export class PoseFocus {
   challenger = null;
   guide = null;
 
+  constructor(refine = true) {
+    this.refine = refine;
+  }
+  others = [];
   pick(t, bodies, motion = null) {
+    const choice = this.match(t, bodies, motion);
+    if (this.refine) {
+      if (choice.reset) this.others = [];
+      if (choice.body) {
+        this.others = bodies.filter((b) => b !== choice.body).map((b) => ({ ...b, t }));
+      }
+    }
+    return choice;
+  }
+
+  match(t, bodies, motion = null) {
     const last = this.last;
     const dt = last ? t - last.t : Infinity;
     const wasCrowded = this.crowded && dt <= 1.6;
@@ -74,6 +89,13 @@ export class PoseFocus {
         distance(body, active) < 1.5 * scale &&
         (this.guide?.t === t || distance(predicted, active) < 2 * scale);
       const step = distance(body, last);
+      // Do not use motion next to an already visible, stationary competitor
+      // to justify jumping to that competitor when the target disappears.
+      if (
+        step > 1.6 * scale &&
+        this.others.some((p) => t - p.t <= 1.6 && distance(p, body) < 0.5 * p.length)
+      )
+        continue;
       const radius = Math.min(0.36, scale * (0.85 + 4 * dt));
       // Permit rapid motion only with independent pixel evidence. Once a
       // competitor has been seen, do not jump across an empty gap to it.

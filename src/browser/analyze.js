@@ -58,6 +58,7 @@ export async function* analyze(
     zone,
     category,
     useFocus = false,
+    refineFocus = true,
     useZoom = false,
     useSecondary = true,
     limit = Infinity,
@@ -70,7 +71,7 @@ export async function* analyze(
   raw.height = Math.round(video.videoHeight * scale);
   const ctx = raw.getContext('2d', { willReadFrequently: true });
   const recover = usePose && useZoom ? makeRecovery(raw) : null;
-  const focus = usePose && useFocus ? new PoseFocus() : null;
+  const focus = usePose && useFocus ? new PoseFocus(refineFocus) : null;
   const readMotion = usePose ? makeMotionReader(raw, useZoom) : null;
   const sample = zone ? makeTileReader(raw, zone) : null;
   const loading = performance.now();
@@ -96,6 +97,7 @@ export async function* analyze(
   const loadMs = performance.now() - loading;
   const session = new AnalysisSession({
     pose: usePose,
+    focus: refineFocus ? focus : null,
     useZoom,
     zone,
     category,
@@ -130,6 +132,9 @@ export async function* analyze(
         // A crop without association could silently put a bystander back
         // into the trajectory we just rejected.
         if (!focus?.crowded) recoveredPoints = recover?.(engine, motion, points);
+        else if (refineFocus && !points && focus.guide && t - focus.guide.t <= 0.6 + 1e-6) {
+          recoveredPoints = recover?.(engine, focus.guide, null, true);
+        }
       } catch (cause) {
         throw new Error(poseError, { cause });
       }

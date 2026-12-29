@@ -21,14 +21,35 @@ export function makeRecovery(source) {
   const { width, height } = source;
   const crop = document.createElement('canvas');
   const ctx = crop.getContext('2d', { willReadFrequently: true });
-  return (engine, region, points) => {
-    if (!region || region.share >= 0.055 || torso(points, width / height)) return;
+  return (engine, region, points, guided = false) => {
+    if (!region || (!guided && region.share >= 0.055) || torso(points, width / height)) return;
     const rect = cropWindow(width, height, region);
     const { x, y, side } = rect;
     if (crop.width !== side || crop.height !== side) crop.width = crop.height = side;
     ctx.drawImage(source, x, y, side, side, 0, 0, side, side);
-    const mapped = projectCrop(engine.detect(crop).landmarks[0], rect, width, height);
-    const body = torso(mapped, width / height);
-    if (body && Math.hypot(body.x - region.x, body.y - region.y) < 0.22) return mapped;
+    const poses = engine.detect(crop).landmarks;
+    return nearestCrop(
+      guided ? poses : poses.slice(0, 1),
+      rect,
+      width,
+      height,
+      region,
+      guided ? 0.16 : 0.22,
+    );
   };
+}
+
+export function nearestCrop(poses, rect, width, height, region, radius) {
+  let best;
+  for (const points of poses) {
+    const mapped = projectCrop(points, rect, width, height);
+    const b = torso(mapped, width / height);
+    if (!b) continue;
+    const d = Math.hypot(b.x - region.x, b.y - region.y);
+    if (d < radius) {
+      radius = d;
+      best = mapped;
+    }
+  }
+  return best;
 }

@@ -118,3 +118,48 @@ test('a motion chain can bridge missing poses but a distant burst alone cannot',
   const down = body(0.39, 0.76);
   assert.equal(f.pick(0.8, [seat, down], move(0.38, 0.75)).body, down);
 });
+
+test('a known bystander near unrelated motion cannot take over during a gap', () => {
+  const f = new PoseFocus();
+  const rival = body(0.68, 0.35, 0.12, 0.07);
+  f.pick(0, [walking, rival]);
+  assert.equal(f.pick(0.2, [rival], move(0.61, 0.35)).body, null);
+  assert.equal(f.pick(0.4, [rival], move(0.64, 0.35)).body, null);
+  assert.equal(f.pick(0.6, [walking, rival]).body, walking);
+});
+
+test('crop association checks every projection and refuses a distant torso', async () => {
+  const { nearestCrop } = await import('../src/browser/recover.js');
+  const make = (x) => {
+    const pts = [];
+    pts[11] = { x, y: 0.4, z: 0, visibility: 1 };
+    pts[23] = { x, y: 0.6, z: 0, visibility: 1 };
+    return pts;
+  };
+  const rect = { side: 100, x: 50, y: 0 };
+  const target = { x: 1, y: 0.5 };
+  const best = nearestCrop([make(0.9), make(0.55)], rect, 200, 100, target, 0.16);
+  assert.equal(best[11].x, 0.525);
+  assert.equal(nearestCrop([make(0.9)], rect, 200, 100, target, 0.16), undefined);
+});
+
+test('a new low inverted pose needs spatially linked motion and sustained confirmation', async () => {
+  const { invertedLanding } = await import('../src/core/inversion.js');
+  const low = { ...walking, y: 0.7, up: -0.95 };
+  const samples = [walking, walking, null, null, null, low, low, low].map((b, i) => ({
+    t: i / 5,
+    body: b,
+    region:
+      i < 2 || i > 5 ? null : { ...move(0.38, 0.33 + (i - 2) * 0.12), top: 0.2 + (i - 2) * 0.1 },
+  }));
+  assert.equal(invertedLanding(samples).at, 1.4);
+  assert.equal(invertedLanding(samples.slice(0, -1)), undefined);
+  for (const bad of [
+    samples.map((s) => ({ ...s, region: null })),
+    samples.map((s) => ({ ...s, body: s.body === low ? { ...low, up: 0.95 } : s.body })),
+    samples.map((s) => ({ ...s, body: s.body === low ? { ...low, x: 0.91 } : s.body })),
+    samples.map((s) => ({ ...s, region: s.region && { ...s.region, x: 0.86 } })),
+    samples.slice(2),
+  ])
+    assert.equal(invertedLanding(bad), undefined);
+});

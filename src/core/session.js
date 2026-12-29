@@ -6,9 +6,10 @@ import { ZoneRule, changeScore, proximity } from './zone.js';
 
 // One session per fixed view. The caller owns decoding, inference, persistence and time.
 export class AnalysisSession {
-  constructor({ pose, zone, aspect, category, rate = 5, useZoom = false }) {
+  constructor({ pose, zone, aspect, category, rate = 5, useZoom = false, focus = null }) {
     this.monitor = category ? new ItemMonitor({ rate, zone, category }) : null;
     this.aspect = aspect;
+    this.focus = focus;
     this.zone = zone;
     this.fall = pose ? (useZoom ? new MultiViewFallDetector() : new FallDetector()) : null;
     this.area = zone ? new ZoneRule() : null;
@@ -42,7 +43,15 @@ export class AnalysisSession {
     const body = this.fall ? torso(points, this.aspect) : null;
     const events = [];
     const recovered = !body && this.fall ? torso(recoveredPoints, this.aspect) : null;
-    const event = this.fall?.push(seconds, body, motion, recovered, shape, secondary);
+    const event = this.fall?.push(
+      seconds,
+      body,
+      motion,
+      recovered,
+      shape,
+      secondary,
+      this.focus?.crowded,
+    );
     if (event) events.push(event);
     let score = 0;
     if (this.area) {

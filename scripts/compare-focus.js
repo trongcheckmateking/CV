@@ -59,9 +59,9 @@ export async function runner() {
       contents: `
   import { analyze } from './src/browser/analyze.js';
   import { torso } from './src/core/fall.js';
-  export async function measure({useFocus,times}){
+  export async function measure({useFocus,refineFocus,times}){
     const video=document.getElementById('movie');
-    const options={useFocus,usePose:true,useZoom:true,useSecondary:true,rate:5};
+    const options={useFocus,refineFocus,usePose:true,useZoom:true,useSecondary:true,rate:5};
     const alerts=[],positions=[];let samples=0,resets=0,multiple=0,elapsed=0,visible=0;
     for await(const s of analyze(video,options,()=>false)){
       if(times.includes(samples/5)){
@@ -88,7 +88,7 @@ export async function runner() {
   return outputFiles[0].text;
 }
 
-export async function measureSet(clips, useFocus, out) {
+export async function measureSet(clips, useFocus, out, refineFocus = true) {
   await mkdir(out, { recursive: true });
   const content = await runner();
   await withApp(async ({ page, load }) => {
@@ -99,14 +99,24 @@ export async function measureSet(clips, useFocus, out) {
       const audit = camera === 2 && fall;
       const { positions, ...run } = await page.evaluate(
         (options) => window.FocusTest.measure(options),
-        { useFocus, times: audit ? times : [] },
+        { useFocus, refineFocus, times: audit ? times : [] },
       );
       if ((!urfd && run.duration !== 10) || run.samples !== Math.ceil(5 * run.duration))
         throw Error('Thiếu mẫu hoặc sai độ dài.');
       if (audit) run.zones = localize(subject, activity, positions);
       await writeFile(
         out + '/' + id + '.json',
-        JSON.stringify({ id, subject, activity, camera, fall, interval, useFocus, ...run }),
+        JSON.stringify({
+          id,
+          subject,
+          activity,
+          camera,
+          fall,
+          interval,
+          useFocus,
+          refineFocus,
+          ...run,
+        }),
       );
       console.log(
         id,
@@ -144,36 +154,86 @@ function paired() {
 if (import.meta.main) {
   const [mode, group = 'paired'] = process.argv.slice(2);
   const out = 'runs/focus/';
-  if (['base', 'first', 'repeat'].includes(mode)) {
+  if (['base', 'first', 'refined', 'repeat'].includes(mode)) {
     if (!['paired', 'regression'].includes(group)) throw Error('Chọn paired hoặc regression.');
     const clips = group === 'paired' ? paired() : regression();
-    await measureSet(clips, mode !== 'base', out + mode);
+    await measureSet(clips, mode !== 'base', out + mode, mode !== 'first');
   } else if (mode === 'report') {
-    const clips = paired();
+    const groups =
+      group === 'regression' ? ['first', 'refined'] : ['base', 'first', 'refined', 'repeat'];
+    if (!['paired', 'regression'].includes(group)) throw Error('Chọn paired hoặc regression.');
+    const clips = group === 'paired' ? paired() : regression();
     const rows = [];
     for (const clip of clips) {
-      const runs = [];
-      for (const mode of ['base', 'first', 'repeat']) {
-        const r = JSON.parse(await readFile(out + mode + '/' + clip.id + '.json', 'utf8'));
-        if (r.id !== clip.id || r.useFocus !== (mode !== 'base')) throw Error('Sai phiên đo');
-        runs.push(r);
+      const runs = {};
+      for (const name of groups) {
+        const r = JSON.parse(await readFile(out + name + '/' + clip.id + '.json', 'utf8'));
+        if (
+          r.id !== clip.id ||
+          r.fall !== clip.fall ||
+          r.useFocus !== (name !== 'base') ||
+          (['refined', 'repeat'].includes(name) && !r.refineFocus) ||
+          (name === 'first' && r.refineFocus) ||
+          r.samples !== Math.ceil(5 * r.duration) ||
+          !Array.isArray(r.alerts) ||
+          r.alerts.some((a) => !(a.at >= 0 && a.at < r.duration && a.mode))
+        )
+          throw Error('Sai phiên đo ' + clip.id);
+        runs[name] = r;
       }
       rows.push({ ...clip, runs });
     }
-    for (const [pass, name] of ['base', 'first', 'repeat'].entries()) {
-      const sum = {};
-      for (const { runs } of rows)
-        for (const [k, v] of Object.entries(runs[pass].zones ?? {})) sum[k] = (sum[k] ?? 0) + v;
-      if (sum.target + sum.right + sum.missing + sum.other !== 60) throw Error('Thiếu mẫu vị trí.');
-      console.log(name, sum);
-    }
-    for (const v of ['v05', 'v06'])
-      for (const pass of v === 'v05' ? [0] : [0, 1]) {
-        const input = rows.map(({ runs: [base, a, b], ...clip }) => ({
-          ...clip,
-          runs: [a, b].map((r) => ({ ...r, v05: base.alerts, v06: r.alerts })),
-        }));
-        console.log(JSON.stringify(summarizePairs(input, v, pass)));
+    if (group === 'regression') {
+      for (const name of groups)
+        for (const [source, pattern] of [
+          ['S1', /^up-s1-/],
+          ['S10', /^up-s10-/],
+          ['URFD', /^(fall|adl)-/],
+        ]) {
+          const subset = rows.filter((c) => pattern.test(c.id));
+          const n = { tp: 0, fn: 0, fp: 0, tn: 0, extras: 0 };
+          for (const { runs, fall } of subset) {
+            const count = runs[name].alerts.length;
+            n[fall ? (count ? 'tp' : 'fn') : count ? 'fp' : 'tn']++;
+            n.extras += Math.max(0, count - 1);
+          }
+          console.log(JSON.stringify({ name, source, ...n }));
+        }
+    } else {
+      for (const name of groups) {
+        const zones = { target: 0, right: 0, other: 0, missing: 0, switches: 0 };
+        const variant = name === 'base' ? 'v05' : 'v06';
+        const repeated = name === 'refined' || name === 'repeat';
+        const input = rows.map(({ runs, ...clip }) => {
+          if (clip.camera === 2 && clip.fall)
+            for (const k of Object.keys(zones)) zones[k] += runs[name].zones[k];
+          // Only the final variant is run twice. Never infer reproducibility from one pass.
+          return {
+            ...clip,
+            runs: (repeated ? [runs.refined, runs.repeat] : [runs[name], runs[name]]).map((r) => ({
+              ...r,
+              [variant]: r.alerts,
+            })),
+          };
+        });
+        if (zones.target + zones.right + zones.missing + zones.other !== 60)
+          throw Error('Thiếu mẫu vị trí.');
+        const results = summarizePairs(input, variant, Number(name === 'repeat'));
+        for (const view of results.views) {
+          if (!repeated)
+            for (const key of ['changedDecision', 'changedTimes', 'changedMode']) view[key] = null;
+          const subset = rows.filter((c) => c.camera === view.camera);
+          const positive = subset.filter((c) => c.fall);
+          view.gained = positive.filter(
+            (c) => !c.runs.base.alerts.length && c.runs[name].alerts.length,
+          ).length;
+          view.lost = positive.filter(
+            (c) => c.runs.base.alerts.length && !c.runs[name].alerts.length,
+          ).length;
+          view.resets = subset.reduce((s, c) => s + c.runs[name].resets, 0);
+        }
+        console.log(JSON.stringify({ name, zones, ...results }));
       }
-  } else throw Error('Chọn base, first, repeat hoặc report.');
+    }
+  } else throw Error('Chọn base, first, refined, repeat hoặc report.');
 }

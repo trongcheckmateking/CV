@@ -1,3 +1,4 @@
+import { invertedLanding } from './inversion.js';
 import { DistantFallDetector } from './distant.js';
 
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
@@ -161,20 +162,31 @@ export class MultiViewFallDetector {
   previous = new DistantFallDetector();
   history = [];
   lastAlert = -Infinity;
+  trajectory = [];
 
-  push(t, body, region, recovered = null, shape = null, secondary = null) {
+  push(t, body, region, recovered = null, shape = null, secondary = null, crowded = false) {
     const event = this.previous.push(t, body, region, recovered, shape);
     if (t - this.lastAlert < 1.2 - 1e-6) return;
     const prev = this.history.at(-1);
-    if (prev && t - prev.t > 0.4 + 1e-6) this.history = [];
+    if (prev && t - prev.t > 0.4 + 1e-6) {
+      this.history = [];
+      this.trajectory = [];
+    }
+    if (crowded) {
+      this.trajectory = this.trajectory.filter((s) => t - s.t <= 2.4 + 1e-6);
+      this.trajectory.push({ t, body, region });
+    } else this.trajectory = [];
     this.history = this.history.filter((p) => t - p.t <= 1.4 + 1e-6);
     this.history.push({ t, body: body ?? recovered, region, shape, secondary });
     const result =
       event && !contradicted(event, this.history)
         ? event
-        : (projectedFall(this.history, 'shape') ?? projectedFall(this.history, 'secondary'));
+        : (projectedFall(this.history, 'shape') ??
+          projectedFall(this.history, 'secondary') ??
+          invertedLanding(this.trajectory));
     if (result) {
       this.lastAlert = t;
+      this.trajectory = [];
       this.history = [];
       return result;
     }

@@ -1,3 +1,5 @@
+import { selectFrames } from '../scripts/prepare-upfall.js';
+import { measureClip, summarizeClips, trials } from '../scripts/compare-external.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { summarizeCamera } from '../scripts/report-falls.js';
@@ -74,4 +76,56 @@ test('match and report the individual falls in one scene, duplicates and boundar
   assert.throws(() => summarizeCamera(rows, 1));
   fourth.windows = [];
   assert.throws(() => summarizeCamera(rows, 2));
+});
+
+test('UP-Fall uses source microseconds, keeps the earlier frame on ties and checks trial IDs', () => {
+  const csv = [
+    'TimeStamps,Subject,Activity,Trial',
+    'units',
+    ...['00.000000', '00.170000', '00.230000', '00.400001', '09.999999'].map(
+      (t) => '2018-07-04T12:04:' + t + ',10,2,1,7',
+    ),
+  ].join('\r\n');
+  const frames = selectFrames(csv, 10, 2);
+  assert.equal(frames.length, 50);
+  assert.deepEqual(frames[1], { name: 'frame_0002.jpg', errorMs: 30 });
+  assert.deepEqual(frames[2], { name: 'frame_0004.jpg', errorMs: 0.001 });
+  assert.throws(() => selectFrames(csv, 1, 2));
+  assert.throws(() => selectFrames(csv.replace('09.999999', '00.300000'), 10, 2));
+  assert.throws(() => selectFrames(csv.replace('09.999999', '02.000000'), 10, 2));
+});
+
+test('external study scores clips once, counts repeated alarms and excludes reviews', () => {
+  const rows = [0, 0.2].map((t) => ({
+    t,
+    v04: null,
+    single: null,
+    v05: null,
+    centerY: null,
+    up: null,
+    review: true,
+  }));
+  const results = trials('s1').map((clip, i) => ({
+    ...clip,
+    ...measureClip({
+      duration: 0.4,
+      rows: rows.map((r) => ({ ...r, v05: [1, 6].includes(i) ? 'tilt' : null })),
+    }),
+  }));
+  const [previous, one, current] = summarizeClips('s1', results);
+  assert.equal(previous.detected + one.detected, 0);
+  assert.deepEqual(current, {
+    version: 'v05',
+    falls: 5,
+    detected: 1,
+    activities: 6,
+    flagged: 1,
+    falseAlerts: 2,
+    alerts: 4,
+  });
+  assert.throws(() => summarizeClips('s10', results));
+  assert.throws(() => summarizeClips('s1', results.slice(1)));
+  assert.throws(() => measureClip({ duration: 1, rows }));
+  assert.equal(trials('unidata').filter((c) => c.fall).length, 5);
+  assert.throws(() => trials('other'));
 });

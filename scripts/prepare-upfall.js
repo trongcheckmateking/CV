@@ -11,7 +11,7 @@ function micros(value) {
   return us;
 }
 
-export function selectFrames(csv, subject, activity) {
+export function readTrial(csv, subject, activity) {
   // The original numeric export has two header lines and a final activity label per frame.
   const records = csv
     .trim()
@@ -26,6 +26,16 @@ export function selectFrames(csv, subject, activity) {
   const times = records.map((r) => micros(r[0]));
   if (times.at(-1) - times[0] < 9800000 || times.some((t, i) => i > 0 && t <= times[i - 1]))
     throw Error('Thiếu thời lượng hoặc thứ tự thời gian sai.');
+  const labels = records.flatMap((row, i) => (row.at(-1) === String(activity) ? [i] : []));
+  const contiguous = labels.length > 0 && labels.at(-1) - labels[0] + 1 === labels.length;
+  const seconds = (i) => (times[i] - times[0]) / 1e6;
+  const interval =
+    activity <= 5 && contiguous ? { start: seconds(labels[0]), end: seconds(labels.at(-1)) } : null;
+  return { times, interval };
+}
+
+export function selectFrames(csv, subject, activity) {
+  const { times } = readTrial(csv, subject, activity);
   let index = 0;
   return Array.from({ length: 50 }, (_, i) => {
     const at = times[0] + 200000 * i;
@@ -39,6 +49,41 @@ export function selectFrames(csv, subject, activity) {
       errorMs: Math.abs(times[index] - at) / 1000,
     };
   });
+}
+
+export function encodeFrames(files, id) {
+  if (!/^[a-z0-9-]+$/.test(id) || files.length !== 50) throw Error('Sai tên hoặc số khung hình.');
+  const input = Buffer.concat(files.map((path) => readFileSync(path)));
+  mkdirSync('data/external', { recursive: true });
+  execFileSync(
+    'ffmpeg',
+    [
+      '-loglevel',
+      'error',
+      '-y',
+      '-f',
+      'image2pipe',
+      '-framerate',
+      '5',
+      '-vcodec',
+      'mjpeg',
+      '-i',
+      'pipe:0',
+      '-an',
+      '-pix_fmt',
+      'yuv420p',
+      '-g',
+      '5',
+      '-threads',
+      '1',
+      '-c:v',
+      'libx264',
+      '-crf',
+      '16',
+      'data/external/' + id + '.mp4',
+    ],
+    { input },
+  );
 }
 
 if (import.meta.main) {
@@ -55,37 +100,7 @@ if (import.meta.main) {
       for (const file of new Set(files)) console.log(file);
       continue;
     }
-    const input = Buffer.concat(files.map((path) => readFileSync(path)));
-    mkdirSync('data/external', { recursive: true });
-    execFileSync(
-      'ffmpeg',
-      [
-        '-loglevel',
-        'error',
-        '-y',
-        '-f',
-        'image2pipe',
-        '-framerate',
-        '5',
-        '-vcodec',
-        'mjpeg',
-        '-i',
-        'pipe:0',
-        '-an',
-        '-pix_fmt',
-        'yuv420p',
-        '-g',
-        '5',
-        '-threads',
-        '1',
-        '-c:v',
-        'libx264',
-        '-crf',
-        '16',
-        'data/external/' + clip.id + '.mp4',
-      ],
-      { input },
-    );
+    encodeFrames(files, clip.id);
     console.log(
       clip.id,
       new Set(files).size,

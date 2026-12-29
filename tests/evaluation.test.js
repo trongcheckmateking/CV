@@ -1,5 +1,7 @@
+import { summarizePairs } from '../scripts/report-paired.js';
+import { validateMetadata } from '../scripts/paired-upfall.js';
 import { returnCheck } from '../scripts/audit-return.js';
-import { selectFrames } from '../scripts/prepare-upfall.js';
+import { selectFrames, readTrial } from '../scripts/prepare-upfall.js';
 import { measureClip, summarizeClips, trials } from '../scripts/compare-external.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -143,4 +145,74 @@ test('return audit needs adjacent upright samples at the original height after a
   assert.equal(check(Array(6).fill({ ...ref, centerY: 0.61 })), 'unconfirmed');
   assert.equal(check([ref, missing, ref, missing, missing, ref, ref]), 'unconfirmed');
   assert.equal(returnCheck([event, ref, ref], 0), 'no-reference');
+});
+
+test('UP-Fall activity spans cannot cross an unlabeled gap or substitute for a missing event', () => {
+  const csv = (labels) =>
+    [
+      'TimeStamps,Subject,Activity,Trial',
+      'units',
+      ...labels.map(
+        (label, i) =>
+          '2018-07-04T12:04:' +
+          ['00.000000', '00.300000', '00.500000', '09.999999'][i] +
+          ',11,2,1,' +
+          label,
+      ),
+    ].join('\n');
+  assert.deepEqual(readTrial(csv([7, 2, 2, 11]), 11, 2).interval, { start: 0.3, end: 0.5 });
+  for (const v of [
+    [7, 2, 7, 2],
+    [7, 7, 11, 11],
+  ])
+    assert.equal(readTrial(csv(v), 11, 2).interval, null);
+  const meta = 'header\n11,2,action,fall,1,1,4\n11,2,action,fall,1,2,4';
+  validateMetadata(meta, 11, 2, 4);
+  assert.throws(() => validateMetadata(meta, 11, 2, 5));
+  assert.throws(() => validateMetadata(meta.replace('1,2,4', '1,1,4'), 11, 2, 4));
+});
+
+test('paired views, early alerts, repeats and unscored trials remain separate', () => {
+  const rows = [];
+  for (const subject of [11, 12])
+    for (let activity = 1; activity <= 11; activity++)
+      for (const camera of [1, 2]) {
+        const fall = activity <= 5;
+        const alerts =
+          activity === 1
+            ? [0.3, 2]
+            : activity === 2 && camera === 1
+              ? [0.9]
+              : activity === 9 && camera === 2
+                ? [0.2, 0.8]
+                : [];
+        const run = (ts) => ({
+          samples: 50,
+          duration: 10,
+          v05: ts.map((at) => ({ at, mode: 'drop' })),
+        });
+        rows.push({
+          id: 'up-s' + subject + '-a' + activity + '-c' + camera,
+          subject,
+          activity,
+          camera,
+          fall,
+          interval: fall && activity !== 5 ? { start: 1, end: 2 } : null,
+          runs: [run(alerts), run([])],
+        });
+      }
+  const { views, pairs } = summarizePairs(rows, 'v05');
+  assert.deepEqual(pairs.falls, [6, 2, 0, 2]);
+  assert.deepEqual(pairs.activities, [10, 0, 2, 0]);
+  assert.deepEqual(views[0].timed, { tp: 4, fp: 2, fn: 4 });
+  assert.deepEqual(views[0].strict, { tp: 2, fp: 4, fn: 6 });
+  assert.equal(views[0].unscored, 2);
+  assert.equal(views[1].fp, 2);
+  assert.equal(views[1].timed.fp, 6);
+  assert.equal(views[0].changedDecision, 4);
+  assert.equal(summarizePairs(rows, 'v05', 1).views[0].tp, 0);
+  assert.throws(() => summarizePairs(rows.slice(1), 'v05'));
+  assert.throws(() => summarizePairs([rows[1], ...rows.slice(1)], 'v05'));
+  rows[0].interval = null;
+  assert.throws(() => summarizePairs(rows, 'v05'));
 });

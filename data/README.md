@@ -58,3 +58,18 @@ node scripts/compare-external.js unidata
 ```
 
 Bước chuẩn bị tạo lại các tệp `data/external/up-s*-a*.mp4`. Từ mốc đầu tiên, lấy ảnh gần nhất mỗi 0,2 giây đến 9,8 giây, chọn ảnh sớm hơn nếu khoảng cách bằng nhau. Khi nguồn bị hụt, một ảnh có thể phục vụ nhiều mốc. Công cụ in số ảnh khác nhau và sai lệch lớn nhất từng clip. Chấm đủ cả năm clip mỗi nhóm ngã, cộng thêm sáu hoạt động cho từng người UP-Fall. Kết quả nằm tại `runs/external-v05-*.json`. Các trường `v04`, `single`, `v05` là các cảnh báo của ba cấu hình. `visible` và `upright` chỉ mô tả thân từ ảnh toàn cảnh, `recovered` đếm mẫu có kết quả từ vùng phóng to. Không suy từ các số đếm này rằng mô hình đã theo đúng người.
+
+## Hai góc UP-Fall cho S11 và S12
+
+[Quy ước trước khi chấm](../experiments/v0.5-paired-protocol.md) dùng cùng nguồn và phiên bản ảnh như trên. Lưu CSV của trường với tên `dataset.csv`, tệp `metadata.csv` của bản ảnh và hai thư mục `Camera1`, `Camera2` cùng trong từng thư mục `Trial1`. Dùng đúng 11 hoạt động mỗi người. Tên ảnh và mốc lấy mẫu giống lần thử S1 và S10. Kiểm tra số khung, người, hoạt động, lần quay và mã camera trước khi dựng. Nhãn hoạt động lấy từ cột cuối của CSV gốc.
+
+```bash
+for subject in 11 12; do
+  for activity in $(seq 1 11); do
+    node scripts/paired-upfall.js "$subject" "$activity" "$activity"
+  done
+done
+node scripts/report-paired.js
+```
+
+Hai tham số cuối là hoạt động đầu và cuối. Chạy từng cặp như trên sẽ khởi động trình duyệt mới cho từng lượt của cặp đó. Mỗi lượt kiểm tra cùng hai video 10 giây với 0.4, 0.5 một vùng và 0.5 hai vùng. Chạy lại sẽ tạo lại những MP4 tương ứng trong `data/external/` và ghi lại kết quả vào `runs/paired/`. Báo cáo từ chối nhóm thiếu cặp, nhãn không khớp hoặc thiếu lượt. `changedDecision` đếm clip thay đổi tình trạng có báo, `changedTimes` đếm clip có danh sách mốc khác giữa hai lượt, `changedMode` đếm clip có danh sách loại cảnh báo khác. Mục `strict` không nới cửa sổ nhãn, `timed` dùng quy ước Montréal. Thứ tự bốn ô kết quả ghép cặp là không góc nào báo, chỉ góc 1, chỉ góc 2, cả hai góc.

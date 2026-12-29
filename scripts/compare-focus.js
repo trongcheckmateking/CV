@@ -1,6 +1,6 @@
 // Offline only. Emit event times and coarse localization counts, never landmarks.
 import { build } from 'esbuild';
-import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { readFile, writeFile, mkdir, mkdtemp, rm } from 'node:fs/promises';
 import { withApp } from './browser.js';
 import { prepareRGB } from './urfd-input.js';
 import { trials } from './compare-external.js';
@@ -90,12 +90,22 @@ export async function runner() {
 
 export async function measureSet(clips, useFocus, out, refineFocus = true) {
   await mkdir(out, { recursive: true });
+  // Isolate FFmpeg output on each pass, even if a previous one was interrupted.
+  const temp = await mkdtemp(out + '/rgb-');
+  try {
+    await measureClips(clips, useFocus, out, refineFocus, temp);
+  } finally {
+    await rm(temp, { recursive: true, force: true });
+  }
+}
+
+async function measureClips(clips, useFocus, out, refineFocus, temp) {
   const content = await runner();
   await withApp(async ({ page, load }) => {
     await page.addScriptTag({ content });
     for (const { id, subject, activity, camera, fall, interval } of clips) {
       const urfd = /^(adl|fall)-/.test(id);
-      await load(urfd ? prepareRGB('data/urfd', out, id) : 'data/external/' + id + '.mp4');
+      await load(urfd ? prepareRGB('data/urfd', temp, id) : 'data/external/' + id + '.mp4');
       const audit = camera === 2 && fall;
       const { positions, ...run } = await page.evaluate(
         (options) => window.FocusTest.measure(options),
@@ -160,7 +170,9 @@ if (import.meta.main) {
     await measureSet(clips, mode !== 'base', out + mode, mode !== 'first');
   } else if (mode === 'report') {
     const groups =
-      group === 'regression' ? ['first', 'refined'] : ['base', 'first', 'refined', 'repeat'];
+      group === 'regression'
+        ? ['base', 'first', 'refined']
+        : ['base', 'first', 'refined', 'repeat'];
     if (!['paired', 'regression'].includes(group)) throw Error('Chọn paired hoặc regression.');
     const clips = group === 'paired' ? paired() : regression();
     const rows = [];

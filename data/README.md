@@ -84,9 +84,10 @@ node scripts/compare-focus.js first
 node scripts/compare-focus.js refined
 node scripts/compare-focus.js repeat
 node scripts/compare-focus.js report
+node scripts/compare-focus.js base regression
 node scripts/compare-focus.js first regression
 node scripts/compare-focus.js refined regression
 node scripts/compare-focus.js report regression
 ```
 
-`base` tắt bám người. `first` chỉ bám quỹ đạo, giữ quy tắc ngã cũ. `refined` và `repeat` chạy bản đầy đủ trong hai phiên riêng. Nhóm `regression` dùng lại 22 MP4 của S1, S10 và 70 MP4 gốc của URFD. Công cụ cắt riêng nửa RGB như các đợt trước. Tệp đánh giá và MP4 trung gian chỉ nằm trong `runs/focus/`. Mỗi lần chạy cùng chế độ sẽ ghi lại kết quả nhóm đó. Mốc ngã chuẩn được đọc từ CSV trước khi chấm. Mỗi camera được xử lý riêng, chỉ truyền thời điểm lấy mẫu thăm dò vào công cụ đo. Vùng tham chiếu không truyền vào ứng dụng.
+`base` tắt bám người. `first` chỉ bám quỹ đạo, giữ quy tắc ngã cũ. `refined` và `repeat` chạy bản đầy đủ trong hai phiên riêng. Nhóm `regression` dùng lại 22 MP4 của S1, S10 và 70 MP4 gốc của URFD. Công cụ cắt riêng nửa RGB như các đợt trước. Tệp đánh giá và MP4 trung gian chỉ nằm trong `runs/focus/`. Mỗi phiên cắt RGB trong thư mục tạm riêng và dọn khi kết thúc. Mỗi lần chạy cùng chế độ sẽ ghi lại kết quả nhóm đó. Mốc ngã chuẩn được đọc từ CSV trước khi chấm. Mỗi camera được xử lý riêng, chỉ truyền thời điểm lấy mẫu thăm dò vào công cụ đo. Vùng tham chiếu không truyền vào ứng dụng.

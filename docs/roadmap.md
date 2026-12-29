@@ -10,7 +10,8 @@ Dự án tập trung vào đồ án cá nhân với laptop có sẵn, không thu
 | 0.4 · Đã có | Xử lý ngã ngang ở xa, chấm đúng thời điểm, thử đổi góc quay, thêm video mẫu góc xa | [Hai góc Montréal và URFD](../experiments/v0.4.md), kiểm thử ngoại tuyến và so sánh 0.2, 0.3, 0.4 |
 | 0.5 · Đã có | Phát hiện ngã chéo, xử lý vùng khác nền gây nhiễu, xem lại mốc của bốn phiên bản | [So sánh sáu góc Montréal và kiểm tra lại URFD](../experiments/v0.5.md), ba mẫu mô phỏng ngoại tuyến |
 | 0.5 · Đã kiểm tra thêm | Hai góc Montréal mới, đổi người và đổi bối cảnh | [75 video và phân tích báo sớm](../experiments/v0.5-transfer.md) |
-| 0.6 · Kế hoạch | Phân biệt ngã sau khi ngồi, cúi nhặt đồ, ngã sát mép và cảnh ngoài trời | [Prompt, thí nghiệm đối chứng và mốc nghiệm thu](v0.6-plan.md) |
+| 0.5 · Đã kiểm tra cặp góc | Thay đổi camera khi giữ nguyên hoạt động | [44 video và phép thử che hai mép ảnh](../experiments/v0.5-paired.md) |
+| 0.6 · Kế hoạch | Duy trì đúng người khi có nhiều người, sau đó kiểm tra báo sớm, cúi nhặt đồ, ngã sát mép và ngoài trời | [Prompt, thí nghiệm đối chứng và mốc nghiệm thu](v0.6-plan.md) |
 | 0.5 · Cần đo tại nhà | Đo hiệu năng ThinkPad với video webcam và Imou. Ghi đúng mã CPU, RAM, cấu hình nguồn | Bảng tốc độ và bộ nhớ theo 3 mức FPS và từng nhánh, nhật ký lỗi giải mã |
 | Tiếp theo · Đánh giá thêm | Gán nhãn đồ vật và mốc thời gian ngã trên dữ liệu được phép. Kiểm tra báo nhầm khi tìm xa, góc quay mới và cảnh sinh hoạt dài | Đối chiếu theo từng sự kiện, ngày/đêm và góc máy. Báo số lần báo nhầm mỗi giờ |
 | Tiếp theo · Tuần 6–8 | Kiểm tra tính ổn định khi đổi ánh sáng, đối chiếu YOLOX và ByteTrack với thay đổi vùng trên cùng các clip | So sánh độ chính xác và chi phí với cách khoanh vùng. Chốt ngưỡng trước kiểm tra cuối |

@@ -62,7 +62,20 @@ Mở **`dist/SafeVision.html`**. Trên Windows có thể dùng `Start-Process .\
 | Xem lại và đánh giá | Phát lại khung xương và hộp đồ vật, lý do báo, so sánh mốc báo 0.2–0.5 khi tắt bám người, nhãn người xem và CSV | Cần gán nhãn độc lập để đếm sự kiện bị bỏ sót |
 | Hiệu năng | Đo tối đa 5 giây đầu, 3 lượt ở mỗi nhịp, xuất JSON | Dùng lệnh `benchmark` để đo thêm CPU và RAM |
 
-### Kết quả thử nghiệm 0.6
+### Kết quả thử nghiệm 0.7
+
+Trên 60 mốc đã gán nhãn vùng ở camera 2 UP-Fall, bản mới **giảm mất dấu từ 22 xuống 4**. Số mốc thuộc vùng ghế giảm từ 6 xuống 0, số mốc đúng vùng thân tăng từ 32 lên 56. Đây là dữ liệu phát triển của hai người. Chưa kiểm tra danh tính liên tục hoặc độ chính xác trên người mới.
+
+| Cùng 136 đầu vào | 0.6 chạy lại | 0.7 |
+|---|---:|---:|
+| S11, S12 góc 1 · ngã có báo / sinh hoạt báo nhầm | 7/10 · 1/12 | 7/10 · 1/12 |
+| S11, S12 góc 2 · ngã có báo / sinh hoạt báo nhầm | 9/10 · 0/12 | 9/10 · 0/12 |
+| S1 và S10 góc 1 · ngã có báo / sinh hoạt báo nhầm | 7/10 · 1/12 | 7/10 · 1/12 |
+| URFD · ngã có báo / sinh hoạt báo nhầm | 28/30 · 0/40 | 30/30 · 0/40 |
+
+Hai góc vẫn cùng bỏ sót S12 ngã chống gối. Với URFD, khi phát lại cùng điểm ảnh chỉ một trong hai ca khác biệt cho thấy lợi ích của thay đổi thuật toán. Xem [bảng theo từng mốc, kết quả chạy lặp và chi phí CPU](experiments/v0.7.md).
+
+### Kết quả lịch sử của bản 0.6
 
 Trên [44 video UP-Fall của S11 và S12](experiments/v0.6-protocol.md), góc 2 tăng từ **1/10 lên 9/10** ca ngã có báo. Góc 1 giữ **7/10**. Hai góc cùng báo 7/10, cùng bỏ sót một lần ngã chống gối. Với 12 hoạt động sinh hoạt ở mỗi góc, góc 1 báo nhầm một lần khi nhặt đồ và góc 2 không báo nhầm. Các clip này được dùng trong quá trình phát triển 0.6.
 
@@ -118,7 +131,7 @@ Xem [phân tích ca bỏ sót fall-13](experiments/fall-13.md) để tái hiện
 | [scripts](scripts) | Đóng gói HTML, trình điều khiển trình duyệt, chạy thí nghiệm URFD |
 | [tests](tests) | Kiểm thử quy tắc độc lập và luồng sử dụng trên trình duyệt |
 | [data](data/README.md) | Cách lưu dữ liệu riêng, quy ước tên, định dạng nhãn |
-| [experiments](experiments/v0.5.md) | Thiết lập và kết quả nghiên cứu có thể tái lập |
+| [experiments](experiments/v0.7.md) | Thiết lập và kết quả nghiên cứu có thể tái lập |
 | [docs](docs) | Kiến trúc, thiết kế nghiên cứu và lộ trình |
 
 ## Kiểm thử

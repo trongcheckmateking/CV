@@ -158,3 +158,41 @@ test('two isolated glimpses of a bystander are insufficient for a multi-person e
   }
   assert.deepEqual(alerts, []);
 });
+
+import { studyJobs, directClip } from '../scripts/people-study.js';
+import { readTrial } from '../scripts/prepare-upfall.js';
+import { validateMetadata, pairInputs } from '../scripts/paired-upfall.js';
+test('the second take is never substituted for the first and contains the two daily controls', () => {
+  assert.equal(studyJobs(1).length, 24);
+  const pairs = studyJobs(2);
+  assert.equal(pairs.length, 36);
+  for (const activity of [5, 8, 9])
+    assert.equal(
+      new Set(pairs.filter((p) => p.activity === activity).map((p) => p.subject)).size,
+      12,
+    );
+  assert.throws(() => studyJobs(3));
+  assert.throws(() => pairInputs(2, 5, 0));
+  const csv = ['time', 'units', '2018-07-04T12:04:00,4,5,2,5', '2018-07-04T12:04:10,4,5,2,5'].join(
+    '\n',
+  );
+  assert.throws(() => readTrial(csv, 4, 5));
+  assert.deepEqual(readTrial(csv, 4, 5, 2).interval, { start: 0, end: 10 });
+  const meta = 'header\n4,5,action,fall,2,1,2\n4,5,action,fall,2,2,2';
+  validateMetadata(meta, 4, 5, 2, 2);
+  assert.throws(() => validateMetadata(meta, 4, 5, 2));
+});
+test('a browser replay must agree with live event time, mode and trajectory', () => {
+  const label = { id: 'test' };
+  const data = {
+    id: 'test',
+    rows: Array.from({ length: 50 }, () => ({ bodies: [], events: [] })),
+    live: [],
+  };
+  data.rows[8].events.push({ kind: 'fall', at: 1.6, mode: 'tilt' });
+  assert.throws(() => directClip(label, data));
+  data.live = [[1.6, 'tilt', null]];
+  assert.deepEqual(directClip(label, data).current.alerts, [1.6]);
+  data.rows.pop();
+  assert.throws(() => directClip(label, data));
+});

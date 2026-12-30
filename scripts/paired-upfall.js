@@ -6,7 +6,7 @@ import { measureClip } from './compare-external.js';
 import { traceBundle } from './trace-bundle.js';
 import { withApp } from './browser.js';
 
-export function validateMetadata(text, subject, activity, frames) {
+export function validateMetadata(text, subject, activity, frames, expectedTrial = 1) {
   const [, ...rows] = text.trim().split(/\r?\n/);
   const cameras = new Set();
   for (const line of rows) {
@@ -14,7 +14,7 @@ export function validateMetadata(text, subject, activity, frames) {
     if (
       s !== subject ||
       a !== activity ||
-      trial !== 1 ||
+      trial !== expectedTrial ||
       ![1, 2].includes(c) ||
       n !== frames ||
       cameras.has(c)
@@ -25,7 +25,8 @@ export function validateMetadata(text, subject, activity, frames) {
   if (cameras.size !== 2) throw Error('Thiếu góc quay.');
 }
 
-export function pairInputs(subject, activity) {
+export function pairInputs(subject, activity, trial = 1) {
+  if (![1, 2].includes(trial)) throw Error('Sai lần quay.');
   if (
     ![2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15, 16, 17].includes(subject) ||
     !Number.isInteger(activity) ||
@@ -33,13 +34,19 @@ export function pairInputs(subject, activity) {
     activity > 11
   )
     throw Error('Chọn S2–S9 hoặc S11–S17 và hoạt động từ 1 đến 11.');
-  const dir = 'data/upfall/Subject' + subject + '/Activity' + activity + '/Trial1';
+  const dir = 'data/upfall/Subject' + subject + '/Activity' + activity + '/Trial' + trial;
   const csv = readFileSync(dir + '/dataset.csv', 'utf8');
-  const { times, interval } = readTrial(csv, subject, activity);
-  validateMetadata(readFileSync(dir + '/metadata.csv', 'utf8'), subject, activity, times.length);
-  const selected = selectFrames(csv, subject, activity);
+  const { times, interval } = readTrial(csv, subject, activity, trial);
+  validateMetadata(
+    readFileSync(dir + '/metadata.csv', 'utf8'),
+    subject,
+    activity,
+    times.length,
+    trial,
+  );
+  const selected = selectFrames(csv, subject, activity, trial);
   return [1, 2].map((camera) => ({
-    id: 'up-s' + subject + '-a' + activity + '-c' + camera,
+    id: 'up-s' + subject + '-a' + activity + '-c' + camera + (trial === 1 ? '' : '-t' + trial),
     subject,
     activity,
     camera,

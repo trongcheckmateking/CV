@@ -1,3 +1,6 @@
+import { PeopleMonitor } from '../core/people.js';
+import { searchPerson } from '../core/people-search.js';
+import { personReader } from './people-search.js';
 import { SeatRule } from '../core/seat.js';
 import { KneeRule } from '../core/knee.js';
 import { StabilityRule } from '../core/stability.js';
@@ -70,6 +73,8 @@ export async function* analyze(
     useStability = false,
     useKnee = false,
     useSeat = false,
+    usePeople = false,
+    inspectPeople,
     refineFocus = true,
     reacquire = true,
     useZoom = false,
@@ -92,6 +97,8 @@ export async function* analyze(
       ? new PoseFocus(refineFocus, !!recover && refineFocus && reacquire, !!stable)
       : null;
   const patch = focus && recover && refineFocus && reacquire ? patchReader(raw) : null;
+  const people = seat && patch && usePeople ? new PeopleMonitor() : null;
+  const findPerson = people ? personReader(raw) : null;
   const readMotion = usePose ? makeMotionReader(raw, useZoom) : null;
   const sample = zone ? makeTileReader(raw, zone) : null;
   const loading = performance.now();
@@ -139,6 +146,7 @@ export async function* analyze(
       candidateCount = 0,
       points = null,
       reacquired = false,
+      measurements,
       recoveredPoints;
     const { motion = null, shape = null, secondary = null } = readMotion?.() ?? {};
     if (engine) {
@@ -172,6 +180,16 @@ export async function* analyze(
           reacquired = !!recoveredPoints;
         }
         if (patch && recoveredPoints) focus.observePatch(t, torso(recoveredPoints, session.aspect));
+        if (people) {
+          const all = recoveredPoints ? [...poses, recoveredPoints] : poses;
+          const candidates = all
+            .map((points) => ({ points, body: posture(points, session.aspect) }))
+            .filter((q) => q.body);
+          const bodies = candidates.map((q) => q.body);
+          const area = searchPerson(bodies, motion, shape);
+          const local = area ? await findPerson(area, bodies) : null;
+          measurements = { candidates, bodies, local, searched: !!area };
+        }
       } catch (cause) {
         throw new Error(poseError, { cause });
       }
@@ -229,6 +247,39 @@ export async function* analyze(
           }
         }
       }
+    }
+    if (people) {
+      const { bodies, candidates, local, searched } = measurements;
+      const selected = posture(recoveredPoints ?? points, session.aspect);
+      result.seatAlert = result.events.find((e) => e.kind === 'fall');
+      const all = local ? [...candidates, local] : candidates;
+      const frame = {
+        bodies: all.map((q) => q.body),
+        selected,
+        motion,
+        shape,
+        events: result.events,
+      };
+      const tracked = people.step(t, frame, end);
+      result.events = tracked.events;
+      result.people = tracked.visible.map(({ id, index }) => ({
+        id,
+        points: all[index].points,
+        primary: id === tracked.primary,
+      }));
+      result.personSearch = searched;
+      result.personFound = !!local;
+      result.hasBody = !!result.people.length;
+      inspectPeople?.({
+        bodies,
+        local: local?.body ?? null,
+        searched,
+        selected,
+        motion,
+        shape,
+        events: frame.events,
+        tracked,
+      });
     }
     const timing = {
       loadMs,

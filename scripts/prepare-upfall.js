@@ -11,7 +11,8 @@ function micros(value) {
   return us;
 }
 
-export function readTrial(csv, subject, activity) {
+export function readTrial(csv, subject, activity, trial = 1) {
+  if (![1, 2].includes(trial)) throw Error('Sai lần quay.');
   // The original numeric export has two header lines and a final activity label per frame.
   const records = csv
     .trim()
@@ -20,7 +21,7 @@ export function readTrial(csv, subject, activity) {
     .map((line) => line.split(','));
   if (
     !records.length ||
-    records.some((r) => r.slice(-4, -1).join(',') !== [subject, activity, 1].join(','))
+    records.some((r) => r.slice(-4, -1).join(',') !== [subject, activity, trial].join(','))
   )
     throw Error('Sai người, hoạt động hoặc lần quay UP-Fall.');
   const times = records.map((r) => micros(r[0]));
@@ -34,8 +35,8 @@ export function readTrial(csv, subject, activity) {
   return { times, interval };
 }
 
-export function selectFrames(csv, subject, activity) {
-  const { times } = readTrial(csv, subject, activity);
+export function selectFrames(csv, subject, activity, trial = 1) {
+  const { times } = readTrial(csv, subject, activity, trial);
   let index = 0;
   return Array.from({ length: 50 }, (_, i) => {
     const at = times[0] + 200000 * i;

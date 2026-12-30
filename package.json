@@ -10,7 +10,7 @@
   "scripts": {
     "build": "node --use-env-proxy scripts/build.js",
     "preview": "node scripts/preview.js",
-    "test": "node --test tests/rules.test.js tests/session.test.js tests/agency.test.js tests/tracking.test.js tests/motion.test.js tests/evaluation.test.js tests/distant.test.js tests/multiview.test.js tests/focus.test.js tests/focus-evaluation.test.js tests/posture.test.js tests/stability.test.js tests/knee.test.js",
+    "test": "node --test tests/rules.test.js tests/session.test.js tests/agency.test.js tests/tracking.test.js tests/motion.test.js tests/evaluation.test.js tests/distant.test.js tests/multiview.test.js tests/focus.test.js tests/focus-evaluation.test.js tests/posture.test.js tests/stability.test.js tests/knee.test.js tests/seat.test.js",
     "test:browser": "node tests/browser.js",
     "check": "npm test && npm run build && npm run test:browser",
     "format": "prettier --write src scripts tests package.json",

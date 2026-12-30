@@ -25,8 +25,17 @@ export function jobs(set) {
 export const nameOf = (job) => job.id ?? 's' + job.subject + '-a' + job.activity;
 export const pathOf = (set, job) => 'runs/v10/' + set + '/' + nameOf(job) + '.json';
 export const ratesFor = (set) => (set === 'rates' ? [3, 8] : [5]);
-async function capture(set, items) {
-  const dir = 'runs/v10/' + set;
+export async function capture(
+  set,
+  items,
+  {
+    dir = 'runs/v10/' + set,
+    rates = ratesFor(set),
+    encode = set === 'new',
+    transform,
+    seconds = 10,
+  } = {},
+) {
   await mkdir(dir, { recursive: true });
   const { outputFiles } = await build({
     stdin: {
@@ -55,13 +64,13 @@ async function capture(set, items) {
     await withApp(async ({ page, load }) => {
       await page.addScriptTag({ content: outputFiles[0].text });
       for (const job of items) {
-        const path = pathOf(set, job);
+        const path = dir + '/' + nameOf(job) + '.json';
         if (existsSync(path)) continue;
         const clips = job.id ? [job] : pairInputs(job.subject, job.activity);
         const records = [];
         for (const { files, ...label } of clips) {
           const { id } = label;
-          if (files && set === 'new') encodeFrames(files, id);
+          if (files && encode) encodeFrames(files, id);
           const file = id.startsWith('up-')
             ? 'data/external/' + id + '.mp4'
             : id.startsWith('squat-')
@@ -69,13 +78,13 @@ async function capture(set, items) {
               : id.startsWith('chute')
                 ? 'data/mcf/' + id + '.mp4'
                 : prepareRGB('data/urfd', temp, id);
-          await load(file);
-          for (const rate of ratesFor(set)) {
+          await load(transform ? transform(file, label, temp) : file);
+          for (const rate of rates) {
             const result = await page.evaluate((rate) => window.KneeStudy.trace(rate), rate);
             if (
               !result.rows.length ||
               result.rows.length !== Math.ceil(rate * result.duration) ||
-              (id.startsWith('up-') && result.duration !== 10)
+              (id.startsWith('up-') && result.duration !== seconds)
             )
               throw Error('Sai số mẫu ' + id);
             records.push({ ...label, ...result });

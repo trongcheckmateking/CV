@@ -1,3 +1,4 @@
+import { publicCounts } from '../scripts/render-stability.js';
 import { score, summarize } from '../scripts/report-stability.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -242,4 +243,48 @@ test('slow controlled squat does not become a plunge when translated sideways', 
       assert.equal(rule.pending, null);
     }
   }
+});
+
+test('offline study sheet accepts exactly the published cohort and exports only counts', () => {
+  const rows = heldOut()
+    .filter(({ subject, activity }) => subject !== 4 || activity !== 1)
+    .flatMap(({ subject, activity }) =>
+      [1, 2].map((camera) => ({
+        id: 'synthetic',
+        subject,
+        activity,
+        camera,
+        rate: 5,
+        duration: 10,
+        fall: activity <= 5,
+        interval: activity <= 5 ? { start: 0.5, end: 1.1 } : null,
+        current: { alerts: activity === 1 ? [1.23] : [] },
+        baseline: { alerts: [] },
+      })),
+    );
+  const data = {
+    set: 'new',
+    missing: ['s4-a1'],
+    current: summarize(rows, 'current'),
+    baseline: summarize(rows, 'baseline'),
+  };
+  const counts = publicCounts(data);
+  assert.deepEqual(
+    counts.map((x) => x.both),
+    [3, 0],
+  );
+  assert.deepEqual(counts[0].cameras[1].total, {
+    tp: 3,
+    positive: 19,
+    fp: 0,
+    negative: 24,
+    timed: 3,
+    strict: 0,
+    annotated: 19,
+  });
+  assert.equal(counts[0].cameras[0].subjects[2].positive, 4);
+  assert.doesNotMatch(JSON.stringify(counts), /synthetic|1\.23|alerts|delay/);
+  assert.throws(() => publicCounts({ ...data, missing: ['s4-a1', 's2-a7'] }));
+  data.current.groups['5-c1'].timed = 9;
+  assert.throws(() => publicCounts(data));
 });

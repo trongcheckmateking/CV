@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'"
+    />
+    <title>SafeVision • Thử nghiệm trên bốn người mới</title>
+    <style>
+      :root {
+        --ink: #132f37;
+        --muted: #49636a;
+        --teal: #006c59;
+        --line: #d8e4de;
+        --warm: #91451c;
+        --pale: #e9f0ec;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #f3f6f4;
+        color: var(--ink);
+        font:
+          16px/1.5 system-ui,
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+      }
+      main {
+        width: min(1060px, 93%);
+        margin: auto;
+        padding: 28px 0 45px;
+      }
+      nav,
+      .bar,
+      .card div,
+      .controls,
+      header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        flex-wrap: wrap;
+      }
+      nav {
+        color: var(--teal);
+        border-bottom: 1px solid #bdd6ca;
+        padding-bottom: 15px;
+        font-size: 0.9em;
+      }
+      nav b {
+        font-size: 1.28em;
+        letter-spacing: -0.03em;
+      }
+      nav b::before {
+        content: '';
+        display: inline-block;
+        width: 12px;
+        height: 12px;
+        border: 5px solid var(--teal);
+        border-radius: 40%;
+        vertical-align: -3px;
+        margin-right: 9px;
+      }
+      header {
+        margin: 24px 0 18px;
+      }
+      h1,
+      h2,
+      h3,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(1.6rem, 4vw, 2.15rem);
+        line-height: 1.24;
+        letter-spacing: -0.035em;
+      }
+      h2 {
+        font-size: 1.14em;
+        margin: 0 0 8px;
+      }
+      small,
+      .note,
+      p,
+      th {
+        color: var(--muted);
+        font-size: 0.9rem;
+      }
+      p {
+        margin-top: 6px;
+      }
+      label {
+        display: grid;
+        gap: 5px;
+        font-size: 0.86rem;
+        color: var(--muted);
+        font-weight: 600;
+      }
+      select {
+        font: inherit;
+        color: var(--ink);
+        padding: 10px;
+        border-radius: 8px;
+        border: 1px solid #abc4b9;
+        background: white;
+      }
+      .cards,
+      .twins {
+        display: grid;
+        gap: 14px;
+        grid-template-columns: 1fr 1fr;
+      }
+      .card,
+      article {
+        background: white;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        padding: 18px;
+      }
+      .card h2 {
+        color: var(--teal);
+      }
+      strong {
+        font-size: 2.3rem;
+        letter-spacing: -0.04em;
+        line-height: 1.25;
+      }
+      .card b {
+        font-size: 1.35rem;
+        color: var(--teal);
+      }
+      meter {
+        display: block;
+        width: 100%;
+        height: 14px;
+        appearance: none;
+        background: var(--pale);
+        border: none;
+        border-radius: 5px;
+        overflow: hidden;
+        margin: 12px 0;
+        color: var(--teal);
+      }
+      meter::-webkit-meter-bar {
+        border: none;
+        background: var(--pale);
+      }
+      meter::-webkit-meter-optimum-value {
+        background: var(--teal);
+      }
+      meter::-moz-meter-bar {
+        background: var(--teal);
+      }
+      .warn {
+        color: var(--warm);
+        font-weight: 650;
+      }
+      .note {
+        padding: 14px 0;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 0.93rem;
+      }
+      th,
+      td {
+        font-weight: 500;
+        padding: 9px 0;
+        border-bottom: 1px solid var(--line);
+        text-align: right;
+      }
+      th:first-child,
+      td:first-child {
+        text-align: left;
+      }
+      td[scope],
+      th[scope='row'] {
+        color: var(--ink);
+      }
+      td {
+        color: var(--teal);
+        font-weight: 650;
+      }
+      tr:last-child > * {
+        border: 0;
+      }
+      article + article {
+        margin-top: 14px;
+      }
+      .twins {
+        grid-template-columns: 1.13fr 1fr;
+        align-items: start;
+      }
+      caption {
+        text-align: left;
+        font-size: 0.92em;
+        padding: 6px 0;
+        color: var(--muted);
+      }
+      footer {
+        margin-top: 18px;
+        padding: 16px 0;
+        border-top: 1px solid #bdd6ca;
+      }
+      @media (max-width: 720px) {
+        .twins {
+          grid-template-columns: 1fr;
+        }
+        .card,
+        article {
+          padding: 13px;
+        }
+        .cards {
+          gap: 8px;
+        }
+        .controls {
+          justify-content: start;
+        }
+        .card small {
+          font-size: 0.81rem;
+        }
+        .card b {
+          font-size: 1rem;
+        }
+        .card div {
+          gap: 4px;
+        }
+        strong {
+          font-size: 1.65rem;
+        }
+        nav span {
+          font-size: 0.85em;
+        }
+      }
+      @media (max-width: 370px) {
+        .cards {
+          grid-template-columns: 1fr;
+        }
+      }
+      @media print {
+        main {
+          width: 100%;
+          padding: 0;
+        }
+        body {
+          font-size: 13px;
+          background: white;
+        }
+        article,
+        .card {
+          break-inside: avoid;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <nav><b>SafeVision</b><span>UP-Fall · Trial 1 · 5 mẫu/giây</span></nav>
+      <header>
+        <div>
+          <h1>Phát hiện ngã ở bốn người mới</h1>
+          <p>Hai góc quay của 43 hành động. Mỗi lượt chỉ dùng một camera.</p>
+        </div>
+        <div class="controls">
+          <label
+            >Phiên bản<select id="version">
+              <option>0.9</option>
+              <option>0.8</option>
+            </select></label
+          >
+          <label
+            >Chấm ca ngã<select id="rule">
+              <option value="tp">Theo video</option>
+              <option value="timed">Cửa sổ mở rộng</option>
+              <option value="strict">Đúng khoảng nhãn</option>
+            </select></label
+          >
+        </div>
+      </header>
+      <noscript>Cần bật JavaScript để xem số liệu ngoại tuyến.</noscript>
+      <div aria-live="polite">
+        <div class="cards" id="cards"></div>
+        <div id="note" class="note"></div>
+      </div>
+      <div class="twins">
+        <div>
+          <article>
+            <h2>Từng kiểu ngã</h2>
+            <div id="types"></div>
+            <p id="meaning"></p>
+          </article>
+          <article>
+            <h2>Từng người</h2>
+            <div id="people"></div>
+          </article>
+        </div>
+        <div>
+          <article>
+            <h2>Báo nhầm khi sinh hoạt</h2>
+            <div id="daily"></div>
+            <p>Đếm video có ít nhất một cảnh báo. Số này giữ nguyên khi đổi cách chấm ca ngã.</p>
+          </article>
+          <article>
+            <h2>Phạm vi kiểm tra</h2>
+            <p>
+              Thuật toán đã khóa trước khi lấy dữ liệu S2–S5. Cả hai phiên bản xử lý cùng hình ảnh.
+              Ở S4, số khung không khớp giữa hai góc khi ngã chống tay. Theo đề cương, loại cả cặp.
+            </p>
+            <p>
+              Bốn người đều ở cùng môi trường diễn tập. Chưa đủ dữ liệu để suy ra độ tin cậy tại
+              nhà.
+            </p>
+          </article>
+        </div>
+      </div>
+      <footer>
+        <b>Cách đọc</b>
+        <p>
+          Tử số là số ca có báo theo tiêu chí đã chọn. Mẫu số là số hành động có thể chấm. Chỉ chấm
+          thời gian nếu có một đoạn nhãn liền mạch. Mốc cuối nhãn chưa xác định là lúc tiếp đất.
+        </p>
+        <p>Bảng này chỉ chứa số đếm tổng hợp và hoạt động ngoại tuyến.</p>
+      </footer>
+    </main>
+    <script>
+      const sets = /* COUNTS */ null;
+      const $ = (id) => document.getElementById(id);
+      function render() {
+        const v = $('version').selectedIndex,
+          rule = $('rule').value,
+          byClip = rule === 'tp';
+        const { cameras, both } = sets[v],
+          denom = byClip ? 'positive' : 'annotated';
+        const score = (x) => x[rule] + '/' + x[denom];
+        const falseAlarms = (x) => x.fp + '/' + x.negative;
+        $('cards').innerHTML = cameras
+          .map(({ total: t }, i) => {
+            const before = sets[1 - v].cameras[i].total;
+            return (
+              '<section class="card"><h2>Camera ' +
+              (i + 1) +
+              '</h2><div><strong>' +
+              score(t) +
+              '</strong><b>' +
+              (t[rule] / t[denom]).toLocaleString('vi-VN', {
+                style: 'percent',
+                maximumFractionDigits: 1,
+              }) +
+              '</b></div><meter aria-label="Tỷ lệ phát hiện" max="' +
+              t[denom] +
+              '" value="' +
+              t[rule] +
+              '"></meter><div><small>Bản ' +
+              (v ? '0.9' : '0.8') +
+              ' đạt ' +
+              score(before) +
+              '</small><small class="warn">Nhầm ' +
+              falseAlarms(t) +
+              '</small></div></section>'
+            );
+          })
+          .join('');
+        $('note').textContent =
+          'Theo video, cả hai góc cùng báo ở ' +
+          both +
+          '/19 lần ngã. Có ' +
+          (19 - cameras[0].total.tp - cameras[1].total.tp + both) +
+          ' lần cả hai cùng bỏ sót.';
+        $('meaning').textContent = [
+          'Tính một lần nếu video có báo nghi ngã ở bất kỳ thời điểm nào.',
+          'Chấp nhận báo từ 0,2 giây trước nhãn đến 1,5 giây sau nhãn.',
+          'Chỉ tính báo nằm trong đoạn gắn nhãn ngã của UP-Fall.',
+        ][$('rule').selectedIndex];
+        function show(id, labels, field, offset, format) {
+          $(id).innerHTML =
+            '<table><thead><tr><th scope="col">' +
+            (field === 'subjects' ? 'Người' : 'Hoạt động') +
+            '</th><th scope="col">Góc 1</th><th scope="col">Góc 2</th></tr></thead><tbody>' +
+            labels
+              .map(
+                (label, i) =>
+                  '<tr><th scope="row">' +
+                  label +
+                  '</th>' +
+                  cameras.map((c) => '<td>' + format(c[field][offset + i]) + '</td>').join('') +
+                  '</tr>',
+              )
+              .join('') +
+            '</tbody></table>';
+        }
+        show(
+          'types',
+          ['Chống tay', 'Chống gối', 'Ngã ngửa', 'Ngã sang bên', 'Ngã ngửa khi ngồi'],
+          'activities',
+          0,
+          score,
+        );
+        show(
+          'daily',
+          ['Đi bộ', 'Đứng', 'Ngồi', 'Nhặt đồ', 'Nhảy', 'Nằm'],
+          'activities',
+          5,
+          falseAlarms,
+        );
+        show('people', ['S2', 'S3', 'S4', 'S5'], 'subjects', 0, score);
+      }
+      $('version').onchange = $('rule').onchange = render;
+      render();
+    </script>
+  </body>
+</html>

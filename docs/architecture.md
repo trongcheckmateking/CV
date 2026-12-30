@@ -2,7 +2,7 @@
 
 [Trang chính](../README.md) · [Thực nghiệm](research.md) · [Lộ trình](roadmap.md)
 
-## Luồng chạy phiên bản 0.9
+## Luồng chạy phiên bản 0.10
 
 ```mermaid
 flowchart TD
@@ -35,7 +35,10 @@ flowchart TD
   H -->|Dừng ở 0.8| E
   H --> A9["0.9 · Hạ sâu theo đường chéo và kiểm tra ngồi xổm"]
   M --> A9
-  A9 --> E
+  A9 -->|Dừng ở 0.9| E
+  A9 --> A10["0.10 · Hạ thân khi khuất chân và kiểm tra ngồi xổm"]
+  A10 --> E
+  A10 -->|Mốc đã lọc| P
   A9 -->|Mốc hủy khi đứng lại| P
   F -->|Tắt tìm xa| E
   Z --> E
@@ -207,3 +210,20 @@ Giao diện dùng `useStability` khi bật cả tìm xa, bám người, tìm l�
 4. Chỉ hoãn báo `collapse` có ít nhất hai mẫu thấp, thân gần thẳng, mắt cá gần cố định, gối còn cao hơn mắt cá. Hủy nếu thấy lại tư thế đứng ổn định hai mẫu liên tiếp trong một giây. Khi mất thân, mất mốc chân cần kiểm tra, đổi người, hết thời gian hay hết video mà chưa xác nhận được, phát báo ở mốc hiện tại. Báo hạ sâu và các loại báo khác không được hủy bằng quy tắc này. Vẫn có thể nhầm quỳ nhanh và ngã nhẹ rồi đứng dậy.
 
 Bảng so sánh dùng chung quỹ đạo. Dòng **Luật 0.8** cho biết quyết định ngay trước bước 3. Muốn so toàn bộ quy trình, tắt **Kiểm tra ngồi xổm và bám người** rồi chạy lại. Mốc bị hủy ở bước 4 có nút riêng để xem lại, không tính là sự kiện đã phát. CSV lưu cấu hình bằng cột `kiem_tra_ngoi_xom_va_bam_nguoi`. Các nhánh đồ vật và thay đổi vùng dùng chung ảnh nguồn và giữ nguyên quy tắc quyết định.
+
+## Ngã chống gối khi khuất chân ở bản 0.10
+
+[Quy tắc 0.10](../src/core/knee.js) hoạt động sau 0.9 trên cùng dữ liệu tư thế, chuyển động và mốc đổi người. Giao diện dùng `useKnee` khi đã bật `useStability`. Các phép đo lịch sử tắt bước mới. Không đưa nhãn, số camera hoặc số người tham gia vào quyết định. Mỗi lần chạy có một bộ nhớ riêng. Không gọi thêm mô hình.
+
+### Dấu hiệu ngã
+
+- Lấy hai mẫu có thân gần thẳng và gối thấp hơn hông ở mẫu tham chiếu. Độ dài vai–hông khi đó là L. Đo theo chiều cao khung hình. Đổi người hoặc gián đoạn lấy mẫu quá 0,4 giây sẽ xóa lịch sử.
+- Khi có chuyển động gần thân, tìm bước hạ ít nhất 0,28 L với tốc độ từ 1,9 L/giây. Trong 1,25 giây phải hạ từ 0,7 L. Cần giữ thấp từ 0,4 giây, đạt độ hạ lớn nhất từ 0,88 L và lệch ngang 0,6–3,1 L. Từ mốc đứng đến khi xác nhận tối đa 1,85 giây.
+- Nếu thiếu thân, chỉ theo tâm vùng chuyển động cục bộ trong tối đa 0,8 giây kể từ mẫu thân cuối, dừng nếu không còn chuyển động, có nhiều ứng viên hoặc vị trí nhảy quá xa. Không điền tọa độ khớp bị thiếu. Nhánh `knee` dùng hông so với độ cao gối lúc đứng. Nhánh `obscuredKnee` cần thân đã hạ kèm chuyển động, sau đó chuyển động tiếp diễn ở thấp. Tâm chuyển động có thể thuộc người khác, vì vậy vẫn cần người xem xác nhận.
+- Nếu 0.9 đã phát báo cùng mốc thì ưu tiên báo đó. Chống lặp trong 1,2 giây trên cùng quỹ đạo. Bộ lọc không can thiệp các sự kiện đồ vật hay thay đổi vùng.
+
+### Ngồi xổm
+
+Xét riêng báo `drop`, `collapse` và `descent`. Lịch sử tối đa 2,5 giây. Cần thân tương đối thẳng, trục ngang ít thay đổi, mắt cá trong bán kính 0,4 L so với mốc đứng, gối và hông còn cao hơn mắt cá. Ít nhất hai mẫu có hông hạ 0,65 L và gần ngang gối. Chờ thêm tối đa một giây ở các nhịp giao diện. Hủy khi thấy hai mẫu liên tiếp trở về mức đứng, gối duỗi và chân vẫn có điểm tựa.
+
+Khi thiếu thân, mất khớp cần thiết, hạ sâu hơn, đổi người, ngắt quãng, có báo ngã khác hay hết thời gian hoặc tệp mà chưa đủ bằng chứng đứng lại, phát cảnh báo tại mốc quyết định. Nếu người xem dừng khi đang chờ, hiển thị nhắc kiểm tra phần cuối. Sự kiện đã lọc có nút xem lại riêng, không tính vào số báo. CSV ghi cấu hình bằng cột `nga_chong_goi_khi_khuat_chan`. Xem [quy trình đối chiếu](../data/README.md#đo-bản-010).

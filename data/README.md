@@ -213,3 +213,58 @@ node scripts/report-stability.js exercise
 ```
 
 Ba GIF có thể lặp ảnh hoặc được biên tập. Không coi nhịp phát là vận tốc thật. Đây là cảnh tập thể dục có chủ đích, chưa có ca buộc dây giày hoặc quỳ nhanh tự nhiên.
+
+## Đo bản 0.10
+
+[Đề cương](../experiments/v0.10-protocol.md) đã được công bố trước khi đo. [Phiên bản cố định của thuật toán và phép chấm](https://github.com/trongcheckmateking/CV/tree/bf3a56e) dùng chung ước lượng tư thế và chuyển động của 0.9. Sử dụng Node.js 24, Chromium, FFmpeg và các nguồn của 0.9. Từ gốc dự án, chạy `npm ci --ignore-scripts`, `npm run build`. Dữ liệu 0.9 phải có sẵn ở máy, gồm MP4 của nhóm S2–S5, ảnh, nhãn và các tệp ở mục đo 0.8. Xem [cách chuẩn bị](#đo-bản-09).
+
+### Trích quan sát và chấm điểm
+
+```sh
+for set in dev exercise squat rates prior; do
+  node scripts/knee-samples.js "$set" || exit 1
+  node scripts/report-knee.js "$set" || exit 1
+done
+```
+
+| Tên | Video | Nhịp lấy mẫu |
+|---|---|---|
+| dev | 66 UP-Fall, 70 URFD, 36 Montréal | 5 |
+| exercise | 4 cảnh thể dục w1–w4 | 5 |
+| squat | 10 cảnh tạo bằng Wan | 5 |
+| rates | w1–w4 và 4 ca ngã chống gối góc 1 của S1, S10, S11, S12 | 3 và 8 |
+| prior | 43 cặp S2–S5 hợp lệ của 0.9 | 5 |
+| new | Cặp hợp lệ S6–S9 dưới đây | 5 |
+
+Cú pháp chia việc là `node scripts/knee-samples.js dev 1 4` cho phần đầu trong bốn phần. Chạy đủ các phần, mỗi phần một lần. Chỉ lưu khi hoàn tất cả hai góc nếu đầu vào theo cặp. Trình trích bỏ qua tệp đã có. Để tạo lượt mới, lưu thư mục `runs/v10/` cũ sang vị trí riêng trước khi chạy. Tệp chứa tọa độ theo thời gian nên phải giữ cục bộ.
+
+### Nhóm S6–S9
+
+Dùng [nguồn CSV và ảnh đánh số cố định](#hai-góc-up-fall-cho-s11-và-s12) với số người từ 6 tới 9, hoạt động 1–11, Trial1. Không thay bằng lần khác. Kiểm tra hai góc, thứ tự mốc thời gian, số khung và thời lượng trước khi giải mã. Chỉ số phần bằng 11 × (số người − 6) + số hoạt động khi chia thành 44 phần.
+
+| Phần không đủ điều kiện | Lý do theo nguồn |
+|---|---|
+| 9, 31 | S6 và S8 hoạt động 9 có thời lượng theo CSV lần lượt 9,761977 và 9,409467 giây. Đều thiếu mốc 9,8 giây |
+| 12 | S7 hoạt động 1 có 184 dòng, camera 1 ghi 184 và camera 2 ghi 185 khung |
+| 15 | S7 hoạt động 4 chỉ có thư mục Camera1 trong Trial1 |
+| 16, 17, 18 | Bản ảnh thiếu hoạt động 5–7 của S7 |
+| 19 | Hoạt động 8 của S7 chỉ có Trial2 và Trial3 |
+
+```sh
+for part in $(seq 1 44); do
+  case "$part" in
+    9|12|15|16|17|18|19|31) continue ;;
+  esac
+  node scripts/knee-samples.js new "$part" 44 || exit 1
+done
+node scripts/report-knee.js new
+node scripts/render-knee.js
+```
+
+Kiểm tra `missing` phải đúng tám mục nêu trên. Bảng ngoại tuyến `dist/SafeVision-0.10-results.html` chỉ được tạo khi đúng hai nhóm và mẫu số của đợt thử. Đổi nhóm, phiên bản, cách chấm theo video hoặc thời gian. Bảng chỉ chứa số đếm tổng hợp.
+
+### Đọc kết quả
+
+- `baseline` giữ sự kiện 0.9. `knees` chỉ bổ sung phát hiện ngã. `squats` chỉ thêm kiểm tra tư thế đứng lại. `current` dùng cả hai. `changes` ghi thay đổi mốc, loại báo hoặc lần chờ. `held` là mốc bắt đầu hoãn. `cleared` và `released` lưu cặp thời điểm bắt đầu hoãn và lúc hủy hoặc phát. Đơn vị giây.
+- `groups`, `subjects`, `activities`, `joint`, `delay` theo quy ước 0.9. Trong `stats`, `missing` là số mẫu thiếu thân, khác danh sách cặp bị loại ở cấp ngoài. Với S1 và S10 chỉ chấm theo clip. Mốc vùng chỉ có ở 60 mẫu đã quy định cho góc 2 của S11–S12.
+- Khi dừng các phép đo khác, chạy `npm run benchmark -- data/external/up-s12-a2-c1.mp4 pose zoom stable` rồi thay `stable` bằng `knee`. Mỗi lần có ba lượt đo tại 3, 5 và 8 mẫu/giây sau khởi động. Kết quả JSON nằm trong `runs/`.

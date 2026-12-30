@@ -2,7 +2,7 @@
 
 [Trang chính](../README.md) · [Thực nghiệm](research.md) · [Lộ trình](roadmap.md)
 
-## Luồng chạy phiên bản 0.11
+## Luồng chạy phiên bản 0.12
 
 ```mermaid
 flowchart TD
@@ -40,7 +40,14 @@ flowchart TD
   A10 -->|Dừng ở 0.10| E
   A10 --> A11["0.11 · Ngã từ ghế và ngã nhanh"]
   M --> A11
-  A11 --> E
+  A11 -->|Tắt bám hai người| E
+  A11 --> A12["0.12 · Hợp nhất báo theo quỹ đạo và toàn cảnh"]
+  Poses --> K["Ghép hai người, giữ lịch sử riêng"]
+  T --> K
+  S --> K
+  W --> K
+  K --> A12
+  A12 --> E
   A10 -->|Mốc đã lọc| P
   A9 -->|Mốc hủy khi đứng lại| P
   F -->|Tắt tìm xa| E
@@ -246,3 +253,15 @@ Vị trí được tính theo chiều cao khung hình. L là chiều dài vai–
 Lịch sử tối đa 1,8 giây. Xóa khi đổi người, thời gian đi lùi hoặc ngắt mẫu quá 0,4 giây. Ảnh lặp không có chuyển động không được tính thêm một bước hạ. Dùng mốc phát báo thực tế. Ưu tiên báo sẵn có ở cùng mốc. Không tạo báo mới trong lúc bộ lọc 0.10 chờ hoặc vừa hủy. Sau báo mới, chặn báo ngã lặp từ 0.10 trong 1,6 giây trên cùng quỹ đạo. Sau mỗi báo, khóa các nhánh bổ sung trong 2,4 giây. Có thể gộp nhầm hai lần ngã sát nhau. Sự kiện đồ vật và vùng thay đổi luôn được giữ.
 
 Bảng trên web cho đối chiếu mốc báo 0.10 với 0.11. Tắt tùy chọn mới để chạy 0.10. CSV thêm `nga_tu_ghe_va_nga_nhanh`, JSON đo tốc độ thêm `useSeat`. Xem [cách tái lập](../data/README.md#đo-bản-011).
+
+## Bám hai người cùng lúc ở bản 0.12
+
+Đầu vào là một video, mỗi mẫu dùng cùng ảnh gốc với 0.11. Không truyền nhãn, tên hoặc mã camera vào bộ phát hiện. Giữ nhánh 0.11 làm đối chứng và dự phòng. Có thể tắt **Bám hai người cùng lúc** để không chạy thêm suy luận và bộ nhớ bên dưới.
+
+1. **Tìm người có thể bị bỏ qua.** [Bộ tìm](../src/core/people-search.js) nhận các tư thế hợp lệ toàn ảnh và tư thế tìm lại của 0.7. Khi đã có người và vùng chuyển động chiếm ít nhất 0,9% ảnh nhưng xa mọi thân, thử thêm tối đa một ô vuông cạnh 68% chiều ngắn. Tâm vùng khác nền gần chuyển động có thể giúp đặt ô. [Chiếu ngược](../src/browser/people-search.js) về ảnh ban đầu, kiểm tra vai, hông, độ dài thân, vị trí và khoảng cách với tư thế khác. Không biến riêng chuyển động thành người.
+2. **Ghép đồng thời.** [PeopleTracker](../src/core/people.js) loại quan sát gần trùng rồi xét tất cả cách ghép tối đa hai quỹ đạo, kể cả bỏ trống. Mỗi quan sát chỉ thuộc một người. Chi phí gồm khoảng cách tới dự báo tối đa 0,3 giây, bước dịch từ mẫu cuối, thay đổi độ dài và hướng thân. Dùng cả chiều dài trước và sau để giảm đứt quỹ đạo khi người xoay. Chi phí bỏ trống là 2,8. Khi hai cách ghép cách nhau dưới 0,09, xóa lịch sử luật ở quỹ đạo có lựa chọn khác nhau và không gán mẫu đó.
+3. **Giữ trạng thái riêng.** Hủy quỹ đạo sau hơn 0,8 giây thiếu quan sát. Xóa tất cả khi thời gian không tăng hoặc cách hơn 0,4 giây. Chỉ vẽ tư thế đo được. Mỗi vùng chuyển động hoặc vùng khác nền được cấp tối đa cho một người nếu đủ gần (0,34 hoặc 0,32 chiều cao ảnh) và hơn người kế tiếp ít nhất 0,035. Theo dõi riêng các luật tư thế, ổn định, gối và ghế.
+4. **Xác nhận báo bổ sung.** Trong lịch sử 1,6 giây cần ít nhất ba tư thế, có lúc thẳng rồi hạ rõ, mẫu cuối không quá 0,4 giây. Cần hai lần thấy nhiều ứng viên khi quỹ đạo có thân, cách nhau tối đa 0,4 giây và lần sau cách hiện tại tối đa 0,6 giây. Cần hai lần chuyển động đủ mạnh của người đó hoặc báo nghiêng có ít nhất hai tư thế nghiêng rõ.
+5. **Ghép báo và phát lại.** PeopleMonitor lọc trùng trong 2,4 giây theo quỹ đạo, có thể giữ hai cảnh báo của hai người cùng lúc. Báo toàn cảnh không được gắn mã theo phỏng đoán. Vị trí người ưu tiên dựa vào báo mới hoặc chuyển động gần đây, có thể tạm khuất. Ứng dụng vẽ số và màu cho từng tư thế đang thấy. CSV bổ sung `bam_hai_nguoi` và `ma_quy_dao`. Mã chỉ có ý nghĩa trong lần phân tích, có thể đổi khi bị che khuất. Bộ theo dõi đồ vật vẫn chạy riêng.
+
+[Tái lập và đối chiếu vị trí](../data/README.md#đo-bản-012)

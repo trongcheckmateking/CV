@@ -25,6 +25,7 @@ Mục tiêu chính của môn học là đánh giá dấu hiệu té ngã. Theo 
 | F14 | F13 với kiểm tra thời điểm khung hình, trì hoãn đổi người, hạ sâu theo đường chéo và ngồi xổm | Hiệu quả còn giữ khi thay người và khi chỉ chấm trong nhãn gốc không? |
 | F15 | F14 kiểm tra hạ thân khi khuất chân và đứng lại sau ngồi xổm | Có tăng phát hiện ngã chống gối mà không hủy nhầm báo thật không? |
 | F16 | F15 thêm chuyển động ngã ngửa, vùng thân mở rộng và hạ nhanh | Có giảm bỏ sót ngã từ ghế ở góc 2 và báo trong nhãn ngắn mà không tăng báo nhầm không? |
+| F17 | F16 cùng tối đa hai quỹ đạo, tìm thêm tư thế gần chuyển động và lọc báo trùng | Có giảm bám người bên cạnh và tăng phát hiện ngã từ ghế khi quay lại cùng hành động không? |
 | Z0 | So sánh vùng với ảnh đầu, không yêu cầu thời gian duy trì | Bóng đổ và người đi ngang gây bao nhiêu báo nhầm? |
 | Z1 | Z0 với hai giây duy trì và điều kiện khôi phục | Giảm được bao nhiêu lần báo lặp? |
 | Z2 | Z1 với bộ lọc các khớp che vùng | Lợi ích có đủ bù cho chi phí chạy tư thế không? |
@@ -33,6 +34,8 @@ Mục tiêu chính của môn học là đánh giá dấu hiệu té ngã. Theo 
 Bản 0.1 triển khai F2, Z1 khi tắt tư thế và Z2 khi bật tư thế. Bản 0.2 triển khai F3 và M1. [So sánh F2 với F3](../experiments/v0.2.md) dùng cùng khung hình. Để so sánh Z2 với M1, dùng cùng vùng và chấm riêng hai loại sự kiện trên cùng nhãn vật rời vùng. F0, F1 và Z0 là đối chứng đề xuất cho đợt tiếp theo. Chưa có bằng chứng phương pháp đang dùng vượt các đối chứng. Không dùng kết quả từ một nhóm clip để khẳng định tính mới.
 
 ## Dữ liệu và phân chia
+
+[Đề cương 0.12](../experiments/v0.12-protocol.md) tách vai trò của số quỹ đạo và tìm thêm tư thế, giữ F16 làm dự phòng. Dùng lại 459 đầu vào và kiểm tra 36 cặp ở lần quay khác của cùng 12 người sau khi khóa F17. Đánh giá vị trí thân tách khỏi khớp thời gian. [Cách đo](../data/README.md#đo-bản-012).
 
 [Đề cương 0.8](../experiments/v0.8-protocol.md) chấm F11, F12, F11 chỉ thêm kiểm tra đứng lại và F13 trên cùng quan sát. Tách số lần báo theo video, khớp theo thời gian và số lần hai góc cùng báo. Giữ cả lượt trước khi chỉnh tốc độ hạ thân theo lỗi URFD. Xem [quy trình](../data/README.md#đo-bản-08) và [kế hoạch tiếp theo](v0.9-plan.md).
 

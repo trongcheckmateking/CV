@@ -38,3 +38,123 @@ test('sparse extraction reuses unique poses, never invents unselected candidates
     assert.equal(sparse({ ...row, ...patch }).redo, true);
   assert.equal(sparse({ ...row, motion: motion(0.8, 0.4) }).redo, false);
 });
+
+import { PeopleMonitor, PeopleTracker } from '../src/core/people.js';
+const pair = (x, y) => [pose(x, 0.35), pose(y, 0.35)];
+
+test('simultaneous trajectories survive reordering and crossings, never duplicating a pose', () => {
+  const tracker = new PeopleTracker();
+  for (const [i, x] of [0.15, 0.29, 0.44, 0.59, 0.73].entries()) {
+    const bodies = pair(x, 1 - x);
+    const { visible } = tracker.step(i / 5, { bodies: i % 2 ? bodies.reverse() : bodies });
+    assert.equal(visible.length, 2);
+    assert.equal(visible[0].id, 1);
+    assert.equal(visible[0].body.x, x);
+    assert.notEqual(visible[0].index, visible[1].index);
+  }
+  assert.equal(
+    tracker.step(1, { bodies: [pose(0.74, 0.35), pose(0.745, 0.35)] }).visible.length,
+    1,
+  );
+});
+test('a tie breaks evidence instead of giving one observation to both people', () => {
+  const tracker = new PeopleTracker();
+  tracker.step(0, { bodies: pair(0.35, 0.65) });
+  const result = tracker.step(0.2, { bodies: [pose(0.5, 0.35)] });
+  assert.equal(result.ambiguous, true);
+  assert.deepEqual(result.visible, []);
+  assert.ok(tracker.tracks.every((p) => p.history.every((r) => !r.body)));
+});
+test('missed observations are never displayed as estimated joints, short gaps retain the ID', () => {
+  const tracker = new PeopleTracker();
+  tracker.step(0, { bodies: pair(0.2, 0.8) });
+  const next = tracker.step(0.2, { bodies: [pose(0.8, 0.35)] });
+  assert.deepEqual(
+    next.visible.map((p) => p.id),
+    [2],
+  );
+  assert.deepEqual(
+    tracker.step(0.4, { bodies: pair(0.8, 0.2) }).visible.map((p) => p.id),
+    [1, 2],
+  );
+  for (let i = 3; i <= 8; i++) tracker.step(i / 5, { bodies: [pose(0.8, 0.35)] });
+  assert.deepEqual(
+    tracker.step(1.8, { bodies: pair(0.8, 0.2) }).visible.map((p) => p.id),
+    [2, 3],
+  );
+  for (const t of [3, 2, 2])
+    assert.ok(tracker.step(t, { bodies: pair(0.8, 0.2) }).visible[0].id > 3);
+  assert.throws(() => tracker.step(NaN, { bodies: [] }));
+});
+test('two independent falls can both be confirmed at the same instant', () => {
+  const monitor = new PeopleMonitor();
+  const falls = [];
+  for (let i = 0; i < 9; i++) {
+    const bodies = [0.2, 0.8].map((x) => (i < 2 ? pose(x, 0.35) : pose(x, 0.55, 0.12)));
+    const { events } = monitor.step(i / 5, { bodies, events: [] }, i === 8);
+    falls.push(...events);
+  }
+  assert.deepEqual(
+    falls.map((e) => e.person),
+    [1, 2],
+  );
+  assert.equal(falls[0].at, falls[1].at);
+});
+test('repeated images and an unrelated handoff cannot combine into a fall', () => {
+  const tracker = new PeopleTracker();
+  for (let i = 0; i < 12; i++) {
+    const bodies = i < 4 ? [pose(0.15, 0.34)] : [pose(0.8, 0.67, 0.1)];
+    const res = tracker.step(i / 5, { bodies, motion: motion(0.8, 0.67) }, i === 11);
+    assert.equal(res.events.length, 0);
+    if (i === 4) assert.equal(res.visible[0].id, 2);
+  }
+});
+test('only one track owns local motion and a third person cannot overwrite the first two', () => {
+  const tracker = new PeopleTracker();
+  tracker.step(0, { bodies: pair(0.2, 0.8) });
+  tracker.step(0.2, { bodies: [...pair(0.2, 0.8), pose(0.55, 0.3)], motion: motion(0.22, 0.4) });
+  assert.equal(tracker.tracks.length, 2);
+  assert.equal(tracker.tracks.filter((p) => p.history.at(-1).motion).length, 1);
+  assert.equal(new PeopleTracker(1).step(0, { bodies: pair(0.2, 0.8) }).visible.length, 1);
+  assert.throws(() => new PeopleTracker(3));
+});
+test('scene events survive, duplicate alarms are scoped to each person', () => {
+  const m = new PeopleMonitor(),
+    bodies = pair(0.2, 0.8);
+  const zone = { kind: 'zone' },
+    move = { kind: 'move' },
+    review = { kind: 'review' };
+  const fall = { kind: 'fall', at: 0 };
+  assert.deepEqual(
+    m.step(0, { bodies, events: [fall, move, zone, review], selected: bodies[0] }).events,
+    [fall, move, zone, review],
+  );
+  m.tracker.step = () => ({
+    events: [1, 2].map((person) => ({ kind: 'fall', person, at: 0.2 })),
+    visible: [],
+  });
+  assert.deepEqual(m.step(0.2, { bodies, events: [move] }).events, [
+    { kind: 'fall', person: 2, at: 0.2 },
+    move,
+  ]);
+});
+
+import { extend, evaluateClip } from '../scripts/report-people.js';
+test('replay requires the full candidate set including recovered observations', () => {
+  const b = pose(0.2, 0.4),
+    q = { body: b, candidates: 2, crop: false };
+  assert.throws(() => extend(q, null));
+  assert.throws(() => extend(q, { bodies: [b], searched: false }));
+  assert.throws(() => extend({ ...q, candidates: 1 }, { bodies: [b], searched: false }));
+  assert.throws(() => evaluateClip({ id: 'x', rows: [] }, { id: 'y' }));
+});
+test('two isolated glimpses of a bystander are insufficient for a multi-person event', () => {
+  const tracker = new PeopleTracker();
+  const alerts = [];
+  for (let i = 0; i <= 5; i++) {
+    const bodies = [i < 2 ? pose(0.25, 0.35) : pose(0.25, 0.55, 0.12)];
+    if ([0, 5].includes(i)) bodies.push(pose(0.8, 0.35));
+    alerts.push(...tracker.step(i / 5, { bodies }).events);
+  }
+  assert.deepEqual(alerts, []);
+});

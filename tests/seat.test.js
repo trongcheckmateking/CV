@@ -186,3 +186,17 @@ test('seat dashboard checks denominators, separates participants and omits priva
     }),
   );
 });
+
+import { maskJobs } from '../scripts/audit-seat-mask.js';
+
+test('edge controls pair each chair fall with normal sitting by the same subject', () => {
+  const jobs = maskJobs();
+  const subjects = [2, 3, 4, 5, 6, 8, 9, 13, 14, 15, 16, 17];
+  assert.equal(jobs.length, 24);
+  for (const subject of subjects) {
+    assert.deepEqual(
+      jobs.filter((j) => j.subject === subject).map((j) => j.activity),
+      [5, 8],
+    );
+  }
+});

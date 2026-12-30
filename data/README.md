@@ -307,3 +307,12 @@ node scripts/audit-seat.js report
 ```
 
 Chạy ở 3 và 8 mẫu/giây trên cả hai góc của toàn bộ 12 ca từ ghế và năm ca có nhãn ngắn ở S2–S9, S13–S17. Dùng lại mốc 5 mẫu/giây đã đo. Tổng cộng 102 lượt theo video và nhịp. `coverage` dùng [định nghĩa vùng phải có sẵn](../scripts/audit-pose-region.js) để đếm mẫu trong khoảng nhãn. Vùng này chỉ dùng phân tích lỗi sau khi chấm, không phải đầu vào quyết định.
+
+Để kiểm tra ảnh hưởng của hai mép ảnh, chạy thêm phép đối chứng dưới đây sau khi chấm xong.
+
+```sh
+node scripts/audit-seat-mask.js capture
+node scripts/audit-seat-mask.js report
+```
+
+Chọn 12 người có đủ video ngã từ ghế và ngồi bình thường ở góc 2 trong ba nhóm trên, tổng cộng 24 video. Mỗi video được chạy qua ứng dụng ba lần tại 5 mẫu/giây. Giữ nguyên 50 ảnh đã giải mã của lượt đầu trong bộ nhớ, dùng lại lần lượt với dải xám rộng 45 trong 224 cột ở mép trái hoặc phải. Chỉ lưu mã và mốc báo vào `runs/v11/mask`. Có thể chia việc với `capture 1 3`, `capture 2 3` và `capture 3 3` trước khi chạy `report`. Dải che thay đổi cả tư thế lẫn vùng chuyển động nên không dùng để xác nhận danh tính. Ứng dụng mặc định luôn dùng toàn khung.

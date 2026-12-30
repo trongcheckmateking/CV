@@ -17,12 +17,14 @@ export function inputs(set) {
   if (set === 'new') return heldOut();
   if (set === 'squat')
     return Array.from({ length: 10 }, (_, i) => ({ id: 'squat-' + i, fall: false }));
+  if (set === 'exercise')
+    return ['w1', 'w2', 'w3', 'w4'].map((file) => ({ id: 'squat-' + file, fall: false }));
   if (set === 'rates')
     return cohort('up').filter((c) =>
       ['up-s11-a4-c2', 'up-s12-a1-c2', 'up-s10-a2', 'up-s10-a5'].includes(c.id),
     );
   if (set === 'dev') return [...cohort('up'), ...cohort('urfd'), ...cohort('montreal')];
-  throw Error('Chọn dev, rates, squat hoặc new.');
+  throw Error('Chọn dev, rates, squat, exercise hoặc new.');
 }
 
 async function bundle() {

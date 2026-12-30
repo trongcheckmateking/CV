@@ -192,3 +192,24 @@ Chỉ số phần bắt đầu từ 1. Khi chia 44 phần, mỗi phần ứng v�
 `baseline` là bản 0.8, `current` là 0.9. Tổng hợp ở `groups`, theo người ở `subjects`, theo hoạt động ở `activities`. Trong `joint`, thứ tự là không góc nào, chỉ góc 1, chỉ góc 2, cả hai góc. `delay` là số giây từ cuối nhãn tới mốc đầu khớp, giá trị âm nằm trước cuối nhãn. Montréal đếm báo thừa theo sự kiện. Đo tốc độ sau khi dừng các việc khác bằng `npm run benchmark -- data/external/up-s12-a2-c1.mp4 pose zoom posture` và thay `posture` bằng `stable` để đo 0.9.
 
 Khi đã có đúng 43 cặp hợp lệ của đợt 0.9, chạy `node scripts/render-stability.js` rồi mở `dist/SafeVision-0.9-results.html` ngoại tuyến. Đổi phiên bản và cách chấm để đối chiếu theo người hoặc theo hoạt động. Trang chỉ chứa số đếm tổng hợp. Công cụ dừng nếu thiếu cặp khác hoặc thiếu nhãn thời gian cần thiết.
+
+### Thử thêm động tác thể dục
+
+Phép thăm dò bổ sung sau khi khóa mã, tách riêng khỏi UP-Fall và video tạo bằng AI. Chọn ảnh động và video không có âm thanh minh họa người tập ngồi xổm trên Wikimedia Commons. Loại hai hoạt họa chỉ có đường viền người trước khi chấm. Giữ trọn một lượt của mỗi tệp, kể cả đoạn dựng có nhịp thấp. Dùng cả bốn làm ca âm theo nội dung. Dữ liệu gốc và bản chuyển mã chỉ lưu cục bộ.
+
+| Đầu ra | Tư liệu và tác giả | Ngày của tệp (UTC) | Giấy phép | Số mẫu |
+|---|---|---|---|---:|
+| w1 | [Agachamento.gif](https://commons.wikimedia.org/wiki/File:Agachamento.gif) · PDI Student | 2022-06-09 | [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) | 41 |
+| w2 | [Bodyweight Squats.gif](https://commons.wikimedia.org/wiki/File:Bodyweight_Squats.gif) · Danielflefil | 2025-02-27 | CC BY-SA 4.0 | 14 |
+| w3 | [Squats 01.gif](https://commons.wikimedia.org/wiki/File:Squats_01.gif) · Zimmermanns | 2013-08-14 | [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) | 25 |
+| w4 | [Squat - exercise demonstration video.webm](https://commons.wikimedia.org/wiki/File:Squat_-_exercise_demonstration_video.webm) · FitnessScape | 2025-03-19 | CC BY 3.0 | 36 |
+
+Với từng tệp, thay đường dẫn đầu vào và đổi tên đầu ra từ w1 đến w4. Dùng FFmpeg 7.1.5, giữ tỷ lệ hình, lấy mẫu ở 5 FPS, cạnh dài 320 điểm ảnh, bỏ âm thanh. Mỗi bản chạy trên cùng dãy ảnh trong bộ nhớ. Lệnh tổng hợp dùng khóa `5-squat` trong từng tập riêng.
+
+```sh
+ffmpeg -i "data/squat/Agachamento.gif" -an -vf "fps=5,scale=320:320:force_original_aspect_ratio=decrease:force_divisible_by=2" -c:v libx264 -crf 16 -g 5 -threads 1 -pix_fmt yuv420p data/squat/w1.mp4
+node scripts/stability-study.js exercise
+node scripts/report-stability.js exercise
+```
+
+Ba GIF có thể lặp ảnh hoặc được biên tập. Không coi nhịp phát là vận tốc thật. Đây là cảnh tập thể dục có chủ đích, chưa có ca buộc dây giày hoặc quỳ nhanh tự nhiên.

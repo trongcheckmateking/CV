@@ -1,3 +1,4 @@
+import { SeatRule } from '../core/seat.js';
 import { KneeRule } from '../core/knee.js';
 import { StabilityRule } from '../core/stability.js';
 import { nearRival } from '../core/reacquire.js';
@@ -68,6 +69,7 @@ export async function* analyze(
     usePosture = false,
     useStability = false,
     useKnee = false,
+    useSeat = false,
     refineFocus = true,
     reacquire = true,
     useZoom = false,
@@ -84,6 +86,7 @@ export async function* analyze(
   const recover = usePose && useZoom ? makeRecovery(raw) : null;
   const stable = usePose && usePosture && useStability ? new StabilityRule() : null;
   const knee = stable && useKnee ? new KneeRule() : null;
+  const seat = knee && useSeat ? new SeatRule() : null;
   const focus =
     usePose && useFocus
       ? new PoseFocus(refineFocus, !!recover && refineFocus && reacquire, !!stable)
@@ -213,6 +216,17 @@ export async function* analyze(
           );
           result.kneePending = knee.pending != null;
           if (knee.cleared != null) result.clearedAt = knee.cleared;
+          if (seat) {
+            result.kneeAlert = result.events.find((e) => e.kind === 'fall');
+            result.events = seat.step(t, {
+              ...observation,
+              shape,
+              events: result.events,
+              candidates: candidateCount,
+              pending: result.kneePending,
+              cleared: knee.cleared != null,
+            });
+          }
         }
       }
     }

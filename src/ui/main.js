@@ -30,6 +30,7 @@ function selected() {
     reacquire,
     useStability,
     useKnee: useStability && $('knee').checked,
+    useSeat: useStability && $('knee').checked && $('seat').checked,
     usePosture: reacquire && $('posture').checked,
     useZoom: $('pose').checked && $('zoom').checked,
     useSecondary: $('pose').checked && $('zoom').checked && $('secondary').checked,
@@ -80,6 +81,7 @@ function controls() {
     'posture',
     'stability',
     'knee',
+    'seat',
     'track',
     'category',
     'rate',
@@ -89,6 +91,7 @@ function controls() {
     $(k).disabled = busy;
   $('focusInfo').hidden = !$('pose').checked;
   $('rescueLabel').hidden = !$('focus').checked || !$('zoom').checked;
+  $('seatLabel').hidden = !selected().useKnee;
   $('kneeLabel').hidden = !selected().useStability;
   $('stabilityLabel').hidden = !selected().usePosture;
   $('postureLabel').hidden = !selected().reacquire;
@@ -286,6 +289,7 @@ for (const k of [
   'posture',
   'stability',
   'knee',
+  'seat',
   'track',
   'category',
 ])
@@ -510,7 +514,7 @@ function appendEvent(e) {
   };
   $('events').appendChild(node);
 }
-function compareFalls(prior, previous, v04, v07, v08, v09, cleared) {
+function compareFalls(prior, previous, v04, v07, v08, v09, v10, cleared) {
   const filtered = $('cleared');
   filtered.replaceChildren();
   filtered.hidden = !cleared.length;
@@ -534,17 +538,19 @@ function compareFalls(prior, previous, v04, v07, v08, v09, cleared) {
     }
   }
   const current = events.filter((e) => e.kind === 'fall');
-  $('compareHint').textContent = reviewed.useKnee
-    ? 'Bản 0.9 và 0.10 dùng cùng tư thế và chuyển động. Chọn mốc báo đầu để đối chiếu. Kiểm tra lại cả các cảnh đã lọc.'
-    : reviewed.useStability
-      ? 'Các luật dùng cùng quỹ đạo của 0.9. Tắt kiểm tra ngồi xổm và bám người để chạy lại toàn bộ bản 0.8.'
-      : reviewed.usePosture
-        ? 'Hai bản dùng cùng các mẫu tư thế. Chọn mốc để xem lại cảnh báo đầu tiên của mỗi bản.'
-        : reviewed.useFocus
-          ? reviewed.reacquire
-            ? 'Tắt “Tìm lại khi mất dấu” và phân tích lại để đối chiếu với 0.6.'
-            : 'Đang bám một người. Tắt bám người để so sánh các phiên bản 0.2–0.5.'
-          : 'Chọn mốc để xem khung hình lúc báo. Các bản dùng cùng video và nhịp lấy mẫu.';
+  $('compareHint').textContent = reviewed.useSeat
+    ? 'Bản 0.10 và 0.11 dùng cùng tư thế và chuyển động. Chọn mốc để xem lúc mỗi bản báo nghi ngã.'
+    : reviewed.useKnee
+      ? 'Bản 0.9 và 0.10 dùng cùng tư thế và chuyển động. Chọn mốc báo đầu để đối chiếu. Kiểm tra lại cả các cảnh đã lọc.'
+      : reviewed.useStability
+        ? 'Các luật dùng cùng quỹ đạo của 0.9. Tắt kiểm tra ngồi xổm và bám người để chạy lại toàn bộ bản 0.8.'
+        : reviewed.usePosture
+          ? 'Hai bản dùng cùng các mẫu tư thế. Chọn mốc để xem lại cảnh báo đầu tiên của mỗi bản.'
+          : reviewed.useFocus
+            ? reviewed.reacquire
+              ? 'Tắt “Tìm lại khi mất dấu” và phân tích lại để đối chiếu với 0.6.'
+              : 'Đang bám một người. Tắt bám người để so sánh các phiên bản 0.2–0.5.'
+            : 'Chọn mốc để xem khung hình lúc báo. Các bản dùng cùng video và nhịp lấy mẫu.';
   const suffix = reviewed.useZoom ? ' · Tìm xa' : '';
   for (const [id, list, version] of [
     ['prior', prior, 'v0.2'],
@@ -553,31 +559,36 @@ function compareFalls(prior, previous, v04, v07, v08, v09, cleared) {
     ['v07', v07, reviewed.useStability ? 'Luật 0.7' : 'v0.7 · Tìm lại'],
     ['v08', v08, 'Luật 0.8'],
     ['v09', v09, 'v0.9 · Ổn định'],
+    ['v10', v10, 'v0.10 · Chống gối'],
     [
       'current',
       current,
-      reviewed.useKnee
-        ? 'v0.10 · Chống gối'
-        : reviewed.useStability
-          ? 'v0.9 · Ổn định'
-          : reviewed.usePosture
-            ? 'v0.8 · Khụy gối'
-            : reviewed.useFocus
-              ? reviewed.reacquire
-                ? 'v0.7 · Tìm lại'
-                : 'v0.6 · Bám người'
-              : 'v0.5' +
-                (reviewed.useZoom ? (reviewed.useSecondary ? ' · 2 vùng' : ' · 1 vùng') : ''),
+      reviewed.useSeat
+        ? 'v0.11 · Ghế và ngã nhanh'
+        : reviewed.useKnee
+          ? 'v0.10 · Chống gối'
+          : reviewed.useStability
+            ? 'v0.9 · Ổn định'
+            : reviewed.usePosture
+              ? 'v0.8 · Khụy gối'
+              : reviewed.useFocus
+                ? reviewed.reacquire
+                  ? 'v0.7 · Tìm lại'
+                  : 'v0.6 · Bám người'
+                : 'v0.5' +
+                  (reviewed.useZoom ? (reviewed.useSecondary ? ' · 2 vùng' : ' · 1 vùng') : ''),
     ],
   ]) {
     $(id).hidden =
-      id === 'v09'
-        ? !reviewed.useKnee
-        : id === 'v08'
-          ? !reviewed.useStability
-          : id === 'v07'
-            ? !reviewed.usePosture
-            : reviewed.useFocus && id !== 'current';
+      id === 'v10'
+        ? !reviewed.useSeat
+        : id === 'v09'
+          ? !reviewed.useKnee
+          : id === 'v08'
+            ? !reviewed.useStability
+            : id === 'v07'
+              ? !reviewed.usePosture
+              : reviewed.useFocus && id !== 'current';
     if ($(id).hidden) continue;
     const row = $(id).cells;
     row[0].textContent = version;
@@ -624,6 +635,7 @@ $('start').onclick = async () => {
     v07 = [],
     v08 = [],
     v09 = [],
+    v10 = [],
     cleared = [];
   let waitingForReturn = false;
   if (reviewed.category) $('moveCount').textContent = '0';
@@ -670,6 +682,7 @@ $('start').onclick = async () => {
         });
       if (result.baselineAlert) v07.push(result.baselineAlert);
       if (result.postureAlert) v08.push(result.postureAlert);
+      if (result.kneeAlert) v10.push(result.kneeAlert);
       if (result.stabilityAlert) v09.push(result.stabilityAlert);
       if (result.clearedAt != null) cleared.push(result.clearedAt);
       waitingForReturn = !!result.kneePending;
@@ -725,7 +738,7 @@ $('start').onclick = async () => {
     );
     if (!stop) bar.value = 1;
     if (usePose && !stop)
-      compareFalls(prior, previous, distant ? v04 : previous, v07, v08, v09, cleared);
+      compareFalls(prior, previous, distant ? v04 : previous, v07, v08, v09, v10, cleared);
   } catch (err) {
     console.error(err);
     message(err.message, true);

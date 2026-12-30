@@ -29,6 +29,7 @@ export function eventCSV(events, reviewed) {
       'xet_khuy_goi_va_cui_nhat_do',
       'kiem_tra_ngoi_xom_va_bam_nguoi',
       'nga_chong_goi_khi_khuat_chan',
+      'nga_tu_ghe_va_nga_nhanh',
     ],
   ];
   const box = reviewed.zone;
@@ -60,6 +61,13 @@ export function eventCSV(events, reviewed) {
           !!reviewed.usePosture &&
           !!reviewed.useStability &&
           !!reviewed.useKnee,
+      ),
+      Number(
+        !!reviewed.usePose &&
+          !!reviewed.usePosture &&
+          !!reviewed.useStability &&
+          !!reviewed.useKnee &&
+          !!reviewed.useSeat,
       ),
     ]);
   }

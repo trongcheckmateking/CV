@@ -1,6 +1,6 @@
 {
   "name": "safevision-cv",
-  "version": "0.10.0",
+  "version": "0.11.0",
   "private": true,
   "type": "module",
   "description": "Offline video review for suspected falls, tracked item movement and persistent region changes",

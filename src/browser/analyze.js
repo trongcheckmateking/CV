@@ -1,4 +1,5 @@
 import { nearRival } from '../core/reacquire.js';
+import { posture, PostureRule } from '../core/posture.js';
 import { torso } from '../core/fall.js';
 import { PoseFocus, poseCandidates } from '../core/focus.js';
 import { patchReader } from './reacquire.js';
@@ -62,6 +63,7 @@ export async function* analyze(
     category,
     inspectFrame,
     useFocus = false,
+    usePosture = false,
     refineFocus = true,
     reacquire = true,
     useZoom = false,
@@ -111,6 +113,7 @@ export async function* analyze(
     rate,
     aspect: raw.width / raw.height,
   });
+  const context = usePose && usePosture ? new PostureRule() : null;
   const began = performance.now();
   for (let i = 0; i / rate < Math.min(video.duration, limit) && !isStopped(); i++) {
     const t = i / rate;
@@ -174,10 +177,22 @@ export async function* analyze(
       shape,
       useSecondary ? secondary : null,
     );
-    if ((i + 1) / rate >= video.duration) {
+    const end = (i + 1) / rate >= video.duration;
+    if (end) {
       const pending = session.fall?.finish(video.duration);
       if (pending) result.events.push(pending);
     }
+    if (context)
+      result.events = context.step(
+        t,
+        {
+          body: posture(recoveredPoints ?? points, session.aspect),
+          reset: targetReset,
+          motion,
+          events: result.events,
+        },
+        end,
+      );
     const timing = {
       loadMs,
       decode: decoded - start,

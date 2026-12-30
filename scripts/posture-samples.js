@@ -7,7 +7,7 @@ import { prepareRGB } from './urfd-input.js';
 import { withApp } from './browser.js';
 import { fallWindows } from './mcf-labels.js';
 
-export function cohort(set) {
+export function cohort(set, readPairs = paired) {
   if (set === 'montreal') {
     const result = [];
     for (const camera of [2, 7, 8])
@@ -24,7 +24,7 @@ export function cohort(set) {
   }
   if (set === 'urfd') return regression().filter((c) => !c.id.startsWith('up-'));
   if (!['up', 'rates'].includes(set)) throw Error('Chọn up, rates, urfd hoặc montreal.');
-  const items = [...paired(), ...regression().filter((c) => c.id.startsWith('up-'))];
+  const items = [...readPairs(), ...regression().filter((c) => c.id.startsWith('up-'))];
   const priority = (c) => (/\-a(2|9)(-|$)/.test(c.id) ? 0 : 1);
   return items
     .filter((c) => set === 'up' || !priority(c))

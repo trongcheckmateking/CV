@@ -265,3 +265,14 @@ Bảng trên web cho đối chiếu mốc báo 0.10 với 0.11. Tắt tùy chọ
 5. **Ghép báo và phát lại.** PeopleMonitor lọc trùng trong 2,4 giây theo quỹ đạo, có thể giữ hai cảnh báo của hai người cùng lúc. Báo toàn cảnh không được gắn mã theo phỏng đoán. Vị trí người ưu tiên dựa vào báo mới hoặc chuyển động gần đây, có thể tạm khuất. Ứng dụng vẽ số và màu cho từng tư thế đang thấy. CSV bổ sung `bam_hai_nguoi` và `ma_quy_dao`. Mã chỉ có ý nghĩa trong lần phân tích, có thể đổi khi bị che khuất. Bộ theo dõi đồ vật vẫn chạy riêng.
 
 [Tái lập và đối chiếu vị trí](../data/README.md#đo-bản-012)
+
+## Cúi nhặt đồ và bám lại ở bản 0.13
+
+Khi bật đủ nhánh 0.12, mỗi bước xử lý lấy kết quả gốc từ [PeopleMonitor](../src/core/people.js), thử nối số quỹ đạo, kiểm tra thêm ngã gián đoạn rồi xét đứng lại. Không chạy thêm mô hình. Có thể tắt **Lọc cúi nhặt đồ và bám lại sau khuất** để giữ kết quả gốc.
+
+1. [RelinkRule](../src/core/relink.js) giữ số quỹ đạo hiển thị qua một lần thay mã gốc nếu hai lần thấy người cách nhau trên 0,8 đến 1,2 giây. Chỉ nối một cặp duy nhất ở cả hai phía. Từ chối khi có dấu hiệu tranh chấp, vị trí bị chiếm, tỷ lệ kích thước quá 1,9 hoặc dịch ngang quá 1,15 lần độ dài thân tham chiếu. Cần hai mẫu chuyển động đủ gần đường nối trong khoảng trống, trừ khi cả hai tư thế đều thẳng và cùng vị trí. Không dựng xương ở khung thiếu. Mã hiển thị và lịch sử ngã gián đoạn được giữ, các luật gốc của 0.12 vẫn khởi tạo lại khi hết hạn.
+2. Nhánh `landing` kiểm tra lịch sử 1,8 giây, kể cả khi mã gốc chưa đổi. Từ một tư thế thẳng, thân hạ ít nhất 1,5 lần chiều dài thân lớn hơn ở hai đầu. Cần hai mẫu mất tư thế có chuyển động gần đường nối và hai mẫu liền nhau cho thấy vai thấp hơn hông, gối cao hơn hông, mắt cá cao hơn gối. Không bổ sung khi có báo cùng người hoặc báo toàn cảnh trong 2,4 giây gần nhất.
+3. [ReturnRule](../src/core/return.js) chỉ xem xét một báo `tilt`, `collapse`, `knee` hoặc `descent` khi thấy cùng người cúi tại chỗ, tay hạ tới gần gối, bàn chân ít dịch và trước đó đứng ổn định. Báo toàn cảnh cần khớp đúng một thân gần tư thế được chọn. Chờ tối đa ngưỡng 1,2 giây, xét tại từng mẫu. Chỉ hủy khi có hai mẫu đứng lại gần tư thế ban đầu. Mất dấu, không rõ người, hạ tiếp hoặc hết video mà chưa xác nhận thì phát ở mốc đang xét. Nếu có báo mới của cùng người, giữ báo mới. Nếu thời gian lùi hoặc lặp, bỏ trạng thái chờ cũ.
+4. Bảng so sánh giữ mốc cũ kể cả khi đã lọc. CSV thêm `loc_cui_va_bam_lai` và `cho_tu_giay` cho báo phát muộn, JSON đo tốc độ có `useRecovery`. Nối số có thể nhầm khi hai người thay chỗ nhau. Một cú ngã nhẹ rồi đứng dậy ngay có thể bị lọc. Không dùng kết quả trống để kết luận an toàn.
+
+[Xem cách đo 0.13](../data/README.md#đo-bản-013)

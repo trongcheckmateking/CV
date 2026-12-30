@@ -346,3 +346,22 @@ Tạo nhãn cục bộ trước khi xem dự đoán. Tại Trial1, lấy mọi m
 Lưu `runs/v12/ref.json` và `runs/v12/ref2.json` dạng đối tượng. Mỗi khóa là mã video bỏ đuôi, giá trị là mảng theo thời gian. Mỗi phần tử có `i` (chỉ số từ 0), `actor` và `other` (mỗi hộp là bốn số pixel trái, trên, phải, dưới). Chạy `node scripts/audit-people.js 1` và `node scripts/audit-people.js 2`. Đếm trúng người diễn trước khi xét người bên cạnh nếu xét mọi quỹ đạo. `atAlert` chỉ xét báo có mã đúng tại mẫu đã đánh dấu. Không dùng nhãn vùng để phân tích video. Hộp riêng không phát hành nên người đánh dấu khác có thể cho số đếm khác.
 
 Sau khi có cả hai tệp nhãn vùng, đủ 36 cặp Trial2 và kết quả các bước trên, chạy `node scripts/render-people.js` để tạo `dist/SafeVision-0.12-results.html`. Tệp chỉ chứa số đếm tổng hợp. Mở ngoại tuyến và chọn nhóm, cấu hình, cách tính thời điểm. Phần vị trí dùng hai tập mẫu cố định.
+
+## Đo bản 0.13
+
+Dựng ứng dụng và hoàn thành [bước 0.12](#đo-bản-012) trước. Giữ nguyên các quan sát của 531 đầu vào đã biết. Chuẩn bị Trial3 giống Trial2, dùng `pairInputs(N,A,3)` và thư mục `Trial3`. Khi đo, S13 hoạt động 8 thiếu metadata nên loại cả cặp. Không thay người. Tệp video mới có hậu tố `-t3.mp4`.
+
+```sh
+node scripts/report-recovery.js prior new unseen dev exercise squat fitness t2
+node scripts/people-study.js capture 3
+node scripts/report-recovery.js
+node scripts/audit-recovery.js
+node scripts/render-recovery.js
+npm run benchmark -- data/external/up-s12-a5-c2.mp4 pose zoom people
+npm run benchmark -- data/external/up-s12-a5-c2.mp4 pose zoom recovery
+```
+
+- Lệnh trích dùng nhánh 0.12 và lưu cả sự kiện gốc vào `runs/v12/direct`. Báo cáo chấm lại các cấu hình trên cùng tư thế và chuyển động. Lệnh sẽ dừng nếu mốc, loại hoặc mã báo đối chứng của lần 2 hoặc 3 lệch so với luồng trình duyệt. Tên nhóm `t2`, `t3` là hai lần quay sau. `baseline` là 0.12, `pickup` chỉ thêm kiểm tra đứng lại, `relink` chỉ thêm nối mã và xét ngã gián đoạn, `current` bật cả hai.
+- Để thử mất tư thế, cần thêm nhãn vùng cục bộ. Từ `runs/v12/ref2.json`, giữ ba mốc mỗi video và bổ sung mọi mẫu từ 0 đến mốc cuối, sắp xếp theo chỉ số. Lưu thành `runs/v13/boxes.json` cùng định dạng. Ước lượng tâm vai–hông trên dải ảnh thu nhỏ 84 × 84 rồi quy về ảnh 224 × 224. Dùng hộp 40 × 48 cho người diễn, giữ vùng người ngồi cạnh. Có thể đánh dấu khác nhau giữa người chấm. Các hộp chỉ dùng trong thí nghiệm.
+- Trước mốc `i`, bỏ mọi ứng viên có tâm trong hộp người diễn tại từng mẫu từ `i-k` đến `i-1`. Đối chiếu mã ở `i-k-1` và `i`. Theo thứ tự, bỏ lượt quá sớm, thiếu người duy nhất được bám rõ trước khoảng trống, không xóa được tư thế nào hoặc thiếu quan sát tại đích. Nếu có quan sát nhưng bộ bám không xuất đúng một người ở đích thì ghi thiếu. Mã cũ rơi vào hộp người bên cạnh được ghi riêng.
+- Bảng `dist/SafeVision-0.13-results.html` tổng hợp 134, 36, 35 cặp theo từng lần quay và phép thử bỏ tư thế. Mở trực tiếp để đổi cấu hình, nhóm và cách chấm. Đo tốc độ thêm trên `up-s4-a5-c2.mp4`, chạy tuần tự khi máy rảnh.

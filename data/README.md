@@ -111,3 +111,37 @@ Ba lệnh đo hỗ trợ chia việc theo số thứ tự bắt đầu từ 1 v�
 Trong `runs/v07/`, mỗi JSON chứa mã clip, số mẫu, các cảnh báo và mã kiểm tra FNV-1a 32 bit của từng ảnh RGBA. Mã này dùng để phát hiện thay đổi khi giải mã, có thể trùng giữa hai ảnh khác nhau. Chỉ các clip ngã góc 2 mới có sáu nhãn vùng. Lệnh chấm so sánh v07 với v06 rồi repeat với v07. Các trường `changedDecision`, `changedTimes`, `changedMode` của hai hàng 0.7 so sánh giữa hai lượt 0.7. Dãy `pairs.falls` theo thứ tự cả hai bỏ sót, chỉ góc 1, chỉ góc 2, cả hai báo.
 
 Phép thử bổ sung `replay-reacquisition.js` giải mã một lần cho mỗi clip URFD ngắn, giữ trong RAM tối đa 100 ảnh RGB có kênh alpha. Ở mỗi mốc nó đặt lại cùng điểm ảnh trước mọi bước xử lý, chạy theo thứ tự 0.6, 0.7, 0.7, 0.6. Có thể truyền các mã như `fall-14 adl-16`. Chỉ dùng để tìm nguyên nhân khác biệt, không tính các lượt này vào bảng điểm chính hoặc đo tốc độ.
+
+## Đo bản 0.8
+
+Dùng [đề cương đã chốt](../experiments/v0.8-protocol.md). Chuẩn bị MP4 và nhãn như 0.7. Với Montréal cần các MP4 `data/mcf/chuteNN-camK.mp4` tạo theo quy trình của 0.5, đủ 24 kịch bản góc 2 và kịch bản 4, 15, 16, 17, 23, 24 của góc 7 và 8. Chạy ở gốc repo, sau khi cài phụ thuộc và chuẩn bị Chrome cùng FFmpeg.
+
+```sh
+npm run build
+node scripts/posture-samples.js up 5
+node scripts/posture-samples.js urfd 5
+node scripts/posture-samples.js montreal 5
+node scripts/posture-samples.js rates 3
+node scripts/posture-samples.js rates 8
+node scripts/report-posture.js up
+node scripts/report-posture.js urfd
+node scripts/report-posture.js montreal
+node scripts/report-posture.js rates
+```
+
+Lượt đầu chạy trong Chromium ngoại tuyến. Bản 0.7 tạo quan sát và mốc báo. Công cụ chấm lần lượt bản gốc, chỉ xét khụy gối, chỉ xét đứng lại và bản đầy đủ trên cùng chuỗi. `up` gồm 66 video. `rates` chỉ gồm 12 video hoạt động 2 và 9, lệnh chấm xuất một dòng JSON cho mỗi nhịp. Có thể chia thành nhiều phần, ví dụ thêm `1 3`, `2 3`, `3 3` sau nhịp lấy mẫu, chạy đủ trước khi tổng hợp. Máy yếu nên chạy tuần tự.
+
+```sh
+node scripts/posture-samples.js up 5 1 1 live
+node scripts/report-posture.js up live
+node scripts/check-posture.js
+node scripts/report-posture.js up ui
+npm run benchmark -- data/external/up-s12-a2-c1.mp4 pose zoom rescue
+npm run benchmark -- data/external/up-s12-a2-c1.mp4 pose zoom posture
+```
+
+`live` giải mã lại video đã ghi bằng mã phân tích 0.8 rồi so mốc, không truy cập camera trực tiếp. `ui` so số báo và mốc báo đầu của từng bản trên trang HTML đóng gói. Khi có khác biệt do giải mã cần giữ điểm lượt đầu. Chỉ bật từng phép đo hiệu năng khi máy đã rảnh.
+
+- `joint` liệt kê số cặp theo thứ tự cả hai im lặng, chỉ góc 1, chỉ góc 2, cùng báo. `zones` đếm riêng 60 vị trí, chỉ ở góc 2. `changes` giữ mốc thay đổi. `waits` cho biết thời gian chờ và có hủy sau khi đứng lại hay không.
+- UP-Fall và URFD chấm theo clip. Với nhóm ghép cặp có thêm điểm theo thời gian. Montréal chỉ chấm theo sự kiện. `timed` dùng cửa sổ mở rộng, `strict` dùng nhãn gốc, `extra` đếm báo ngoài cửa sổ hoặc trùng, `review` không tính là ngã.
+- Mỗi lần chạy sẽ ghi lại tệp cùng tên trong `runs/v08/`. Lưu riêng bản cũ nếu cần. Thư mục này chứa dữ liệu tư thế riêng. Không thêm vào Git hoặc trao đổi tệp thô.

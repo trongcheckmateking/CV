@@ -56,7 +56,7 @@ export function scorePosture(clip, alerts) {
 function add(group, counts) {
   for (const [k, n] of Object.entries(counts)) group[k] = (group[k] ?? 0) + n;
 }
-function tally(clips, name) {
+export function tally(clips, name) {
   const groups = {},
     pairs = new Map(),
     waits = [];
@@ -89,14 +89,22 @@ function tally(clips, name) {
   return { groups, joint, waits };
 }
 
-export function report(set, rate, ui = false) {
+function markers(trace, clip) {
+  const positions = [3, 6, 9, 12, 15, 20].map((i) => {
+    const { body } = trace.rows[i];
+    return body ? { x: body.x / trace.aspect, y: body.y } : null;
+  });
+  return localize(clip.subject, clip.activity, positions);
+}
+export function report(set, rate, mode) {
+  const liveZones = {};
   const zones = {},
     differences = [],
     changes = [];
   let frames = 0,
     seconds = 0;
   const clips = cohort(set).map((clip) => {
-    const { id, camera, subject, activity, fall } = clip;
+    const { id, camera, fall } = clip;
     const trace = read('runs/v08/' + rate + '/' + id + '.json');
     if (trace.id !== id || trace.rate !== rate) throw Error('Sai tệp ' + id);
     frames += trace.rows.length;
@@ -104,17 +112,21 @@ export function report(set, rate, ui = false) {
     const runs = Object.fromEntries(
       Object.entries(policies).map(([k, o]) => [k, replay(trace, o)]),
     );
-    if (camera === 2 && fall && rate === 5) {
-      const positions = [3, 6, 9, 12, 15, 20].map((i) => {
-        const { body } = trace.rows[i];
-        return body ? { x: body.x / trace.aspect, y: body.y } : null;
-      });
-      add(zones, localize(subject, activity, positions));
-    }
+    const audit = camera === 2 && fall && rate === 5;
+    if (audit) add(zones, markers(trace, clip));
     const before = runs.v07.alerts,
       after = runs.v08.alerts;
     if (String(before) !== String(after)) changes.push({ id, before, after });
-    if (ui) {
+    if (mode === 'live') {
+      const current = read('runs/v08/live/' + rate + '/' + id + '.json');
+      if (current.id !== id || current.rate !== rate || current.duration !== trace.duration)
+        throw Error('Sai lượt chạy lại ' + id);
+      if (audit) add(liveZones, markers(current, clip));
+      runs.live = replay(current, null);
+      if (String(after) !== String(runs.live.alerts))
+        differences.push({ id, expected: after, observed: runs.live.alerts });
+    }
+    if (mode === 'ui') {
       const observed = read('runs/v08/ui/' + id + '.json');
       const expected = [before, after].map((a) => ({ count: a.length, first: a[0] ?? null }));
       if (JSON.stringify(observed) !== JSON.stringify(expected))
@@ -129,13 +141,18 @@ export function report(set, rate, ui = false) {
     seconds: +seconds.toFixed(3),
     zones,
     changes,
-    ui: ui ? { compared: clips.length, differences } : undefined,
+    live:
+      mode === 'live'
+        ? { zones: liveZones, compared: clips.length, differences, ...tally(clips, 'live') }
+        : undefined,
+    ui: mode === 'ui' ? { compared: clips.length, differences } : undefined,
     ...Object.fromEntries(Object.keys(policies).map((k) => [k, tally(clips, k)])),
   };
 }
 if (import.meta.main) {
   const [set = 'up', arg] = process.argv.slice(2);
-  if (arg && (set !== 'up' || arg !== 'ui')) throw Error('Chỉ ghép giao diện cho up ui.');
+  if (arg && arg !== 'live' && !(set === 'up' && arg === 'ui'))
+    throw Error('Chọn live hoặc up ui.');
   for (const rate of set === 'rates' ? [3, 8] : [5])
-    console.log(JSON.stringify(report(set, rate, !!arg)));
+    console.log(JSON.stringify(report(set, rate, arg)));
 }

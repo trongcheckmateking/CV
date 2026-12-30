@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { posture, PostureRule } from '../src/core/posture.js';
 import { cohort } from '../scripts/posture-samples.js';
-import { replay, scorePosture } from '../scripts/report-posture.js';
+import { replay, scorePosture, tally } from '../scripts/report-posture.js';
 
 test('posture uses frame height, visible joints only, no imputation', () => {
   const p = [];
@@ -212,4 +212,24 @@ test('a controlled descent cannot meet the peak speed gate', () => {
     const b = sample(0.2 + d, 0.4 + d, 0.56 + d * 0.5, 0.71, 0.58);
     assert.deepEqual(rule.step(i / 5, frame(b)), []);
   }
+});
+test('two views of a fall count once, with one-sided and two-sided reports separated', () => {
+  const items = [11, 12].flatMap((subject) =>
+    [1, 2].map((camera) => ({
+      clip: {
+        subject,
+        camera,
+        activity: 2,
+        id: 'test',
+        fall: true,
+        interval: { start: 0, end: 1 },
+      },
+      runs: { live: { alerts: subject === 11 || camera === 2 ? [1.2] : [], review: 0, waits: [] } },
+    })),
+  );
+  const results = tally(items, 'live');
+  assert.deepEqual(results.joint.fall, [0, 0, 1, 1]);
+  assert.equal(results.groups.c1.tp, 1);
+  assert.equal(results.groups.c2.timed, 2);
+  assert.equal(results.groups.c2.strict, 0);
 });

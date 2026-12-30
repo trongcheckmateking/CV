@@ -1,8 +1,8 @@
 # SafeVision · CV
 
-**Đồ án thạc sĩ môn Thị giác máy tính** · Bản thử nghiệm 0.7 · Phân tích video tại máy
+**Đồ án thạc sĩ môn Thị giác máy tính** · Bản thử nghiệm 0.8 · Phân tích video tại máy
 
-[Đọc báo cáo nghiên cứu về phát hiện té ngã (PDF, 16 trang)](reports/SafeVision-Nghien-cuu.pdf) · [Tải bản Word](reports/SafeVision-Nghien-cuu.docx)
+[Đọc báo cáo nghiên cứu về phát hiện té ngã (PDF, 19 trang)](reports/SafeVision-Nghien-cuu.pdf) · [Tải bản Word](reports/SafeVision-Nghien-cuu.docx)
 
 SafeVision giúp người xem tìm nhanh đoạn video có dấu hiệu té ngã, đồ vật di chuyển hoặc vùng đặt đồ thay đổi kéo dài. Người xem bấm vào mốc thời gian, xem lại video gốc, đánh dấu đúng hoặc báo nhầm và xuất CSV.
 
@@ -13,9 +13,9 @@ SafeVision giúp người xem tìm nhanh đoạn video có dấu hiệu té ngã
 
 ## Chạy trong vài phút
 
-Tải gói **SafeVision-offline** từ mục **Artifacts** của một [lần chạy GitHub Actions thành công](https://github.com/trongcheckmateking/CV/actions/workflows/check.yml) cho bản 0.7, giải nén và mở `SafeVision.html` bằng Chrome hoặc Edge mới trên laptop. GitHub yêu cầu đăng nhập để tải gói và giữ gói trong 14 ngày. Khi dùng ứng dụng không cần cài Node.js, Python, GPU rời hay mở cổng camera.
+Tải gói **SafeVision-offline** từ mục **Artifacts** của một [lần chạy GitHub Actions thành công](https://github.com/trongcheckmateking/CV/actions/workflows/check.yml) cho bản 0.8, giải nén và mở `SafeVision.html` bằng Chrome hoặc Edge mới trên laptop. GitHub yêu cầu đăng nhập để tải gói và giữ gói trong 14 ngày. Khi dùng ứng dụng không cần cài Node.js, Python, GPU rời hay mở cổng camera.
 
-**Thử cảnh Hai người** bằng cách chọn **Hai người** rồi bấm **Phân tích video**. Một người mặc áo cam đi ngang và ngã cạnh người đang đọc sách. Chọn mốc báo trong bảng và bật **Hiện khung AI** để xem tư thế được chọn. Để so sánh 0.7 và 0.6, tắt **Tìm lại khi mất dấu** rồi chạy lại và xem số mẫu thấy thân. Tắt **Bám một người** để thử bản 0.5. Mẫu được vẽ bằng mã và chỉ dùng để kiểm tra giao diện cùng luồng suy luận.
+**Thử cảnh Hai người** bằng cách chọn **Hai người** rồi bấm **Phân tích video**. Một người mặc áo cam đi ngang và ngã cạnh người đang đọc sách. Chọn mốc báo trong bảng và bật **Hiện khung AI** để xem tư thế được chọn. Bảng hiện cả mốc báo đầu của 0.7 và 0.8. Để thử lại 0.7, tắt **Xét khụy gối và cúi nhặt đồ**. Để thử 0.6, tắt **Tìm lại khi mất dấu** rồi chạy lại và xem số mẫu thấy thân. Tắt **Bám một người** để thử bản 0.5. Mẫu được vẽ bằng mã và chỉ dùng để kiểm tra giao diện cùng luồng suy luận.
 
 **Thử cảnh Ngã chéo** bằng cách bấm **Phân tích video** trên cảnh **Ngã chéo về phía camera** dài 5 giây. Trong lần thử với Chromium, bản 0.4 bỏ sót và 0.5 báo ở giây 3,0. Chọn mốc trong bảng để dừng đúng lúc báo hoặc bấm nút phát ở thẻ sự kiện để xem cả chuyển động. Đường vàng nét đứt cho biết hướng của vùng ảnh thay đổi. Tắt **Hiện khung AI** để đối chiếu với hình gốc.
 
@@ -44,23 +44,38 @@ Mở **`dist/SafeVision.html`**. Trên Windows có thể dùng `Start-Process .\
 5. Bấm mốc để phát từ ba giây trước lúc xuất hiện dấu hiệu. Đánh giá từng cảnh và **Xuất CSV** trước khi chuyển video hoặc chạy lại. Kết quả chỉ nằm trong bộ nhớ của tab cho tới khi tải xuống.
 6. Dùng cảnh đi, cúi và ngồi xuống để kiểm tra báo nhầm. Lấy mẫu ngã từ bộ dữ liệu nghiên cứu được cấp phép. **Không tự ngã để quay thử.**
 
-**Bám một người** bật sẵn trên web 0.7. Ứng dụng ước lượng tối đa ba tư thế, chọn một quỹ đạo và xóa lịch sử phát hiện ngã khi chuyển mục tiêu. Số lần khởi tạo lại ở cuối phiên bao gồm cả trường hợp mất dấu lâu. Có thể chọn sai hoặc không phát hiện người khác trong cùng khung hình. Tắt tùy chọn để dùng một tư thế và xem lại bảng so sánh 0.2–0.5.
+**Bám một người** bật sẵn trên web 0.8. Ứng dụng ước lượng tối đa ba tư thế, chọn một quỹ đạo và xóa lịch sử phát hiện ngã khi chuyển mục tiêu. Số lần khởi tạo lại ở cuối phiên bao gồm cả trường hợp mất dấu lâu. Có thể chọn sai hoặc không phát hiện người khác trong cùng khung hình. Tắt tùy chọn để dùng một tư thế và xem lại bảng so sánh 0.2–0.5.
 
 **Tìm lại khi mất dấu** bật sẵn khi bám người và tìm xa cùng hoạt động. Khi không thấy người đang bám, bản 0.7 thử tư thế trên ảnh cắt quanh quỹ đạo cũ. Số mẫu nhờ quét bổ sung nằm trong tổng số mẫu tìm lại. Ứng dụng có thể chạy chậm hơn và vẫn bám nhầm khi người đi cắt ngang. Xem [chi tiết thuật toán](docs/architecture.md#tìm-lại-khi-mất-dấu-ở-bản-07).
 
 **Tìm người ở xa** được bật sẵn khi mở ứng dụng. Chế độ này sử dụng ảnh đầu làm nền và thử tìm tư thế trong vùng chuyển động nhỏ khi mất dấu. Đặt camera cố định và ưu tiên clip có khung hình đầu trống. Nếu đổi từ mẫu góc gần sang video riêng, kiểm tra lại tùy chọn vì mẫu gần sẽ tắt tìm xa. Có thể tắt tìm xa để giảm tải CPU và đối chiếu với cách phân tích thông thường.
 
+**Xét khụy gối và cúi nhặt đồ** bật sẵn khi dùng tìm lại. Ứng dụng kiểm tra tốc độ hạ vai và hông, khoảng cách dọc từ hông tới gối và thời gian giữ thấp. Khi tay hạ gần gối và chân vẫn ở chỗ cũ, một số cảnh báo được giữ lại tối đa một giây để kiểm tra người đó có đứng thẳng trở lại. Bấm vào mốc ở dòng 0.7 để xem cảnh mà 0.8 có thể đã loại. Nên bắt đầu ở 5 FPS.
+
 **Xét vùng thứ hai** bật sẵn khi dùng tìm xa. Nếu vùng khác nền lớn nhất không bám theo người, tùy chọn này cho phép kiểm tra thêm một vùng nhỏ hơn. Nếu hay báo nhầm, thử tắt riêng tùy chọn này. CSV lưu cấu hình của lần phân tích.
 
-## Bản 0.7 làm được gì?
+## Bản 0.8 làm được gì?
 
 | Tính năng | Cách làm | Giới hạn |
 |---|---|---|
-| Nghi té ngã | Kết hợp MediaPipe Pose Lite, chuyển động và hướng của hai vùng khác nền lớn nhất để tìm cả ngã ngang và ngã chéo | Một quỹ đạo tại mỗi thời điểm, camera cố định. Ca thiếu dữ liệu cuối clip được ghi riêng để xem lại |
+| Nghi té ngã | Kết hợp MediaPipe Pose Lite, chuyển động và hướng của hai vùng khác nền lớn nhất để tìm ngã ngang, ngã chéo và khụy gối | Một quỹ đạo tại mỗi thời điểm, camera cố định. Ca thiếu dữ liệu cuối clip được ghi riêng để xem lại |
 | Đồ vật di chuyển | YOLOX-Nano và ByteTrack theo dõi xe đạp, xe máy, balo, túi xách, vali, chai, laptop và điện thoại | Vật cần hiện rõ và đứng yên lúc đầu. Chỉ mất dấu sẽ không tạo sự kiện di chuyển |
 | Vùng thay đổi | So sánh màu với mẫu gốc, lọc theo thời gian, kiểm tra người che vùng khi bật tư thế | Một vùng cố định. Ánh sáng hoặc camera rung có thể gây nhầm |
 | Xem lại và đánh giá | Phát lại khung xương và hộp đồ vật, lý do báo, so sánh mốc báo 0.2–0.5 khi tắt bám người, nhãn người xem và CSV | Cần gán nhãn độc lập để đếm sự kiện bị bỏ sót |
 | Hiệu năng | Đo tối đa 5 giây đầu, 3 lượt ở mỗi nhịp, xuất JSON | Dùng lệnh `benchmark` để đo thêm CPU và RAM |
+
+### Kết quả thử nghiệm 0.8
+
+[172 video ở 5 FPS](experiments/v0.8.md), đối chiếu trên cùng quan sát. Mười lần ngã diễn tập của hai người trong UP-Fall được quay ở hai góc. Không cộng thành 20 ca độc lập.
+
+| S11 và S12 | 0.7 | 0.8 |
+|---|---:|---:|
+| Ngã có báo, góc 1 | 7/10 | **10/10** |
+| Ngã có báo, góc 2 | 9/10 | **10/10** |
+| Hai góc cùng báo | 7/10 | **10/10** |
+| Sinh hoạt bị báo, góc 1 và 2 | 1/12 và 0/12 | **0/12 và 0/12** |
+
+Nếu chỉ chấm trong khoảng nhãn gốc, 0.8 đạt 9/10 và 8/10. Hai lần nhặt đồ từng bị báo ở S1 và S12 đều được loại sau 0,8 giây. Tất cả mốc báo 0.8 trên 66 video UP-Fall khớp khi chạy lại. Vị trí người được bám dao động giữa 52 và 56 mốc đúng trong 60 mốc. S10 còn bỏ sót 2/5 clip ngã. Sáu kịch bản được chọn của Montréal góc 8 vẫn chỉ khớp 1/5 lần ngã. Đây là dữ liệu phát triển, chưa xác thực trên camera gia đình.
 
 ### Kết quả thử nghiệm 0.7
 
@@ -108,7 +123,7 @@ Bảng dưới so sánh 0.4 với 0.5 **bật cả hai vùng**. Mỗi góc quay 
 
 ## Phát triển cùng Codex
 
-[Prompt và kế hoạch sau 0.7](docs/v0.8-plan.md) ưu tiên kiểm tra độ lặp lại, chuyển nhầm người, ca ngã chống gối và báo nhầm khi nhặt đồ. Nhóm S2–S5 vẫn dành riêng cho đánh giá sau khi khóa mã.
+[Prompt và kế hoạch sau 0.8](docs/v0.9-plan.md) ưu tiên kiểm tra độ lặp lại, quỳ chủ động và cảnh nhiều người cắt nhau. Nhóm S2–S5 vẫn dành riêng cho đánh giá sau khi khóa mã.
 
 Dự án có [6 vai trò chuyên môn](docs/agency/README.md) lấy cảm hứng từ [Agency Agents](https://github.com/msitarzewski/agency-agents). Chọn vai trò trong [AGENTS.md](AGENTS.md) để phân tích thuật toán, thiết kế thí nghiệm, phát triển giao diện, đo hiệu năng, kiểm thử hoặc rà soát quyền riêng tư.
 
@@ -131,7 +146,7 @@ Xem [phân tích ca bỏ sót fall-13](experiments/fall-13.md) để tái hiện
 | [scripts](scripts) | Đóng gói HTML, trình điều khiển trình duyệt, chạy thí nghiệm URFD |
 | [tests](tests) | Kiểm thử quy tắc độc lập và luồng sử dụng trên trình duyệt |
 | [data](data/README.md) | Cách lưu dữ liệu riêng, quy ước tên, định dạng nhãn |
-| [experiments](experiments/v0.7.md) | Thiết lập và kết quả nghiên cứu có thể tái lập |
+| [experiments](experiments/v0.8.md) | Thiết lập và kết quả nghiên cứu có thể tái lập |
 | [docs](docs) | Kiến trúc, thiết kế nghiên cứu và lộ trình |
 
 ## Kiểm thử
@@ -143,7 +158,7 @@ Xem [phân tích ca bỏ sót fall-13](experiments/fall-13.md) để tái hiện
 - `npm run compare:falls -- urfd 1 40 5 zoom` đối chiếu 0.4 và 0.5 trên URFD. Với Montréal, dùng `npm run compare:falls -- mcf 1 24 5 zoom 2`. Tham số cuối là số camera từ 1 đến 8.
 - `npm run report:falls -- --html 1 2` tổng hợp hai lượt Montréal đầy đủ ở 5 FPS đã chạy với camera 1 và 2. Mở `runs/SafeVision-0.5-MCF.html` để xem từng lần ngã. Thay danh sách số bằng các góc đã đo.
 - Sau khi [chuẩn bị và chấm các nhóm ngoài Montréal](data/README.md), dùng `npm run report:falls -- --html --external 1 2 3 4 5 6 7 8` để tạo `runs/SafeVision-0.5-transfer.html`.
-- `npm run benchmark -- "private/clip.mp4" both` ghi số đo tốc độ, CPU và bộ nhớ vào `runs/`. Đổi `both` thành `pose` hoặc `items` để đo riêng. Khi đo tư thế, thêm `off` hoặc `zoom` để tắt hoặc bật tìm xa. Cuối lệnh thêm `focus` để đo 0.6 hoặc `rescue` để đo 0.7 khi tìm xa. Dòng lệnh mặc định dùng `single` để tái lập các đợt cũ. Ví dụ `npm run benchmark -- "private/clip.mp4" pose zoom rescue`.
+- `npm run benchmark -- "private/clip.mp4" both` ghi số đo tốc độ, CPU và bộ nhớ vào `runs/`. Đổi `both` thành `pose` hoặc `items` để đo riêng. Khi đo tư thế, thêm `off` hoặc `zoom` để tắt hoặc bật tìm xa. Cuối lệnh thêm `focus` để đo 0.6, `rescue` để đo 0.7 hoặc `posture` để đo 0.8 khi tìm xa. Dòng lệnh mặc định dùng `single` để tái lập các đợt cũ. Ví dụ `npm run benchmark -- "private/clip.mp4" pose zoom posture`.
 - `node scripts/render-demo.js --company` dựng lại cảnh hai người từ mã, không cần tệp camera.
 - `npm run format` định dạng mã nguồn.
 

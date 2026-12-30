@@ -139,3 +139,50 @@ test('score the signed interval and on-grid decision, including the inclusive on
   assert.deepEqual(replaySeat(clip, null).alerts, []);
   assert.throws(() => replaySeat({ ...clip, duration: 1 }, {}));
 });
+
+import { seatCounts } from '../scripts/render-seat.js';
+test('seat dashboard checks denominators, separates participants and omits private observations', () => {
+  const read = (set) => {
+    const [n, positive, negative] = { prior: [2, 19, 24], new: [6, 17, 19], unseen: [13, 25, 30] }[
+      set
+    ] ?? [0, 4, 4];
+    const x = {
+      tp: positive,
+      fn: 0,
+      tn: negative,
+      fp: 0,
+      timed: positive,
+      strict: positive,
+      miss: 0,
+      rows: 'private',
+    };
+    const bucket = {
+      groups: { '5-squat': { fp: 0, tn: { exercise: 4, fitness: 5, squat: 10 }[set] } },
+      joint: { '5-fall': [0, 0, 0, positive] },
+      short: {},
+      activities: {},
+      subjects: {},
+    };
+    for (let c of ['5-c1', '5-c2']) {
+      bucket.groups[c] = x;
+      bucket.short[c] = x;
+      for (let i = 0; i < 5; i++) bucket.subjects[c + '-s' + (i + n)] = x;
+      for (let i = 1; i <= 11; i++) bucket.activities[c + '-a' + i] = x;
+    }
+    return { set, current: bucket, baseline: bucket };
+  };
+  const data = seatCounts(read);
+  assert.deepEqual(
+    data.groups.map((g) => g.people.length),
+    [4, 4, 5],
+  );
+  assert.ok(!JSON.stringify(data).includes('private'));
+  assert.throws(() => seatCounts((set) => read(set === 'unseen' ? 'new' : set)));
+  assert.throws(() =>
+    seatCounts((set) => {
+      const r = read(set);
+      if (set === 'fitness') r.current.groups['5-squat'].tn = 4;
+      return r;
+    }),
+  );
+});

@@ -320,7 +320,7 @@
       <div aria-live="polite">
         <div id="highlights" hidden>
           <p id="focusMetric"></p>
-          <small>Camera 1 · Ngã chống gối, số ca phát hiện theo video</small>
+          <small id="focusLabel">Camera 1 · Ngã chống gối, số ca phát hiện theo video</small>
         </div>
         <div class="cards" id="cards"></div>
         <div id="note" class="note"></div>
@@ -349,7 +349,7 @@
               Thuật toán đã khóa trước khi lấy dữ liệu S2–S5. Cả hai phiên bản xử lý cùng hình ảnh.
               Ở S4, số khung không khớp giữa hai góc khi ngã chống tay. Theo đề cương, loại cả cặp.
             </p>
-            <p>
+            <p id="setting">
               Bốn người đều ở cùng môi trường diễn tập. Chưa đủ dữ liệu để suy ra độ tin cậy tại
               nhà.
             </p>
@@ -374,6 +374,34 @@
           lập với nhóm người và cách chấm đã chọn ở trên.
         </p>
       </article>
+      <article id="more" hidden>
+        <h2>Thử thêm ngoài nhóm đang chọn</h2>
+        <p>
+          Phát nhanh gấp đôi tám video ngã của S11–S12, gồm bốn lần ngã ở hai góc. Cách chấm theo
+          lựa chọn phía trên. Không gộp các phép thử này với người mới.
+        </p>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Phát nhanh</th>
+              <th scope="col">Góc 1</th>
+              <th scope="col">Góc 2</th>
+            </tr>
+          </thead>
+          <tbody id="fastRows"></tbody>
+        </table>
+        <p id="fastFalse"></p>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Báo nhầm khi tập</th>
+              <th scope="col">0.10</th>
+              <th scope="col">0.11</th>
+            </tr>
+          </thead>
+          <tbody id="workout"></tbody>
+        </table>
+      </article>
       <footer>
         <b>Cách đọc</b>
         <p>
@@ -386,6 +414,7 @@
     <script>
       const legacy = /* COUNTS */ null;
       const study = /* KNEE */ null;
+      const seat = /* SEAT */ null;
       const $ = (id) => document.getElementById(id);
       if (study) {
         document.title = 'SafeVision 0.10 · Ngã chống gối và ngồi xổm';
@@ -407,9 +436,35 @@
           )
           .join('');
       }
+      if (seat) {
+        document.title = 'SafeVision 0.11 · Ngã từ ghế và ngã nhanh';
+        $('title').textContent = 'Ngã từ ghế và ngã nhanh';
+        $('version').options[0].text = '0.11';
+        $('version').options[1].text = '0.10';
+        $('cohort').options[1].text = 'S6–S9 · Đo lại';
+        $('cohort').add(new Option('S13–S17 · Người mới'));
+        $('cohort').selectedIndex = 1;
+        $('cohortLabel').hidden = $('highlights').hidden = $('more').hidden = false;
+        $('cohort').onchange = render;
+        $('setting').textContent =
+          'Mỗi camera phân tích riêng cùng một hành động diễn tập. Chưa kiểm chứng trên camera gia đình.';
+        $('workout').innerHTML = seat.fitness
+          .map(
+            ([now, before], i) =>
+              '<tr><th scope="row">' +
+              ['Cảnh đã dùng', 'Video mới', 'Video AI'][i] +
+              '</th><td>' +
+              before +
+              '</td><td>' +
+              now +
+              '</td></tr>',
+          )
+          .join('');
+      }
       function render() {
         const second = $('cohort').selectedIndex === 1;
-        const sets = study ? study.groups[+second] : legacy;
+        const index = $('cohort').selectedIndex;
+        const sets = seat ? seat.groups[index].counts : study ? study.groups[+second] : legacy;
         const n = sets[0].cameras[0].total.positive;
         if (study) {
           const focus = sets.map((s) => s.cameras[0].activities[1]);
@@ -435,6 +490,54 @@
         const { cameras, both } = sets[v],
           denom = byClip ? 'positive' : 'annotated';
         const score = (x) => x[rule] + '/' + x[denom];
+        if (seat) {
+          const focus = sets.map((s) => score(s.cameras[1].activities[4]));
+          $('focusMetric').textContent =
+            'Ngã từ ghế ở camera 2  ·  0.10 đạt ' + focus[1] + '  →  0.11 đạt ' + focus[0];
+          $('focusLabel').textContent =
+            'Nhãn ngã dài tối đa 1 giây, bản ' +
+            $('version').options[v].text +
+            '  ·  Góc 1 đạt ' +
+            score(cameras[0].short) +
+            '  ·  Góc 2 đạt ' +
+            score(cameras[1].short);
+          const size = n + cameras[0].total.negative;
+          $('scope').textContent =
+            (index === 2 ? 'Nhóm người mới' : 'Kiểm tra hồi quy') +
+            ' · ' +
+            size +
+            ' hành động, ' +
+            2 * size +
+            ' video';
+          $('exclusions').textContent = [
+            'Giữ 43 cặp của bản 0.9. Loại S4 ngã chống tay vì lệch số ảnh giữa hai góc.',
+            'Giữ 36 cặp của bản 0.10. Tám cặp thiếu ảnh, lệch số khung hoặc thiếu thời lượng. Chỉ còn ba ca ngã từ ghế.',
+            'Đủ 55 cặp. Chỉ mở kết quả năm người mới sau khi khóa mã. Hai ca ngã ngắn cùng thuộc một người.',
+          ][index];
+          $('fastFalse').textContent =
+            'Báo nhầm ở cảnh sinh hoạt phát nhanh, góc 1 và góc 2 lần lượt là ' +
+            [1, 0]
+              .map(
+                (i) =>
+                  'bản ' +
+                  $('version').options[i].text +
+                  ' (' +
+                  seat.double[i].map((x) => x.fp + '/4').join(' và ') +
+                  ')',
+              )
+              .join(', ') +
+            '.';
+          $('fastRows').innerHTML = [1, 0]
+            .map(
+              (i) =>
+                '<tr><th scope="row">Bản ' +
+                $('version').options[i].text +
+                '</th>' +
+                seat.double[i].map((x) => '<td>' + score(x) + '</td>').join('') +
+                '</tr>',
+            )
+            .join('');
+        }
         const falseAlarms = (x) => x.fp + '/' + x.negative;
         $('cards').innerHTML = cameras
           .map(({ total: t }, i) => {
@@ -495,7 +598,13 @@
         }
         show(
           'types',
-          ['Chống tay', 'Chống gối', 'Ngã ngửa', 'Ngã sang bên', 'Ngã ngửa khi ngồi'],
+          [
+            'Chống tay',
+            'Chống gối',
+            'Ngã ngửa',
+            'Ngã sang bên',
+            seat ? 'Ngã từ ghế' : 'Ngã ngửa khi ngồi',
+          ],
           'activities',
           0,
           score,
@@ -509,7 +618,11 @@
         );
         show(
           'people',
-          second ? ['S6', 'S7', 'S8', 'S9'] : ['S2', 'S3', 'S4', 'S5'],
+          seat
+            ? seat.groups[index].people.map((n) => 'S' + n)
+            : second
+              ? ['S6', 'S7', 'S8', 'S9']
+              : ['S2', 'S3', 'S4', 'S5'],
           'subjects',
           0,
           score,

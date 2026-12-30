@@ -20,11 +20,14 @@ let measuring = false,
   wideSample = false;
 let replay = new Map();
 function selected() {
+  const reacquire =
+    $('pose').checked && $('focus').checked && $('zoom').checked && $('rescue').checked;
   return {
     rate: +$('rate').value,
     usePose: $('pose').checked,
     useFocus: $('pose').checked && $('focus').checked,
-    reacquire: $('pose').checked && $('focus').checked && $('zoom').checked && $('rescue').checked,
+    reacquire,
+    usePosture: reacquire && $('posture').checked,
     useZoom: $('pose').checked && $('zoom').checked,
     useSecondary: $('pose').checked && $('zoom').checked && $('secondary').checked,
     category: $('track').checked ? $('category').value : null,
@@ -71,6 +74,7 @@ function controls() {
     'secondary',
     'focus',
     'rescue',
+    'posture',
     'track',
     'category',
     'rate',
@@ -80,6 +84,7 @@ function controls() {
     $(k).disabled = busy;
   $('focusInfo').hidden = !$('pose').checked;
   $('rescueLabel').hidden = !$('focus').checked || !$('zoom').checked;
+  $('postureLabel').hidden = !selected().reacquire;
   $('zoomLabel').hidden = !$('pose').checked;
   $('zoomInfo').hidden = !$('pose').checked || !$('zoom').checked;
   const canRun = ready && (zone || $('pose').checked || $('track').checked);
@@ -265,7 +270,7 @@ $('seek').oninput = () => {
     video.currentTime = +$('seek').value;
   }
 };
-for (const k of ['pose', 'zoom', 'secondary', 'focus', 'rescue', 'track', 'category'])
+for (const k of ['pose', 'zoom', 'secondary', 'focus', 'rescue', 'posture', 'track', 'category'])
   $(k).onchange = () => {
     clearMeasure();
     controls();
@@ -487,29 +492,34 @@ function appendEvent(e) {
   };
   $('events').appendChild(node);
 }
-function compareFalls(prior, previous, v04) {
+function compareFalls(prior, previous, v04, v07) {
   const current = events.filter((e) => e.kind === 'fall');
-  $('compareHint').textContent = reviewed.useFocus
-    ? reviewed.reacquire
-      ? 'Tắt “Tìm lại khi mất dấu” và phân tích lại để đối chiếu với 0.6.'
-      : 'Đang bám một người. Tắt bám người để so sánh các phiên bản 0.2–0.5.'
-    : 'Chọn mốc để xem khung hình lúc báo. Các bản dùng cùng video và nhịp lấy mẫu.';
+  $('compareHint').textContent = reviewed.usePosture
+    ? 'Hai bản dùng cùng các mẫu tư thế. Chọn mốc để xem lại cảnh báo đầu tiên của mỗi bản.'
+    : reviewed.useFocus
+      ? reviewed.reacquire
+        ? 'Tắt “Tìm lại khi mất dấu” và phân tích lại để đối chiếu với 0.6.'
+        : 'Đang bám một người. Tắt bám người để so sánh các phiên bản 0.2–0.5.'
+      : 'Chọn mốc để xem khung hình lúc báo. Các bản dùng cùng video và nhịp lấy mẫu.';
   const suffix = reviewed.useZoom ? ' · Tìm xa' : '';
   for (const [id, list, version] of [
     ['prior', prior, 'v0.2'],
     ['previous', previous, 'v0.3' + suffix],
     ['v04', v04, 'v0.4' + suffix],
+    ['v07', v07, 'v0.7 · Tìm lại'],
     [
       'current',
       current,
-      reviewed.useFocus
-        ? reviewed.reacquire
-          ? 'v0.7 · Tìm lại'
-          : 'v0.6 · Bám người'
-        : 'v0.5' + (reviewed.useZoom ? (reviewed.useSecondary ? ' · 2 vùng' : ' · 1 vùng') : ''),
+      reviewed.usePosture
+        ? 'v0.8 · Khụy gối'
+        : reviewed.useFocus
+          ? reviewed.reacquire
+            ? 'v0.7 · Tìm lại'
+            : 'v0.6 · Bám người'
+          : 'v0.5' + (reviewed.useZoom ? (reviewed.useSecondary ? ' · 2 vùng' : ' · 1 vùng') : ''),
     ],
   ]) {
-    $(id).hidden = reviewed.useFocus && id !== 'current';
+    $(id).hidden = id === 'v07' ? !reviewed.usePosture : reviewed.useFocus && id !== 'current';
     if ($(id).hidden) continue;
     const row = $(id).cells;
     row[0].textContent = version;
@@ -552,7 +562,8 @@ $('start').onclick = async () => {
   const aspect = screenCanvas.width / screenCanvas.height;
   const prior = [],
     previous = [],
-    v04 = [];
+    v04 = [],
+    v07 = [];
   if (reviewed.category) $('moveCount').textContent = '0';
   if (usePose) $('fallCount').textContent = '0';
   if (zone) $('zoneCount').textContent = '0';
@@ -595,6 +606,7 @@ $('start').onclick = async () => {
           shape: result.shape,
           secondary: result.secondary,
         });
+      if (result.baselineAlert) v07.push(result.baselineAlert);
       result.events.forEach(appendEvent);
       paint(detected, result.changed ? '#ffb676' : '#89f7cb', result.objects);
       n++;
@@ -643,7 +655,7 @@ $('start').onclick = async () => {
       'Kết quả chỉ phản ánh các mẫu đã phân tích. Hãy kiểm tra lại video gốc.',
     );
     if (!stop) bar.value = 1;
-    if (usePose && !stop) compareFalls(prior, previous, distant ? v04 : previous);
+    if (usePose && !stop) compareFalls(prior, previous, distant ? v04 : previous, v07);
   } catch (err) {
     console.error(err);
     message(err.message, true);

@@ -26,6 +26,7 @@ export function eventCSV(events, reviewed) {
       'xet_vung_thu_hai',
       'bam_mot_nguoi',
       'tim_lai_khi_mat_dau',
+      'xet_khuy_goi_va_cui_nhat_do',
     ],
   ];
   const box = reviewed.zone;
@@ -50,6 +51,7 @@ export function eventCSV(events, reviewed) {
       Number(
         !!reviewed.usePose && !!reviewed.useZoom && !!reviewed.useFocus && !!reviewed.reacquire,
       ),
+      Number(!!reviewed.usePose && !!reviewed.usePosture),
     ]);
   }
   const body = rows

@@ -182,6 +182,7 @@ export async function* analyze(
       const pending = session.fall?.finish(video.duration);
       if (pending) result.events.push(pending);
     }
+    if (context) result.baselineAlert = result.events.find((e) => e.kind === 'fall');
     if (context)
       result.events = context.step(
         t,

@@ -2,7 +2,7 @@
 
 **Đồ án thạc sĩ môn Thị giác máy tính** · Bản thử nghiệm 0.7 · Phân tích video tại máy
 
-[Đọc báo cáo nghiên cứu về phát hiện té ngã (PDF, 13 trang)](reports/SafeVision-Nghien-cuu.pdf) · [Tải bản Word](reports/SafeVision-Nghien-cuu.docx)
+[Đọc báo cáo nghiên cứu về phát hiện té ngã (PDF, 16 trang)](reports/SafeVision-Nghien-cuu.pdf) · [Tải bản Word](reports/SafeVision-Nghien-cuu.docx)
 
 SafeVision giúp người xem tìm nhanh đoạn video có dấu hiệu té ngã, đồ vật di chuyển hoặc vùng đặt đồ thay đổi kéo dài. Người xem bấm vào mốc thời gian, xem lại video gốc, đánh dấu đúng hoặc báo nhầm và xuất CSV.
 

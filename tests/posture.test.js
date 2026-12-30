@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { posture, PostureRule } from '../src/core/posture.js';
 import { cohort } from '../scripts/posture-samples.js';
+import { replay, scorePosture } from '../scripts/report-posture.js';
 
 test('posture uses frame height, visible joints only, no imputation', () => {
   const p = [];
@@ -165,4 +166,42 @@ test('deep falls with immediate recovery, unseen hands, ablation and duplicate p
   for (const t of [0.8, 1, 1.2]) rule.step(t, frame(down));
   assert.deepEqual(rule.step(1.4, frame(down, [{ ...descent, at: 1.4 }])), []);
   assert.equal(rule.step(1.6, frame(down, [descent], true)).length, 1);
+});
+test('shared trace preserves original event timing, distinguishes strict and tolerant matching', () => {
+  const rows = [
+    frame(tall),
+    frame(tall),
+    frame(tall),
+    frame(tall),
+    frame(bent, [descent]),
+    frame(tall),
+    frame(tall),
+  ];
+  const trace = { duration: 1.4, rate: 5, rows };
+  const original = structuredClone(trace);
+  assert.deepEqual(replay(trace, null).alerts, [0.8]);
+  assert.deepEqual(replay(trace, {}), {
+    alerts: [],
+    review: 0,
+    waits: [{ seconds: 0.4, returned: true }],
+  });
+  assert.deepEqual(trace, original);
+  assert.throws(() => replay({ ...trace, rate: 3 }, {}));
+  assert.throws(() => replay({ ...trace, rows: rows.reverse() }, {}));
+  const windows = [
+    { start: 0.2, end: 0.7 },
+    { start: 4, end: 4.6 },
+  ];
+  assert.deepEqual(scorePosture({ windows }, [0.8, 1, 4.4]), {
+    timed: 2,
+    strict: 1,
+    miss: 0,
+    extra: 1,
+  });
+  assert.deepEqual(scorePosture({ windows: [] }, [3, 5]), {
+    timed: 0,
+    strict: 0,
+    miss: 0,
+    extra: 2,
+  });
 });

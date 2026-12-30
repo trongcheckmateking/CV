@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'"
+    />
+    <title>SafeVision 0.13 · Kết quả UP-Fall</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #f1f5f6;
+        color: #162e40;
+        font:
+          16px/1.5 system-ui,
+          sans-serif;
+        font-variant-numeric: tabular-nums;
+      }
+      main {
+        max-width: 1030px;
+        margin: 0 auto;
+        padding: 2.3rem 4%;
+      }
+      header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding-bottom: 16px;
+        border-bottom: 1px solid #bdccd0;
+      }
+      header strong {
+        font-size: 20px;
+        letter-spacing: -0.6px;
+      }
+      header span {
+        color: #00675e;
+        font-size: 14px;
+        font-weight: 600;
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(28px, 4.1vw, 42px);
+        letter-spacing: -0.04em;
+        line-height: 1.16;
+        margin: 25px 0 10px;
+      }
+      p {
+        color: #475f70;
+      }
+      h2 {
+        font-size: 20px;
+        letter-spacing: -0.02em;
+      }
+      small {
+        font-size: 14px;
+        color: #566c7b;
+      }
+      .controls,
+      .grid {
+        display: grid;
+        gap: 16px;
+        margin: 22px 0;
+        grid-template-columns: repeat(3, 1fr);
+      }
+      .grid {
+        grid-template-columns: 1fr 1fr;
+        margin: 15px 0;
+      }
+      label {
+        font-weight: 600;
+        font-size: 14px;
+      }
+      select {
+        font: inherit;
+        font-weight: 500;
+        background: white;
+        color: inherit;
+        border: 1px solid #a4b7be;
+        border-radius: 8px;
+        padding: 11px 9px;
+        width: 100%;
+        margin-top: 5px;
+      }
+      article,
+      section {
+        background: white;
+        border: 1px solid #d4e0e4;
+        border-radius: 14px;
+        padding: 22px;
+      }
+      article div {
+        display: grid;
+        grid-template-columns: 1fr auto;
+        font-size: 15px;
+        gap: 7px;
+        margin-top: 17px;
+      }
+      b {
+        font-weight: 650;
+        color: #00675e;
+      }
+      strong.bad {
+        color: #a94321;
+      }
+      meter {
+        grid-column: 1/-1;
+        appearance: none;
+        background: #e5ecee;
+        border: 0;
+        height: 8px;
+        width: 100%;
+        border-radius: 5px;
+        overflow: hidden;
+      }
+      meter::-webkit-meter-bar {
+        background: #e5ecee;
+        border: 0;
+        height: 8px;
+      }
+      meter::-webkit-meter-optimum-value {
+        background: #00776b;
+      }
+      meter.bad::-webkit-meter-optimum-value {
+        background: #c7592d;
+      }
+      meter::-moz-meter-bar {
+        background: #00776b;
+      }
+      meter.bad::-moz-meter-bar {
+        background: #c7592d;
+      }
+      #note {
+        padding: 13px 16px;
+        background: #d9edeb;
+        color: #174d4d;
+        border-radius: 9px;
+      }
+      section {
+        margin-top: 24px;
+      }
+      section p {
+        margin: 6px 0 13px;
+        font-size: 15px;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 15px;
+      }
+      th,
+      td {
+        padding: 9px 6px;
+        text-align: right;
+        border-bottom: 1px solid #dce4e6;
+      }
+      th:first-child,
+      td:first-child {
+        text-align: left;
+      }
+      th {
+        font-size: 14px;
+        color: #4c6373;
+      }
+      footer {
+        padding: 18px 0;
+      }
+      @media (max-width: 680px) {
+        .controls,
+        .grid {
+          grid-template-columns: 1fr;
+          gap: 12px;
+        }
+        article,
+        section {
+          padding: 15px;
+        }
+        th,
+        td {
+          font-size: 12px;
+          padding: 9px 3px;
+        }
+        header span {
+          font-size: 12px;
+        }
+        header strong {
+          font-size: 17px;
+        }
+        main {
+          padding-top: 20px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <strong>SafeVision <b>0.13</b></strong
+        ><span>UP-Fall · 5 mẫu/giây</span>
+      </header>
+      <h1>Ngã từ ghế hay cúi nhặt đồ?</h1>
+      <p>So sánh hai góc nhìn của cùng hành động. Mỗi lượt phân tích chỉ sử dụng một camera.</p>
+      <div class="controls">
+        <label
+          >Lần quay<select id="trial">
+            <option>Lần 1 · 134 cặp đã biết</option>
+            <option>Lần 2 · 36 cặp đã biết</option>
+            <option selected>Lần 3 · 35 cặp giữ riêng</option>
+          </select></label
+        >
+        <label
+          >Cấu hình<select id="rule">
+            <option>0.12 · Đối chứng</option>
+            <option>Chỉ lọc cúi</option>
+            <option>Chỉ bám lại và xét ngã</option>
+            <option selected>0.13 · Đầy đủ</option>
+          </select></label
+        >
+        <label
+          >Cách chấm ca ngã<select id="scoring">
+            <option>Trong nhãn gốc</option>
+            <option>Từ −0,2 đến +1,5 giây</option>
+            <option>Cả video</option>
+          </select></label
+        >
+      </div>
+      <p id="note"></p>
+      <div class="grid" id="cards" aria-live="polite"></div>
+      <small
+        >Thanh xanh dài hơn khi phát hiện được nhiều ca ngã hơn. Thanh cam dài hơn khi có nhiều
+        video báo nhầm hơn. Từ ghế là một phần của tổng số ca ngã.</small
+      >
+      <section>
+        <h2>Giữ đúng mã sau khi mất tư thế</h2>
+        <p>
+          Phép thử riêng trên camera 2, lần 2. Bỏ tư thế người diễn ngay trước mốc kiểm tra, giữ
+          chuyển động và người bên cạnh.
+        </p>
+        <table>
+          <thead>
+            <tr>
+              <th>Mẫu bỏ</th>
+              <th>Đủ điều kiện</th>
+              <th>0.12</th>
+              <th>0.13</th>
+              <th>Đổi mã</th>
+              <th>Thiếu</th>
+            </tr>
+          </thead>
+          <tbody id="gaps"></tbody>
+        </table>
+        <small
+          >Hai cột cuối của bản 0.13. Mỗi hàng có 36 lượt dự kiến trên cùng 12 video. Không ghi nhận
+          mã cũ chuyển sang người bên cạnh trong các lượt chấm được. Đây là mô phỏng mất tư
+          thế.</small
+        >
+      </section>
+      <footer>
+        <small
+          >Các lần quay dùng lại người và phòng. Hiệu quả ở gia đình khác chưa được xác định. Số
+          liệu tổng hợp ngoại tuyến, không kèm video hoặc tọa độ người.</small
+        >
+      </footer>
+    </main>
+    <script>
+      const data = '__COUNTS__';
+      const el = (id) => document.getElementById(id);
+      const labels = [
+        'Ngã được phát hiện',
+        'Trong đó, ngã từ ghế',
+        'Nhầm khi nhặt đồ',
+        'Nhầm khi ngồi',
+        'Tổng sinh hoạt báo nhầm',
+      ];
+      function show() {
+        const t = el('trial').selectedIndex,
+          rule = el('rule').selectedIndex,
+          mode = el('scoring').selectedIndex;
+        el('note').textContent = [
+          'Lần 1 có nhiều loại ngã và sinh hoạt khác nhau. Thiếu một số cặp nên số lượt nhặt đồ và ngồi có thể khác nhau.',
+          'Lần 2 dùng để phát triển. Thử đổi từng cấu hình để xem thành phần nào giảm nhầm khi nhặt đồ và thành phần nào tìm lại ca ngã bị sót.',
+          'Lần 3 được chấm sau khi khóa luật. Camera 1 bỏ sót một ca từ ghế ở cả bốn cấu hình. Thiếu một cặp ngồi do thiếu tệp mô tả.',
+        ][t];
+        el('cards').innerHTML = data.sets[t][rule]
+          .map(
+            (cam, c) =>
+              '<article><h2>Camera ' +
+              (c + 1) +
+              '</h2>' +
+              cam
+                .map((row, i) => {
+                  const n = row[i < 2 ? mode : 0],
+                    d = row.at(-1),
+                    tone = i >= 2 ? 'bad' : '';
+                  return (
+                    '<div><span>' +
+                    labels[i] +
+                    '</span><strong class="' +
+                    tone +
+                    '">' +
+                    n +
+                    ' / ' +
+                    d +
+                    '</strong><meter aria-label="' +
+                    labels[i] +
+                    '" class="' +
+                    tone +
+                    '" max="' +
+                    d +
+                    '" value="' +
+                    n +
+                    '"></meter></div>'
+                  );
+                })
+                .join('') +
+              '</article>',
+          )
+          .join('');
+      }
+      for (const q of document.querySelectorAll('select')) q.addEventListener('change', show);
+      el('gaps').innerHTML = data.gaps
+        .map(
+          (q, i) =>
+            '<tr>' +
+            [
+              i + 1,
+              q.eligible,
+              q.baseline.same,
+              q.current.same,
+              q.current.changed,
+              q.current.missing,
+            ]
+              .map((n) => '<td>' + n + '</td>')
+              .join('') +
+            '</tr>',
+        )
+        .join('');
+      show();
+    </script>
+  </body>
+</html>

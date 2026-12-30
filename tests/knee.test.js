@@ -1,3 +1,4 @@
+import { coverage } from '../scripts/audit-knee.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { jobs, nameOf, ratesFor } from '../scripts/knee-samples.js';
@@ -277,4 +278,20 @@ test('the offline 0.10 sheet keeps cohorts and denominators separate and exclude
   assert.doesNotMatch(JSON.stringify(data), /private|1\.234|alerts|delay|body/);
   input.fresh.missing.push('s6-a1');
   assert.throws(() => sheetCounts(input));
+});
+
+test('audit counts only observed joints during the source interval including both endpoints', () => {
+  const clip = {
+    rate: 5,
+    interval: { start: 0.2, end: 0.6 },
+    rows: [
+      { body: null, reset: true },
+      { body: upright, candidates: 2 },
+      { body: null, reset: true },
+      { body: { ...upright, knee: null } },
+      { body: null, reset: true },
+    ],
+  };
+  assert.deepEqual(coverage(clip), { samples: 3, torso: 2, knees: 1, resets: 1, multiple: 1 });
+  assert.equal(coverage({ ...clip, interval: null }), null);
 });

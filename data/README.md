@@ -268,3 +268,5 @@ Kiểm tra `missing` phải đúng tám mục nêu trên. Bảng ngoại tuyến
 - `baseline` giữ sự kiện 0.9. `knees` chỉ bổ sung phát hiện ngã. `squats` chỉ thêm kiểm tra tư thế đứng lại. `current` dùng cả hai. `changes` ghi thay đổi mốc, loại báo hoặc lần chờ. `held` là mốc bắt đầu hoãn. `cleared` và `released` lưu cặp thời điểm bắt đầu hoãn và lúc hủy hoặc phát. Đơn vị giây.
 - `groups`, `subjects`, `activities`, `joint`, `delay` theo quy ước 0.9. Trong `stats`, `missing` là số mẫu thiếu thân, khác danh sách cặp bị loại ở cấp ngoài. Với S1 và S10 chỉ chấm theo clip. Mốc vùng chỉ có ở 60 mẫu đã quy định cho góc 2 của S11–S12.
 - Khi dừng các phép đo khác, chạy `npm run benchmark -- data/external/up-s12-a2-c1.mp4 pose zoom stable` rồi thay `stable` bằng `knee`. Mỗi lần có ba lượt đo tại 3, 5 và 8 mẫu/giây sau khởi động. Kết quả JSON nằm trong `runs/`.
+
+Chẩn đoán bổ sung sau khi chấm bằng `node scripts/audit-knee.js`. Lệnh đếm số mốc có thân, có gối, nhiều ứng viên và số lần khởi tạo lại trong đúng khoảng nhãn ngã chống gối của S2–S9. Mốc ngoài nhãn không được tính. Có khớp chưa chứng minh đúng người. Phép này chỉ mô tả lỗi sau khi khóa mã.

@@ -25,7 +25,8 @@ export async function benchmark(video, options, stopped, progress) {
     }
   }
   return {
-    version: '0.8',
+    version: '0.9',
+    useStability: !!options.usePose && !!options.usePosture && !!options.useStability,
     usePosture: !!options.usePose && !!options.usePosture,
     reacquire:
       !!options.usePose && !!options.useZoom && !!options.useFocus && options.reacquire !== false,

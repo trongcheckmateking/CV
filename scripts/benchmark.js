@@ -10,13 +10,13 @@ if (
   !file ||
   !['pose', 'items', 'both'].includes(mode) ||
   !['off', 'zoom'].includes(distance) ||
-  !['single', 'focus', 'rescue', 'posture'].includes(target) ||
+  !['single', 'focus', 'rescue', 'posture', 'stable'].includes(target) ||
   (mode === 'items' && target !== 'single') ||
-  (['rescue', 'posture'].includes(target) && distance !== 'zoom') ||
+  (['rescue', 'posture', 'stable'].includes(target) && distance !== 'zoom') ||
   (mode === 'items' && distance === 'zoom')
 ) {
   console.error(
-    'Dùng npm run benchmark -- "clip.mp4" [pose|items|both] [off|zoom] [single|focus|rescue|posture]',
+    'Dùng npm run benchmark -- "clip.mp4" [pose|items|both] [off|zoom] [single|focus|rescue|posture|stable]',
   );
   process.exit(1);
 }
@@ -55,9 +55,11 @@ await withApp(async ({ page, load }) => {
   if (mode !== 'items') await page.setChecked('#zoom', distance === 'zoom');
   if (mode !== 'items') await page.setChecked('#focus', target !== 'single');
   if (target !== 'single' && distance === 'zoom')
-    await page.setChecked('#rescue', ['rescue', 'posture'].includes(target));
-  if (['rescue', 'posture'].includes(target))
-    await page.setChecked('#posture', target === 'posture');
+    await page.setChecked('#rescue', ['rescue', 'posture', 'stable'].includes(target));
+  if (['rescue', 'posture', 'stable'].includes(target))
+    await page.setChecked('#posture', ['posture', 'stable'].includes(target));
+  if (['posture', 'stable'].includes(target))
+    await page.setChecked('#stability', target === 'stable');
   await page.setChecked('#track', mode !== 'pose');
   const browser = page.context().browser();
   const cdp = await browser.newBrowserCDPSession();
@@ -91,9 +93,11 @@ await withApp(async ({ page, load }) => {
   const pending = page.waitForEvent('download');
   await page.click('#exportBench');
   const report = JSON.parse(await readFile(await (await pending).path(), 'utf8'));
-  if (report.reacquire !== ['rescue', 'posture'].includes(target))
+  if (report.reacquire !== ['rescue', 'posture', 'stable'].includes(target))
     throw Error('Sai cấu hình tìm lại khi mất dấu.');
-  if (report.usePosture !== (target === 'posture')) throw Error('Sai cấu hình khụy gối.');
+  if (report.usePosture !== ['posture', 'stable'].includes(target))
+    throw Error('Sai cấu hình khụy gối.');
+  if (report.useStability !== (target === 'stable')) throw Error('Sai cấu hình 0.9.');
   if (report.focus !== (target !== 'single')) throw Error('Sai cấu hình bám người.');
   if (report.zoom !== (distance === 'zoom')) throw Error('Cấu hình tìm xa không khớp lượt đo.');
   report.machine = {

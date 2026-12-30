@@ -12,6 +12,7 @@ await mkdir(out, { recursive: true });
 const clips = cohort('up').filter((_, i) => i % count === part - 1);
 await withApp(async ({ page, load, analyze }) => {
   await page.locator('#demoBadge').waitFor({ state: 'visible' });
+  if (await page.locator('#stability').count()) await page.uncheck('#stability');
   for (const { id } of clips) {
     await load('data/external/' + id + '.mp4');
     await page.waitForFunction(

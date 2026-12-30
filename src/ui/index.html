@@ -23,7 +23,7 @@
               stroke-linejoin="round"
             />
             <circle cx="16" cy="16" r="5" fill="#adf3c9" /></svg
-          >SafeVision <span class="version">0.8</span>
+          >SafeVision <span class="version">0.9</span>
         </div>
         <div class="tag">
           <svg
@@ -148,6 +148,10 @@
               <label id="postureLabel"
                 ><input type="checkbox" id="posture" checked />Xét khụy gối và cúi nhặt đồ</label
               >
+              <label id="stabilityLabel"
+                ><input type="checkbox" id="stability" checked />Kiểm tra ngồi xổm và bám
+                người</label
+              >
               <small>Chỉ bám một người. Tìm lại trên ảnh cắt có thể làm máy chạy chậm hơn.</small>
             </div>
             <div id="zoomInfo">
@@ -211,6 +215,11 @@
                     <td></td>
                     <td></td>
                   </tr>
+                  <tr id="v08" hidden>
+                    <th>Luật 0.8</th>
+                    <td></td>
+                    <td></td>
+                  </tr>
                   <tr id="current">
                     <th>v0.5</th>
                     <td></td>
@@ -218,6 +227,7 @@
                   </tr>
                 </tbody>
               </table>
+              <div id="cleared" hidden></div>
               <small id="compareHint"
                 >Chọn mốc để xem khung hình lúc báo. Các bản dùng cùng video và nhịp lấy mẫu.</small
               >
@@ -312,6 +322,13 @@
           báo đầu tiên của 0.7 để xem lại. Quỳ nhanh vẫn có thể gây báo nhầm.
         </p>
         <p>
+          <b>Kiểm tra ngồi xổm và bám người.</b> Bản 0.9 kiểm tra lại khung hình khi tua và chờ thêm
+          bằng chứng trước khi chuyển sang người đứng gần. Khi thân hạ nhanh nhưng vẫn thẳng và chân
+          ở nguyên vị trí, ứng dụng có thể chờ tối đa một giây. Nếu người đó đứng thẳng lại, hãy
+          kiểm tra mốc đã lọc bên dưới bảng. Một cú ngã nhẹ kèm đứng dậy nhanh vẫn có thể bị bỏ sót.
+          Tắt mục này để chạy lại bản 0.8.
+        </p>
+        <p>
           <b>Quy tắc thử nghiệm.</b> MediaPipe ước lượng tư thế. Hệ thống tìm chuyển động hạ thân
           nhanh rồi kiểm tra xem thân người còn ở thấp sau 0,6 giây. Bản 0.5 còn xét chuyển động
           ngang, ngã chéo và trường hợp thân người trông ngắn lại khi ngã theo hướng nhìn. Ứng dụng
@@ -331,7 +348,7 @@
       </details>
       <footer>
         <details>
-          <summary>SafeVision 0.8 · Thành phần và giấy phép</summary>
+          <summary>SafeVision 0.9 · Thành phần và giấy phép</summary>
           <p>
             MediaPipe Tasks Vision 0.10.21 và MediaPipe Pose Landmarker Lite (float16, v1), Google /
             The MediaPipe Authors. Giấy phép Apache 2.0. Mã và trọng số đi kèm ở dạng nén, giải nén

@@ -27,6 +27,7 @@ function selected() {
     usePose: $('pose').checked,
     useFocus: $('pose').checked && $('focus').checked,
     reacquire,
+    useStability: reacquire && $('posture').checked && $('stability').checked,
     usePosture: reacquire && $('posture').checked,
     useZoom: $('pose').checked && $('zoom').checked,
     useSecondary: $('pose').checked && $('zoom').checked && $('secondary').checked,
@@ -75,6 +76,7 @@ function controls() {
     'focus',
     'rescue',
     'posture',
+    'stability',
     'track',
     'category',
     'rate',
@@ -84,6 +86,7 @@ function controls() {
     $(k).disabled = busy;
   $('focusInfo').hidden = !$('pose').checked;
   $('rescueLabel').hidden = !$('focus').checked || !$('zoom').checked;
+  $('stabilityLabel').hidden = !selected().usePosture;
   $('postureLabel').hidden = !selected().reacquire;
   $('zoomLabel').hidden = !$('pose').checked;
   $('zoomInfo').hidden = !$('pose').checked || !$('zoom').checked;
@@ -270,7 +273,17 @@ $('seek').oninput = () => {
     video.currentTime = +$('seek').value;
   }
 };
-for (const k of ['pose', 'zoom', 'secondary', 'focus', 'rescue', 'posture', 'track', 'category'])
+for (const k of [
+  'pose',
+  'zoom',
+  'secondary',
+  'focus',
+  'rescue',
+  'posture',
+  'stability',
+  'track',
+  'category',
+])
   $(k).onchange = () => {
     clearMeasure();
     controls();
@@ -492,34 +505,67 @@ function appendEvent(e) {
   };
   $('events').appendChild(node);
 }
-function compareFalls(prior, previous, v04, v07) {
+function compareFalls(prior, previous, v04, v07, v08, cleared) {
+  const filtered = $('cleared');
+  filtered.replaceChildren();
+  filtered.hidden = !cleared.length;
+  if (cleared.length) {
+    const explanation = document.createElement('small');
+    explanation.textContent =
+      'Đã lọc vì người đứng thẳng lại. Chọn từng mốc để kiểm tra xem có bỏ sót cú ngã nhẹ không.';
+    filtered.append(explanation);
+    for (const at of cleared) {
+      const jump = document.createElement('button');
+      jump.textContent = stamp(at);
+      jump.setAttribute('aria-label', 'Xem lại cảnh đã lọc lúc ' + stamp(at));
+      jump.onclick = () => {
+        if (!busy && ready) {
+          video.pause();
+          video.currentTime = at;
+          clock();
+        }
+      };
+      filtered.append(jump);
+    }
+  }
   const current = events.filter((e) => e.kind === 'fall');
-  $('compareHint').textContent = reviewed.usePosture
-    ? 'Hai bản dùng cùng các mẫu tư thế. Chọn mốc để xem lại cảnh báo đầu tiên của mỗi bản.'
-    : reviewed.useFocus
-      ? reviewed.reacquire
-        ? 'Tắt “Tìm lại khi mất dấu” và phân tích lại để đối chiếu với 0.6.'
-        : 'Đang bám một người. Tắt bám người để so sánh các phiên bản 0.2–0.5.'
-      : 'Chọn mốc để xem khung hình lúc báo. Các bản dùng cùng video và nhịp lấy mẫu.';
+  $('compareHint').textContent = reviewed.useStability
+    ? 'Các luật dùng cùng quỹ đạo của 0.9. Tắt kiểm tra ngồi xổm và bám người để chạy lại toàn bộ bản 0.8.'
+    : reviewed.usePosture
+      ? 'Hai bản dùng cùng các mẫu tư thế. Chọn mốc để xem lại cảnh báo đầu tiên của mỗi bản.'
+      : reviewed.useFocus
+        ? reviewed.reacquire
+          ? 'Tắt “Tìm lại khi mất dấu” và phân tích lại để đối chiếu với 0.6.'
+          : 'Đang bám một người. Tắt bám người để so sánh các phiên bản 0.2–0.5.'
+        : 'Chọn mốc để xem khung hình lúc báo. Các bản dùng cùng video và nhịp lấy mẫu.';
   const suffix = reviewed.useZoom ? ' · Tìm xa' : '';
   for (const [id, list, version] of [
     ['prior', prior, 'v0.2'],
     ['previous', previous, 'v0.3' + suffix],
     ['v04', v04, 'v0.4' + suffix],
-    ['v07', v07, 'v0.7 · Tìm lại'],
+    ['v07', v07, reviewed.useStability ? 'Luật 0.7' : 'v0.7 · Tìm lại'],
+    ['v08', v08, 'Luật 0.8'],
     [
       'current',
       current,
-      reviewed.usePosture
-        ? 'v0.8 · Khụy gối'
-        : reviewed.useFocus
-          ? reviewed.reacquire
-            ? 'v0.7 · Tìm lại'
-            : 'v0.6 · Bám người'
-          : 'v0.5' + (reviewed.useZoom ? (reviewed.useSecondary ? ' · 2 vùng' : ' · 1 vùng') : ''),
+      reviewed.useStability
+        ? 'v0.9 · Ổn định'
+        : reviewed.usePosture
+          ? 'v0.8 · Khụy gối'
+          : reviewed.useFocus
+            ? reviewed.reacquire
+              ? 'v0.7 · Tìm lại'
+              : 'v0.6 · Bám người'
+            : 'v0.5' +
+              (reviewed.useZoom ? (reviewed.useSecondary ? ' · 2 vùng' : ' · 1 vùng') : ''),
     ],
   ]) {
-    $(id).hidden = id === 'v07' ? !reviewed.usePosture : reviewed.useFocus && id !== 'current';
+    $(id).hidden =
+      id === 'v08'
+        ? !reviewed.useStability
+        : id === 'v07'
+          ? !reviewed.usePosture
+          : reviewed.useFocus && id !== 'current';
     if ($(id).hidden) continue;
     const row = $(id).cells;
     row[0].textContent = version;
@@ -563,7 +609,9 @@ $('start').onclick = async () => {
   const prior = [],
     previous = [],
     v04 = [],
-    v07 = [];
+    v07 = [],
+    v08 = [],
+    cleared = [];
   if (reviewed.category) $('moveCount').textContent = '0';
   if (usePose) $('fallCount').textContent = '0';
   if (zone) $('zoneCount').textContent = '0';
@@ -607,6 +655,8 @@ $('start').onclick = async () => {
           secondary: result.secondary,
         });
       if (result.baselineAlert) v07.push(result.baselineAlert);
+      if (result.postureAlert) v08.push(result.postureAlert);
+      if (result.clearedAt != null) cleared.push(result.clearedAt);
       result.events.forEach(appendEvent);
       paint(detected, result.changed ? '#ffb676' : '#89f7cb', result.objects);
       n++;
@@ -655,7 +705,8 @@ $('start').onclick = async () => {
       'Kết quả chỉ phản ánh các mẫu đã phân tích. Hãy kiểm tra lại video gốc.',
     );
     if (!stop) bar.value = 1;
-    if (usePose && !stop) compareFalls(prior, previous, distant ? v04 : previous, v07);
+    if (usePose && !stop)
+      compareFalls(prior, previous, distant ? v04 : previous, v07, v08, cleared);
   } catch (err) {
     console.error(err);
     message(err.message, true);

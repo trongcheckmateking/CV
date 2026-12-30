@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="vi">
+  <meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta
+    http-equiv="Content-Security-Policy"
+    content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'"
+  />
+  <title>SafeVision · Bám hai người</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      margin: auto;
+      max-width: 980px;
+      padding: 24px 4%;
+      font:
+        16px/1.5 system-ui,
+        sans-serif;
+      background: #f0f5f4;
+      color: #142e39;
+    }
+    header {
+      font-size: 14px;
+      line-height: 2;
+      font-weight: 700;
+      color: #156358;
+      letter-spacing: 0.05em;
+    }
+    h1 {
+      font-size: clamp(26px, 5vw, 40px);
+      line-height: 1.16;
+      letter-spacing: -0.04em;
+      margin: 12px 0;
+    }
+    p {
+      margin: 8px 0 16px;
+      color: #415767;
+    }
+    h2 {
+      font-size: 20px;
+      line-height: 1.3;
+      margin: 0 0 12px;
+    }
+    label {
+      display: block;
+      font-size: 14px;
+      font-weight: 600;
+    }
+    select {
+      display: block;
+      width: 100%;
+      padding: 10px 4px;
+      color: inherit;
+      background: white;
+      border: 1px solid #86a4a3;
+      border-radius: 7px;
+      font: inherit;
+      margin-top: 4px;
+    }
+    .grid,
+    form {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+    }
+    form {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    section,
+    article {
+      background: white;
+      border: 1px solid #dbe6e5;
+      border-radius: 15px;
+      padding: 18px;
+      margin-top: 14px;
+    }
+    article {
+      background: #153444;
+      color: white;
+      border: 0;
+    }
+    article p {
+      color: #e0eff3;
+      font-size: 14px;
+      margin: 8px 0 0;
+    }
+    strong {
+      font-size: 36px;
+      color: #80e9cc;
+    }
+    article h2 {
+      margin: 0;
+      font-size: 17px;
+    }
+    meter {
+      width: 100%;
+      display: block;
+      height: 12px;
+      accent-color: #45c3a2;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+    th,
+    td {
+      padding: 10px 4px;
+      border-bottom: 1px solid #deebe8;
+      font-size: 14px;
+    }
+    th:first-child {
+      text-align: left;
+    }
+    thead th {
+      color: #375563;
+      font-size: 13px;
+    }
+    .warn {
+      color: #934018;
+    }
+    small {
+      color: #46616d;
+      display: block;
+      margin-top: 12px;
+    }
+    #note {
+      margin-bottom: 0;
+    }
+    section p {
+      max-width: 80ch;
+      font-size: 15px;
+    }
+    #cohortInfo {
+      font-size: 14px;
+      margin: 12px 0 0;
+    }
+    tr:last-child > * {
+      border: 0;
+    }
+    @media (max-width: 690px) {
+      form {
+        grid-template-columns: 1fr;
+        gap: 8px;
+      }
+      .grid {
+        gap: 9px;
+      }
+      section,
+      article {
+        padding: 12px;
+      }
+      th,
+      td,
+      thead th {
+        font-size: 12px;
+        padding: 8px 2px;
+      }
+      article p {
+        font-size: 13px;
+      }
+      strong {
+        font-size: 28px;
+      }
+      body {
+        padding: 16px 3%;
+      }
+      h2 {
+        font-size: 18px;
+      }
+    }
+  </style>
+  <header>SAFEVISION 0.12　/　UP-FALL</header>
+  <h1>Ai được bám khi có người ngã?</h1>
+  <p>
+    Camera 2 phát hiện đủ 12 ca từ ghế khi đo lại. Ở lần quay thứ hai, hệ thống nhận thêm một ca ngã
+    và báo nhầm thêm một lần nhặt đồ.
+  </p>
+  <form>
+    <label
+      >Nhóm kiểm tra<select id="group">
+        <option>Lần 2 · Cùng 12 người</option>
+        <option>Lần 1 · Cả ba nhóm</option>
+        <option>Lần 1 · S2–S5</option>
+        <option>Lần 1 · S6–S9</option>
+        <option>Lần 1 · S13–S17</option>
+      </select></label
+    >
+    <label
+      >Cấu hình<select id="config">
+        <option value="3">0.12 · Hai + tìm thêm</option>
+        <option value="0">0.11 · Đối chứng</option>
+        <option value="1">Một + tìm thêm</option>
+        <option value="2">Hai · Không tìm thêm</option>
+      </select></label
+    >
+    <label
+      >Cách chấm ngã<select id="score">
+        <option value="strict">Trong nhãn gốc</option>
+        <option value="timed">Cửa sổ mở rộng</option>
+        <option value="tp">Toàn video</option>
+      </select></label
+    >
+  </form>
+  <main aria-live="polite">
+    <p id="cohortInfo"></p>
+    <div class="grid" id="cards"></div>
+    <section>
+      <h2>Đối chiếu hai góc quay</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Chỉ số</th>
+            <th>Góc 1</th>
+            <th>Góc 2</th>
+          </tr>
+        </thead>
+        <tbody id="details"></tbody>
+      </table>
+      <small
+        >Hai góc ghi cùng một hành động. Dòng báo nhầm tính số video sinh hoạt có ít nhất một cảnh
+        báo. Nhãn ngắn dài tối đa một giây. Cửa sổ mở rộng cộng 0,2 giây phía trước và 1,5 giây phía
+        sau nhãn.</small
+      >
+    </section>
+    <section>
+      <h2>Ngã từ ghế ở góc 2</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Nhánh bổ sung</th>
+            <th>Phát hiện</th>
+            <th>Báo nhầm<br />mọi sinh hoạt</th>
+          </tr>
+        </thead>
+        <tbody id="modes"></tbody>
+      </table>
+      <small
+        >Mọi cấu hình giữ cảnh báo toàn cảnh của 0.11. “Tìm thêm” cho phép cắt một vùng quanh chuyển
+        động ở xa tư thế đã thấy. Tùy chọn trên chỉ đổi cách tính báo đúng, không đổi cách đếm báo
+        nhầm.</small
+      >
+    </section>
+  </main>
+  <section>
+    <h2>Kiểm tra riêng vị trí thân người</h2>
+    <p>
+      Hai tập cố định, độc lập với các bộ lọc ở trên. Đếm vị trí được ưu tiên trên các mẫu đã đánh
+      dấu ở góc 2 khi ngã từ ghế.
+    </p>
+    <table>
+      <thead>
+        <tr>
+          <th>Lần quay</th>
+          <th>Đúng</th>
+          <th>Người<br />cạnh</th>
+          <th>Thiếu</th>
+          <th>Khó<br />xác định</th>
+        </tr>
+      </thead>
+      <tbody id="location"></tbody>
+    </table>
+    <small
+      >Lần 1 gồm 39 mẫu trong bốn ca từng bỏ sót. Lần 2 gồm 36 mẫu của 12 ca. Các mẫu cùng video có
+      liên quan với nhau. Một người đánh dấu, chưa kiểm định độc lập. Đây là kiểm tra vị trí, chưa
+      đo độ ổn định danh tính.</small
+    >
+  </section>
+  <p id="note">
+    Video diễn tập trong cùng phòng, mỗi clip dài 10 giây. Không suy ra tỷ lệ báo nhầm mỗi giờ tại
+    nhà.
+  </p>
+  <script>
+    const data = '__COUNTS__';
+    const el = (id) => document.getElementById(id);
+    const row = (title, arr, warn = false) =>
+      '<tr><th scope="row" class="' +
+      (warn ? 'warn' : '') +
+      '">' +
+      title +
+      '</th>' +
+      arr.map((n) => '<td>' + n + '</td>').join('') +
+      '</tr>';
+    el('location').innerHTML = data.location
+      .map((s, i) =>
+        ['baseline', 'primary']
+          .map((k, j) =>
+            row(
+              'Lần ' + (i + 1) + ' · 0.' + (11 + j),
+              ['actor', 'other', 'missing', 'unknown'].map((a) => s[k][a]),
+            ),
+          )
+          .join(''),
+      )
+      .join('');
+    function render() {
+      const index = el('group').selectedIndex,
+        mode = +el('config').value,
+        key = el('score').value;
+      const sets = index === 1 ? data.sets.slice(1) : [data.sets[Math.max(0, index - 1)]];
+      function count(m, c, k) {
+        const rows = sets.map((s) => s[m][c][k]).filter(Boolean);
+        const sum = (f) => rows.reduce((n, r) => n + r[f], 0);
+        const n = k >= 3 ? sum('fp') : sum(key),
+          d = k >= 3 ? sum('clips') : sum('tp') + sum('fn');
+        return {
+          n,
+          d,
+          text: d ? n + '/' + d : '—',
+          fp: sum('fp') + '/' + (sum('fp') + sum('tn')),
+          extra: sum('extra'),
+        };
+      }
+      el('cohortInfo').textContent = index
+        ? 'Đã dùng trong phát triển hoặc đo lại. Năm kiểu ngã và các sinh hoạt thường ngày.'
+        : 'Lần quay giữ riêng đến khi khóa luật. Chỉ có ngã từ ghế, ngồi và nhặt đồ.';
+      el('cards').innerHTML = [0, 1]
+        .map((c) => {
+          const a = count(mode, c, 0);
+          return (
+            '<article><h2>Góc ' +
+            (c + 1) +
+            ' · Ngã</h2><strong>' +
+            a.text +
+            '</strong><meter aria-label="Tỷ lệ phát hiện ở góc ' +
+            (c + 1) +
+            '" value="' +
+            a.n +
+            '" max="' +
+            a.d +
+            '"></meter><p>Báo nhầm ' +
+            a.fp +
+            '</p></article>'
+          );
+        })
+        .join('');
+      el('details').innerHTML = [
+        'Tất cả ca ngã',
+        'Ngã từ ghế',
+        'Nhãn ngắn',
+        'Báo nhầm khi ngồi',
+        'Báo nhầm khi nhặt đồ',
+      ]
+        .map((label, i) =>
+          row(
+            label,
+            [0, 1].map((c) => count(mode, c, i).text),
+            i >= 3,
+          ),
+        )
+        .join('');
+      el('modes').innerHTML = [
+        '0.11 · Không thêm',
+        'Một + tìm thêm',
+        'Hai · Không tìm thêm',
+        '0.12 · Hai + tìm thêm',
+      ]
+        .map((label, i) => row(label, [count(i, 1, 1).text, count(i, 1, 0).fp]))
+        .join('');
+    }
+    document.querySelector('form').onchange = render;
+    render();
+  </script>
+</html>

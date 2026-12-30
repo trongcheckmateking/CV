@@ -198,3 +198,48 @@ test('paired clips are not independent, duplicate matches count as extras, null 
   assert.throws(() => summarize([rows[0], rows[0]], 'current'));
   assert.equal(score({ ...rows[0], interval: null }, rows[0].current).counts.timed, undefined);
 });
+
+test('end-to-end knee rules preserve a quick kneel or deep fall even when the person stands again', () => {
+  for (const fps of [3, 5, 8]) {
+    for (const [scenario, down] of [
+      ['kneel', { ...low, knee: { x: 0.5, y: 0.708 } }],
+      ['displaced foot', { ...low, ankle: { x: 0.6, y: 0.72 } }],
+      ['hidden foot', { ...low, ankle: null }],
+      ['deep fall', pose(0.5, 0.59)],
+    ]) {
+      const base = new PostureRule(),
+        rule = new StabilityRule(),
+        reports = [];
+      for (let i = 0; i < 3 * fps; i++) {
+        const t = i / fps,
+          observation = frame(t >= 0.8 && t < 1.8 ? down : tall);
+        observation.events = base.step(t, observation);
+        const result = rule.step(t, observation);
+        assert.equal(rule.cleared, null);
+        assert.equal(rule.pending, null);
+        assert.deepEqual(result, observation.events);
+        reports.push(...result);
+      }
+      assert.deepEqual(
+        reports.map((e) => e.mode),
+        ['collapse'],
+        scenario + ' at ' + fps,
+      );
+    }
+  }
+});
+
+test('slow controlled squat does not become a plunge when translated sideways', () => {
+  for (const fps of [3, 5, 8]) {
+    const base = new PostureRule(),
+      rule = new StabilityRule();
+    for (let i = 0; i < 4 * fps; i++) {
+      const t = i / fps,
+        delta = Math.max(0, Math.min(1, (t - 0.6) / 1.5)),
+        observation = frame(pose(0.5 - 0.28 * delta, 0.3 + 0.33 * delta));
+      observation.events = base.step(t, observation);
+      assert.deepEqual(rule.step(t, observation), []);
+      assert.equal(rule.pending, null);
+    }
+  }
+});

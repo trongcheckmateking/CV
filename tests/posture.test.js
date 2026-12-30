@@ -205,3 +205,11 @@ test('shared trace preserves original event timing, distinguishes strict and tol
     extra: 2,
   });
 });
+test('a controlled descent cannot meet the peak speed gate', () => {
+  const rule = new PostureRule();
+  for (let i = 0; i < 12; i++) {
+    const d = Math.min(0.26, Math.max(0, i - 3) * 0.064);
+    const b = sample(0.2 + d, 0.4 + d, 0.56 + d * 0.5, 0.71, 0.58);
+    assert.deepEqual(rule.step(i / 5, frame(b)), []);
+  }
+});

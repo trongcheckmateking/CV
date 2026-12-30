@@ -58,8 +58,10 @@ function collapse(history) {
       )
         break;
       if (!first && motion && Math.hypot(b.x - motion.x, b.y - motion.y) < L) {
+        // A gradual squat can also cover a large distance in 0.4 s.
+        // Require both appreciable displacement and two torso lengths per second.
         for (let k = j - 1; k >= i && t - history[k].t <= gap; k--) {
-          if (b.y - history[k].body.y >= 0.6 * L) fast = true;
+          if (b.y - history[k].body.y >= Math.max(0.5, 2 * (t - history[k].t)) * L) fast = true;
         }
       }
       const hips = (b.hip.y - p.hip.y) / L,

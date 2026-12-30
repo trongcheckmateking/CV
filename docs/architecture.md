@@ -2,7 +2,7 @@
 
 [Trang chính](../README.md) · [Thực nghiệm](research.md) · [Lộ trình](roadmap.md)
 
-## Luồng chạy phiên bản 0.10
+## Luồng chạy phiên bản 0.11
 
 ```mermaid
 flowchart TD
@@ -37,7 +37,10 @@ flowchart TD
   M --> A9
   A9 -->|Dừng ở 0.9| E
   A9 --> A10["0.10 · Hạ thân khi khuất chân và kiểm tra ngồi xổm"]
-  A10 --> E
+  A10 -->|Dừng ở 0.10| E
+  A10 --> A11["0.11 · Ngã từ ghế và ngã nhanh"]
+  M --> A11
+  A11 --> E
   A10 -->|Mốc đã lọc| P
   A9 -->|Mốc hủy khi đứng lại| P
   F -->|Tắt tìm xa| E
@@ -227,3 +230,19 @@ Bảng so sánh dùng chung quỹ đạo. Dòng **Luật 0.8** cho biết quyế
 Xét riêng báo `drop`, `collapse` và `descent`. Lịch sử tối đa 2,5 giây. Cần thân tương đối thẳng, trục ngang ít thay đổi, mắt cá trong bán kính 0,4 L so với mốc đứng, gối và hông còn cao hơn mắt cá. Ít nhất hai mẫu có hông hạ 0,65 L và gần ngang gối. Chờ thêm tối đa một giây ở các nhịp giao diện. Hủy khi thấy hai mẫu liên tiếp trở về mức đứng, gối duỗi và chân vẫn có điểm tựa.
 
 Khi thiếu thân, mất khớp cần thiết, hạ sâu hơn, đổi người, ngắt quãng, có báo ngã khác hay hết thời gian hoặc tệp mà chưa đủ bằng chứng đứng lại, phát cảnh báo tại mốc quyết định. Nếu người xem dừng khi đang chờ, hiển thị nhắc kiểm tra phần cuối. Sự kiện đã lọc có nút xem lại riêng, không tính vào số báo. CSV ghi cấu hình bằng cột `nga_chong_goi_khi_khuat_chan`. Xem [quy trình đối chiếu](../data/README.md#đo-bản-010).
+
+## Ngã từ ghế và ngã nhanh ở bản 0.11
+
+[SeatRule](../src/core/seat.js) chạy sau 0.10 khi chọn **Ngã từ ghế và ngã nhanh**. Dữ liệu đầu vào gồm thân, khớp chân khi thấy, chuyển động giữa hai mẫu, vùng khác nền lớn nhất, số người ứng viên, mốc đổi mục tiêu và kết quả từ 0.10. Không cần suy luận mô hình mới. Không dùng nhãn, tọa độ ghế cố định, số camera hoặc người tham gia.
+
+Vị trí được tính theo chiều cao khung hình. L là chiều dài vai–hông lúc tham chiếu. Hệ số hướng thân là chênh cao có dấu giữa vai và hông chia cho L. Giá trị dương lớn khi đứng thẳng, âm khi vai thấp hơn hông trên ảnh. Hướng thân có thể bị ước lượng sai.
+
+- `seated` cần hai quan sát thân tương đối thẳng và ổn định. Ở mốc sau, hông cách gối theo chiều dọc dưới 0,45 L. Kiểm tra chuyển động kèm vai hạ từ 1,05 L, hông hạ từ 0,35 L, thân nghiêng và dịch ngang. Quy tắc không xác nhận có chiếc ghế.
+- `backward` xét hai mẫu liên tiếp cùng có chuyển động mạnh ở gần thân và hệ số hướng thân dưới −0,55. Gối hoặc mắt cá ở cao hơn hông trên ảnh, trục ngang ít đổi. Dùng được khi mới bám lại giữa chuyển động. Đây vẫn có thể là lỗi khớp.
+- `axial` xét đường đi xuống dọc trục thân trong tối đa 1,4 giây. Cần ít nhất ba mẫu có chuyển động gần trục, cả tâm và biên trên vùng chuyển động đều hạ. Có bằng chứng từ thân trên đường đi. Nếu mẫu cuối thiếu thân, mốc liên kết gần nhất không được cách quá 0,4 giây và cần mốc thân ổn định trước khi hạ.
+- `expansion` so sánh vùng khác nền với chuyển động giữa các ảnh trong tối đa một giây. Cần ít nhất ba thay đổi mạnh, có thân gần vùng khác nền trong chuỗi, tâm chuyển động hạ ít nhất 0,20 chiều cao ảnh, biên trên hạ ít nhất 0,105, trục dài của vùng tăng ít nhất 0,15 và diện tích tăng từ 35%. Đường đi phải liên tục. Chuyển động của nhiều người hoặc nền thay đổi có thể gây nhầm.
+- `rapid` xét tối đa một giây từ mốc đứng. Cần ít nhất hai bước hạ có chuyển động gần thân, một bước từ 0,38 L với tốc độ từ 2,2 L/giây. Hông hạ gần hoặc qua mức gối ban đầu, vai và hông hạ lần lượt từ 1,08 L và 0,84 L. Nếu mắt cá còn thấp hơn hông quá 0,4 L, không báo bằng nhánh này.
+
+Lịch sử tối đa 1,8 giây. Xóa khi đổi người, thời gian đi lùi hoặc ngắt mẫu quá 0,4 giây. Ảnh lặp không có chuyển động không được tính thêm một bước hạ. Dùng mốc phát báo thực tế. Ưu tiên báo sẵn có ở cùng mốc. Không tạo báo mới trong lúc bộ lọc 0.10 chờ hoặc vừa hủy. Sau báo mới, chặn báo ngã lặp từ 0.10 trong 1,6 giây trên cùng quỹ đạo. Sau mỗi báo, khóa các nhánh bổ sung trong 2,4 giây. Có thể gộp nhầm hai lần ngã sát nhau. Sự kiện đồ vật và vùng thay đổi luôn được giữ.
+
+Bảng trên web cho đối chiếu mốc báo 0.10 với 0.11. Tắt tùy chọn mới để chạy 0.10. CSV thêm `nga_tu_ghe_va_nga_nhanh`, JSON đo tốc độ thêm `useSeat`. Xem [cách tái lập](../data/README.md#đo-bản-011).

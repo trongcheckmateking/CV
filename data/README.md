@@ -270,3 +270,40 @@ Kiểm tra `missing` phải đúng tám mục nêu trên. Bảng ngoại tuyến
 - Khi dừng các phép đo khác, chạy `npm run benchmark -- data/external/up-s12-a2-c1.mp4 pose zoom stable` rồi thay `stable` bằng `knee`. Mỗi lần có ba lượt đo tại 3, 5 và 8 mẫu/giây sau khởi động. Kết quả JSON nằm trong `runs/`.
 
 Chẩn đoán bổ sung sau khi chấm bằng `node scripts/audit-knee.js`. Lệnh đếm số mốc có thân, có gối, nhiều ứng viên và số lần khởi tạo lại trong đúng khoảng nhãn ngã chống gối của S2–S9. Mốc ngoài nhãn không được tính. Có khớp chưa chứng minh đúng người. Phép này chỉ mô tả lỗi sau khi khóa mã.
+
+## Đo bản 0.11
+
+[Đề cương](../experiments/v0.11-protocol.md) · [Bộ phát hiện và cách chấm đã khóa](https://github.com/trongcheckmateking/CV/tree/27de6e7) · [Năm video thể dục](../experiments/v0.11-exercise.md)
+
+Dùng Node.js 24, FFmpeg, Chromium và dữ liệu [0.10](#đo-bản-010). Lần này dùng lại các tệp quan sát 0.9 đã trích cho 0.10 trong `runs/v10` để tránh đổi khung hình giữa các luật. Khi chạy từ đầu, chuẩn bị nguồn, tạo MP4 và trích nhóm dev, exercise, squat, prior, new theo hướng dẫn trước. Không cần tệp điểm khớp từ người khác. Không đưa dữ liệu vào Git.
+
+### Chuẩn bị S13–S17 và kiểm tra nhịp
+
+Với mỗi người S13 tới S17, lấy Trial1 hoạt động 1–11 [từ cùng nguồn](#hai-góc-up-fall-cho-s11-và-s12). Mỗi thư mục `data/upfall/Subject13/Activity1/Trial1` và các thư mục tương tự có `dataset.csv`, `metadata.csv` và hai thư mục `Camera1`, `Camera2`. Dùng ảnh đánh số gốc theo `selectFrames` trong `scripts/prepare-upfall.js`. Cần đủ 55 cặp. Lệnh dưới tạo MP4 bằng FFmpeg, 50 ảnh mỗi góc cho mỗi cặp. Tệp thiếu hoặc lệch sẽ làm dừng đo, không tự đổi lần quay.
+
+```sh
+npm ci --ignore-scripts
+npm run build
+for set in double cadence unseen fitness; do
+  node scripts/seat-samples.js "$set" || exit 1
+done
+for set in dev exercise squat prior new double cadence unseen fitness; do
+  node scripts/report-seat.js "$set" || exit 1
+done
+node scripts/render-seat.js
+```
+
+- `double` phát lại 16 video S11–S12 ở cả hai góc, hoạt động 2, 5, 8 và 9. Chia đôi mốc trình chiếu, giải mã, thời lượng và mốc nhãn bằng `setts` và xử lý nhãn bên ngoài bộ phát hiện. Không mã hóa lại. Tệp còn 50 ảnh trong 5 giây. Phân tích 25 mẫu ở 5 mẫu/giây.
+- `cadence` đo 16 tệp gốc ở 3, 5, 8 mẫu/giây. Nguồn MP4 chỉ có 5 FPS. `unseen` chỉ nhóm S13–S17. `new` là tên lịch sử của nhóm S6–S9 hiện chỉ dùng đo lại. `fitness` gồm năm video tập mới. Giữ 4 cảnh cũ ở `exercise` và nhóm tạo sinh ở `squat`.
+- Chia lượt theo cú pháp `node scripts/seat-samples.js unseen 1 3` và chạy đủ các phần từ 1 đến 3. Bỏ qua tệp đã hoàn tất trong `runs/v11`. Lưu thư mục cũ sang nơi khác trước khi cần trích lại toàn bộ.
+- Kết quả JSON có `baseline` cho 0.10, `seat` thêm nhóm ngã ngửa và ngã từ ghế, `rapid` chỉ thêm hạ nhanh, `current` bật cả hai. `strict` là trong nhãn, `timed` là mở rộng, `tp` là theo video. `short` chỉ tính nhãn liên tục tối đa một giây. `strictJoint` là giao hai góc trong nhãn. Chỉ các báo đang chờ của bộ lọc 0.10 được đếm ở `pending`.
+- Bảng ngoại tuyến `dist/SafeVision-0.11-results.html` chứa số đếm, tách ba nhóm và ba cách chấm. Để đo tốc độ khi các lượt phân tích khác đã kết thúc, chạy `npm run benchmark -- data/external/up-s12-a5-c2.mp4 pose zoom knee` rồi thay `knee` bằng `seat`.
+
+### Phân tích bổ sung sau phép đo chính
+
+```sh
+node scripts/audit-seat.js capture
+node scripts/audit-seat.js report
+```
+
+Chạy ở 3 và 8 mẫu/giây trên cả hai góc của toàn bộ 12 ca từ ghế và năm ca có nhãn ngắn ở S2–S9, S13–S17. Dùng lại mốc 5 mẫu/giây đã đo. Tổng cộng 102 lượt theo video và nhịp. `coverage` dùng [định nghĩa vùng phải có sẵn](../scripts/audit-pose-region.js) để đếm mẫu trong khoảng nhãn. Vùng này chỉ dùng phân tích lỗi sau khi chấm, không phải đầu vào quyết định.

@@ -24,6 +24,7 @@ Mục tiêu chính của môn học là đánh giá dấu hiệu té ngã. Theo 
 | F13 | F12 kiểm tra người cúi đứng lại khi đủ dấu hiệu | Giảm nhầm với nhặt đồ có làm chậm hoặc mất cảnh báo thật không? |
 | F14 | F13 với kiểm tra thời điểm khung hình, trì hoãn đổi người, hạ sâu theo đường chéo và ngồi xổm | Hiệu quả còn giữ khi thay người và khi chỉ chấm trong nhãn gốc không? |
 | F15 | F14 kiểm tra hạ thân khi khuất chân và đứng lại sau ngồi xổm | Có tăng phát hiện ngã chống gối mà không hủy nhầm báo thật không? |
+| F16 | F15 thêm chuyển động ngã ngửa, vùng thân mở rộng và hạ nhanh | Có giảm bỏ sót ngã từ ghế ở góc 2 và báo trong nhãn ngắn mà không tăng báo nhầm không? |
 | Z0 | So sánh vùng với ảnh đầu, không yêu cầu thời gian duy trì | Bóng đổ và người đi ngang gây bao nhiêu báo nhầm? |
 | Z1 | Z0 với hai giây duy trì và điều kiện khôi phục | Giảm được bao nhiêu lần báo lặp? |
 | Z2 | Z1 với bộ lọc các khớp che vùng | Lợi ích có đủ bù cho chi phí chạy tư thế không? |
@@ -38,6 +39,8 @@ Bản 0.1 triển khai F2, Z1 khi tắt tư thế và Z2 khi bật tư thế. B�
 [Đề cương 0.9](../experiments/v0.9-protocol.md) so sánh F13 và F14 trên cùng khung hình của S2–S5, sau khi [khóa mã](https://github.com/trongcheckmateking/CV/tree/4986aeb). Báo riêng số cặp loại, số lần chỉ một góc có báo và số báo khớp theo hai cửa sổ thời gian. Phân biệt so sánh hai bản chạy đầy đủ với việc áp dụng lại luật F13 trên quỹ đạo F14. Xem [cách tái lập](../data/README.md#đo-bản-09).
 
 [Đề cương 0.10](../experiments/v0.10-protocol.md) đối chiếu F14, từng quy tắc mới và F15 trên cùng chuỗi quan sát. Đo riêng thời gian chờ và báo bị hủy. Phân biệt kiểm tra lại S2–S5 với đánh giá mới S6–S9. [Cách đo](../data/README.md#đo-bản-010).
+
+[Đề cương 0.11](../experiments/v0.11-protocol.md) so sánh F15, chỉ thêm nhóm luật ngã từ ghế, chỉ thêm kiểm tra hạ nhanh và F16. Đo lại S2–S9 và giữ riêng S13–S17 đến khi khóa. Nhãn ngắn có thời lượng tối đa một giây. Báo riêng video phát nhanh và các phép phân tích bổ sung sau khi chấm. [Tái lập 0.11](../data/README.md#đo-bản-011).
 
 [Đề cương 0.7](../experiments/v0.7-protocol.md) so sánh F10 và F11. Đếm chuyển vùng theo từng mốc, số khung khác nhau khi giải mã, các quyết định thay đổi và chi phí CPU. Giữ nguyên sáu mốc và nhãn của 0.6. Vị trí vùng thân chỉ là chỉ số gần đúng, chưa đánh giá định danh liên tục.
 

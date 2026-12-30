@@ -15,8 +15,9 @@ Dự án tập trung vào đồ án cá nhân với laptop có sẵn, không thu
 | 0.7 · Đã có | Tìm lại khi mất dấu, tách quỹ đạo trên ảnh cắt, kiểm tra vùng người bên cạnh và phát lại cùng khung | [Đề cương](../experiments/v0.7-protocol.md) và [cách chạy lại](../data/README.md#so-sánh-bản-07-với-06) |
 | 0.8 · Bản thử nghiệm | Kiểm tra tốc độ hạ thân, tư thế gối và khả năng đứng lại sau khi cúi | [Đề cương](../experiments/v0.8-protocol.md) và [cách tái lập](../data/README.md#đo-bản-08) |
 | 0.9 · Đã kiểm tra | Ổn định khi tua, chờ trước khi đổi người, xét ngã theo đường chéo và ngồi xổm. Thử trên S2–S5 sau khi khóa mã | [Kết quả và giới hạn](../experiments/v0.9.md) · [Cách đo](../data/README.md#đo-bản-09) |
-| 0.10 · Đề xuất | Tách mất khớp khỏi chọn nhầm người, nhận ra khụy gối ở góc 1 và giảm nhầm ngồi xổm | [Kế hoạch và tiêu chí đề xuất](v0.10-plan.md) |
-| 0.9 · Cần đo tại nhà | Đo hiệu năng ThinkPad với video webcam và Imou. Ghi đúng mã CPU, RAM, cấu hình nguồn | Bảng tốc độ và bộ nhớ theo 3 mức FPS và từng nhánh, nhật ký lỗi giải mã |
+| 0.10 · Đã kiểm tra | Bổ sung ngã chống gối, kiểm tra đứng lại khi tập ngồi xổm. Đo lại S2–S5 và thử S6–S9 | [Kết quả và giới hạn](../experiments/v0.10.md) · [Cách đo](../data/README.md#đo-bản-010) |
+| 0.11 · Đề xuất | Kiểm tra ngã ngắn, ngã từ ghế ở góc 2 và ngồi xổm ở tốc độ tự nhiên | [Kế hoạch và tiêu chí đề xuất](v0.11-plan.md) |
+| 0.10 · Cần đo tại nhà | Đo hiệu năng ThinkPad với video webcam và Imou. Ghi đúng mã CPU, RAM, cấu hình nguồn | Bảng tốc độ và bộ nhớ theo 3 mức FPS và từng nhánh, nhật ký lỗi giải mã |
 | Tiếp theo · Đánh giá thêm | Gán nhãn đồ vật và mốc thời gian ngã trên dữ liệu được phép. Kiểm tra báo nhầm khi tìm xa, góc quay mới và cảnh sinh hoạt dài | Đối chiếu theo từng sự kiện, ngày/đêm và góc máy. Báo số lần báo nhầm mỗi giờ |
 | Tiếp theo · Tuần 6–8 | Kiểm tra tính ổn định khi đổi ánh sáng, đối chiếu YOLOX và ByteTrack với thay đổi vùng trên cùng các clip | So sánh độ chính xác và chi phí với cách khoanh vùng. Chốt ngưỡng trước kiểm tra cuối |
 | 1.0 · Tuần 9–12 | Chạy tập kiểm tra tách biệt, viết báo cáo, quay demo với dữ liệu cho phép | Bảng kết quả, ca lỗi, mã nguồn tái lập và video minh họa |

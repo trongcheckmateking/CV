@@ -36,7 +36,7 @@ try {
       }
     });
     await page.locator('#demoBadge').waitFor({ state: 'visible' });
-    assert.equal(await page.innerText('.version'), '0.11');
+    assert.equal(await page.innerText('.version'), '0.12');
     assert.equal(await page.isChecked('#zoom'), true);
     assert.match(await analyze(), /25 mẫu/);
     assert.equal(await page.innerText('#fallCount'), '1');
@@ -45,7 +45,9 @@ try {
     assert.match(await page.innerText('.event small'), /Bắt đầu .* · Báo nghi ngã /);
     assert.ok(await page.isChecked('#focus'));
     assert.ok(await page.isHidden('#prior'));
-    assert.match(await page.innerText('#current'), /v0\.11 · Ghế và ngã nhanh/);
+    assert.match(await page.innerText('#current'), /v0\.12 · Hai người/);
+    assert.match(await page.innerText('#v11'), /v0\.11 · Ghế và ngã nhanh/);
+    assert.ok(await page.isChecked('#people'));
     assert.match(await page.innerText('#v10'), /v0\.10 · Chống gối/);
     assert.ok(await page.isChecked('#seat'));
     assert.ok(await page.isChecked('#knee'));
@@ -55,7 +57,7 @@ try {
     assert.match(await page.innerText('#v07'), /Luật 0\.7/);
     assert.ok(await page.isChecked('#posture'));
     assert.ok(await page.isChecked('#rescue'));
-    assert.match(await page.innerText('#status'), /Khởi tạo lại mục tiêu/);
+    assert.match(await page.innerText('#status'), /Bám đồng thời hai người/);
     await page.uncheck('#focus');
     assert.ok(await page.isHidden('#rescue'));
     assert.ok(await page.isHidden('#posture'));
@@ -67,7 +69,7 @@ try {
     const focused = await readFile(await (await focusCSV).path(), 'utf8');
     assert.match(
       focused,
-      /bam_mot_nguoi.*tim_lai_khi_mat_dau.*xet_khuy_goi_va_cui_nhat_do.*kiem_tra_ngoi_xom_va_bam_nguoi.*nga_chong_goi_khi_khuat_chan.*nga_tu_ghe_va_nga_nhanh/,
+      /bam_mot_nguoi.*tim_lai_khi_mat_dau.*xet_khuy_goi_va_cui_nhat_do.*kiem_tra_ngoi_xom_va_bam_nguoi.*nga_chong_goi_khi_khuat_chan.*nga_tu_ghe_va_nga_nhanh.*bam_hai_nguoi.*ma_quy_dao/,
     );
     assert.match(
       focused,
@@ -129,7 +131,13 @@ try {
     assert.equal(await page.innerText('#fallCount'), '1');
     assert.ok(await page.isVisible('#current button'));
     assert.match(await page.innerText('#status'), /mẫu nhờ quét bổ sung/);
+    await page.uncheck('#people');
+    assert.match(await analyze(), /25 mẫu/);
+    assert.match(await page.innerText('#current'), /v0\.11 · Ghế và ngã nhanh/);
+    assert.ok(await page.isHidden('#v11'));
+    await page.check('#people');
     await page.uncheck('#seat');
+    assert.ok(await page.isHidden('#people'));
     assert.match(await analyze(), /25 mẫu/);
     assert.match(await page.innerText('#current'), /v0\.10 · Chống gối/);
     assert.ok(await page.isHidden('#v10'));
@@ -214,7 +222,7 @@ try {
     const raw = await readFile(await (await jsonPending).path(), 'utf8');
     const result = JSON.parse(raw);
     assert.equal(result.runs.length, 9);
-    assert.equal(result.version, '0.11');
+    assert.equal(result.version, '0.12');
     assert.deepEqual(
       result.summary.map((r) => r.rate),
       [3, 5, 8],
@@ -227,6 +235,7 @@ try {
     assert.equal(result.useStability, false);
     assert.equal(result.useKnee, false);
     assert.equal(result.useSeat, false);
+    assert.equal(result.usePeople, false);
     assert.equal(raw.includes('sample.mp4'), false);
     assert.equal(await page.locator('.event').count(), 1);
     // Full ONNX inference offline with no selected zone and no pose engine.

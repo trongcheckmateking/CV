@@ -23,6 +23,7 @@ function selected() {
   const reacquire =
     $('pose').checked && $('focus').checked && $('zoom').checked && $('rescue').checked;
   const useStability = reacquire && $('posture').checked && $('stability').checked;
+  const useSeat = useStability && $('knee').checked && $('seat').checked;
   return {
     rate: +$('rate').value,
     usePose: $('pose').checked,
@@ -30,7 +31,8 @@ function selected() {
     reacquire,
     useStability,
     useKnee: useStability && $('knee').checked,
-    useSeat: useStability && $('knee').checked && $('seat').checked,
+    useSeat,
+    usePeople: useSeat && $('people').checked,
     usePosture: reacquire && $('posture').checked,
     useZoom: $('pose').checked && $('zoom').checked,
     useSecondary: $('pose').checked && $('zoom').checked && $('secondary').checked,
@@ -82,6 +84,7 @@ function controls() {
     'stability',
     'knee',
     'seat',
+    'people',
     'track',
     'category',
     'rate',
@@ -91,6 +94,8 @@ function controls() {
     $(k).disabled = busy;
   $('focusInfo').hidden = !$('pose').checked;
   $('rescueLabel').hidden = !$('focus').checked || !$('zoom').checked;
+  $('peopleLabel').hidden = !selected().useSeat;
+  $('peopleInfo').hidden = !selected().usePeople;
   $('seatLabel').hidden = !selected().useKnee;
   $('kneeLabel').hidden = !selected().useStability;
   $('stabilityLabel').hidden = !selected().usePosture;
@@ -139,7 +144,7 @@ function clearResults() {
   message('');
   controls();
 }
-function paint(points, tone = '#89f7cb', objects = [], axis) {
+function paint(points, tone = '#89f7cb', objects = [], axis, people) {
   const w = screenCanvas.width,
     h = screenCanvas.height;
   g.clearRect(0, 0, w, h);
@@ -187,9 +192,11 @@ function paint(points, tone = '#89f7cb', objects = [], axis) {
     g.fillStyle = '#082932';
     g.fillText(label, tx + 5, ty + font + 1);
   }
-  if (points) {
-    g.lineWidth = 3;
-    g.strokeStyle = '#a6fada';
+  const subjects = people ?? (points ? [{ points, primary: true }] : []);
+  for (const { points, id, primary } of subjects) {
+    const color = primary ? '#a6fada' : '#82c6ff';
+    g.lineWidth = Math.max(1.5, Math.min(4, w / 220));
+    g.strokeStyle = color;
     g.fillStyle = '#fff';
     for (const [i, j] of [
       [11, 12],
@@ -218,6 +225,22 @@ function paint(points, tone = '#89f7cb', objects = [], axis) {
         g.fill();
       }
     }
+    if (id) {
+      const anchor = [points[11], points[12], points[23], points[24]]
+        .filter((p) => p.visibility >= 0.45)
+        .sort((a, b) => a.y - b.y)[0];
+      if (!anchor) continue;
+      const size = Math.max(10, Math.min(28, Math.round(w / 34)));
+      const text = '#' + id;
+      g.font = 'bold ' + size + 'px Arial';
+      const tw = g.measureText(text).width + 8;
+      const x = Math.max(0, Math.min(w - tw, anchor.x * w - tw / 2));
+      const y = Math.max(0, Math.min(h - size - 5, anchor.y * h - size - 7));
+      g.fillStyle = '#092332';
+      g.fillRect(x, y, tw, size + 5);
+      g.fillStyle = color;
+      g.fillText(text, x + 4, y + size + 1);
+    }
   }
 }
 // Only retain the joints used by paint, never the face or video frames.
@@ -235,7 +258,7 @@ function repaint(time) {
   const entry = $('annotations').checked
     ? replay.get(Math.floor(time * reviewed.rate + 1e-5))
     : null;
-  paint(entry?.points, undefined, entry?.objects, entry?.axis);
+  paint(entry?.points, undefined, entry?.objects, entry?.axis, entry?.people);
 }
 function clock() {
   $('clock').textContent = stamp(video.currentTime) + ' / ' + stamp(video.duration || 0);
@@ -290,6 +313,7 @@ for (const k of [
   'stability',
   'knee',
   'seat',
+  'people',
   'track',
   'category',
 ])
@@ -514,7 +538,7 @@ function appendEvent(e) {
   };
   $('events').appendChild(node);
 }
-function compareFalls(prior, previous, v04, v07, v08, v09, v10, cleared) {
+function compareFalls(prior, previous, v04, v07, v08, v09, v10, v11, cleared) {
   const filtered = $('cleared');
   filtered.replaceChildren();
   filtered.hidden = !cleared.length;
@@ -538,19 +562,21 @@ function compareFalls(prior, previous, v04, v07, v08, v09, v10, cleared) {
     }
   }
   const current = events.filter((e) => e.kind === 'fall');
-  $('compareHint').textContent = reviewed.useSeat
-    ? 'Bản 0.10 và 0.11 dùng cùng tư thế và chuyển động. Chọn mốc để xem lúc mỗi bản báo nghi ngã.'
-    : reviewed.useKnee
-      ? 'Bản 0.9 và 0.10 dùng cùng tư thế và chuyển động. Chọn mốc báo đầu để đối chiếu. Kiểm tra lại cả các cảnh đã lọc.'
-      : reviewed.useStability
-        ? 'Các luật dùng cùng quỹ đạo của 0.9. Tắt kiểm tra ngồi xổm và bám người để chạy lại toàn bộ bản 0.8.'
-        : reviewed.usePosture
-          ? 'Hai bản dùng cùng các mẫu tư thế. Chọn mốc để xem lại cảnh báo đầu tiên của mỗi bản.'
-          : reviewed.useFocus
-            ? reviewed.reacquire
-              ? 'Tắt “Tìm lại khi mất dấu” và phân tích lại để đối chiếu với 0.6.'
-              : 'Đang bám một người. Tắt bám người để so sánh các phiên bản 0.2–0.5.'
-            : 'Chọn mốc để xem khung hình lúc báo. Các bản dùng cùng video và nhịp lấy mẫu.';
+  $('compareHint').textContent = reviewed.usePeople
+    ? 'So sánh 0.11 và 0.12 trên cùng video. Bật “Hiện khung AI” để kiểm tra từng quỹ đạo. Mất dấu có thể làm số quỹ đạo thay đổi.'
+    : reviewed.useSeat
+      ? 'Bản 0.10 và 0.11 dùng cùng tư thế và chuyển động. Chọn mốc để xem lúc mỗi bản báo nghi ngã.'
+      : reviewed.useKnee
+        ? 'Bản 0.9 và 0.10 dùng cùng tư thế và chuyển động. Chọn mốc báo đầu để đối chiếu. Kiểm tra lại cả các cảnh đã lọc.'
+        : reviewed.useStability
+          ? 'Các luật dùng cùng quỹ đạo của 0.9. Tắt kiểm tra ngồi xổm và bám người để chạy lại toàn bộ bản 0.8.'
+          : reviewed.usePosture
+            ? 'Hai bản dùng cùng các mẫu tư thế. Chọn mốc để xem lại cảnh báo đầu tiên của mỗi bản.'
+            : reviewed.useFocus
+              ? reviewed.reacquire
+                ? 'Tắt “Tìm lại khi mất dấu” và phân tích lại để đối chiếu với 0.6.'
+                : 'Đang bám một người. Tắt bám người để so sánh các phiên bản 0.2–0.5.'
+              : 'Chọn mốc để xem khung hình lúc báo. Các bản dùng cùng video và nhịp lấy mẫu.';
   const suffix = reviewed.useZoom ? ' · Tìm xa' : '';
   for (const [id, list, version] of [
     ['prior', prior, 'v0.2'],
@@ -560,35 +586,40 @@ function compareFalls(prior, previous, v04, v07, v08, v09, v10, cleared) {
     ['v08', v08, 'Luật 0.8'],
     ['v09', v09, 'v0.9 · Ổn định'],
     ['v10', v10, 'v0.10 · Chống gối'],
+    ['v11', v11, 'v0.11 · Ghế và ngã nhanh'],
     [
       'current',
       current,
-      reviewed.useSeat
-        ? 'v0.11 · Ghế và ngã nhanh'
-        : reviewed.useKnee
-          ? 'v0.10 · Chống gối'
-          : reviewed.useStability
-            ? 'v0.9 · Ổn định'
-            : reviewed.usePosture
-              ? 'v0.8 · Khụy gối'
-              : reviewed.useFocus
-                ? reviewed.reacquire
-                  ? 'v0.7 · Tìm lại'
-                  : 'v0.6 · Bám người'
-                : 'v0.5' +
-                  (reviewed.useZoom ? (reviewed.useSecondary ? ' · 2 vùng' : ' · 1 vùng') : ''),
+      reviewed.usePeople
+        ? 'v0.12 · Hai người'
+        : reviewed.useSeat
+          ? 'v0.11 · Ghế và ngã nhanh'
+          : reviewed.useKnee
+            ? 'v0.10 · Chống gối'
+            : reviewed.useStability
+              ? 'v0.9 · Ổn định'
+              : reviewed.usePosture
+                ? 'v0.8 · Khụy gối'
+                : reviewed.useFocus
+                  ? reviewed.reacquire
+                    ? 'v0.7 · Tìm lại'
+                    : 'v0.6 · Bám người'
+                  : 'v0.5' +
+                    (reviewed.useZoom ? (reviewed.useSecondary ? ' · 2 vùng' : ' · 1 vùng') : ''),
     ],
   ]) {
     $(id).hidden =
-      id === 'v10'
-        ? !reviewed.useSeat
-        : id === 'v09'
-          ? !reviewed.useKnee
-          : id === 'v08'
-            ? !reviewed.useStability
-            : id === 'v07'
-              ? !reviewed.usePosture
-              : reviewed.useFocus && id !== 'current';
+      id === 'v11'
+        ? !reviewed.usePeople
+        : id === 'v10'
+          ? !reviewed.useSeat
+          : id === 'v09'
+            ? !reviewed.useKnee
+            : id === 'v08'
+              ? !reviewed.useStability
+              : id === 'v07'
+                ? !reviewed.usePosture
+                : reviewed.useFocus && id !== 'current';
     if ($(id).hidden) continue;
     const row = $(id).cells;
     row[0].textContent = version;
@@ -636,6 +667,7 @@ $('start').onclick = async () => {
     v08 = [],
     v09 = [],
     v10 = [],
+    v11 = [],
     cleared = [];
   let waitingForReturn = false;
   if (reviewed.category) $('moveCount').textContent = '0';
@@ -651,6 +683,8 @@ $('start').onclick = async () => {
     rescued = 0,
     resets = 0,
     multiple = 0,
+    together = 0,
+    localPeople = 0,
     armed = 0,
     elapsed = 0;
   try {
@@ -669,25 +703,39 @@ $('start').onclick = async () => {
       if (result.hasBody) seen++;
       if (result.targetReset) resets++;
       if (result.candidateCount > 1) multiple++;
+      if (result.people?.length === 2) together++;
+      if (result.personFound) localPeople++;
       if (result.recoveredPoints) recovered++;
       if (result.reacquired) rescued++;
       armed = result.armed;
       const detected = result.recoveredPoints ?? points;
-      if (result.objects.length || detected || result.shape)
+      if (result.objects.length || detected || result.shape || result.people?.length)
         replay.set(n, {
           objects: result.objects,
-          points: limbs(detected),
+          points: result.people ? undefined : limbs(detected),
+          people: result.people?.map(({ points, id, primary }) => ({
+            points: limbs(points),
+            id,
+            primary,
+          })),
           shape: result.shape,
           secondary: result.secondary,
         });
       if (result.baselineAlert) v07.push(result.baselineAlert);
       if (result.postureAlert) v08.push(result.postureAlert);
+      if (result.seatAlert) v11.push(result.seatAlert);
       if (result.kneeAlert) v10.push(result.kneeAlert);
       if (result.stabilityAlert) v09.push(result.stabilityAlert);
       if (result.clearedAt != null) cleared.push(result.clearedAt);
       waitingForReturn = !!result.kneePending;
       result.events.forEach(appendEvent);
-      paint(detected, result.changed ? '#ffb676' : '#89f7cb', result.objects);
+      paint(
+        detected,
+        result.changed ? '#ffb676' : '#89f7cb',
+        result.objects,
+        undefined,
+        result.people,
+      );
       n++;
       bar.value = Math.min(1, n / rate / total);
       clock();
@@ -712,9 +760,17 @@ $('start').onclick = async () => {
         speed.toFixed(2) +
         '× thời lượng thực' +
         (usePose ? ' · Thấy thân người ở ' + seen + '/' + n + ' mẫu.' : '') +
-        (reviewed.useFocus
-          ? ' Có nhiều tư thế ở ' + multiple + ' mẫu. Khởi tạo lại mục tiêu ' + resets + ' lần.'
-          : '') +
+        (reviewed.usePeople
+          ? ' Bám đồng thời hai người ở ' +
+            together +
+            '/' +
+            n +
+            ' mẫu. Tìm thấy tư thế bổ sung ở ' +
+            localPeople +
+            ' mẫu.'
+          : reviewed.useFocus
+            ? ' Có nhiều tư thế ở ' + multiple + ' mẫu. Khởi tạo lại mục tiêu ' + resets + ' lần.'
+            : '') +
         (reviewed.useZoom
           ? ' Tìm lại được ' +
             recovered +
@@ -738,7 +794,7 @@ $('start').onclick = async () => {
     );
     if (!stop) bar.value = 1;
     if (usePose && !stop)
-      compareFalls(prior, previous, distant ? v04 : previous, v07, v08, v09, v10, cleared);
+      compareFalls(prior, previous, distant ? v04 : previous, v07, v08, v09, v10, v11, cleared);
   } catch (err) {
     console.error(err);
     message(err.message, true);

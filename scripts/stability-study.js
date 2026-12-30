@@ -143,7 +143,13 @@ if (import.meta.main) {
   const [set = 'dev', i = '1', n = '1'] = process.argv.slice(2);
   const part = Number(i),
     count = Number(n);
-  if (!Number.isInteger(part) || !Number.isInteger(count) || part < 1 || part > count || count > 12)
+  if (
+    !Number.isInteger(part) ||
+    !Number.isInteger(count) ||
+    part < 1 ||
+    part > count ||
+    count > (set === 'new' ? heldOut().length : 12)
+  )
     throw Error('Sai phần chạy.');
   await run(set, part, count);
 }

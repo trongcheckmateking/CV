@@ -145,3 +145,48 @@ npm run benchmark -- data/external/up-s12-a2-c1.mp4 pose zoom posture
 - `joint` liệt kê số cặp theo thứ tự cả hai im lặng, chỉ góc 1, chỉ góc 2, cùng báo. `zones` đếm riêng 60 vị trí, chỉ ở góc 2. `changes` giữ mốc thay đổi. `waits` cho biết thời gian chờ và có hủy sau khi đứng lại hay không.
 - UP-Fall và URFD chấm theo clip. Với nhóm ghép cặp có thêm điểm theo thời gian. Montréal chỉ chấm theo sự kiện. `timed` dùng cửa sổ mở rộng, `strict` dùng nhãn gốc, `extra` đếm báo ngoài cửa sổ hoặc trùng, `review` không tính là ngã.
 - Mỗi lần chạy sẽ ghi lại tệp cùng tên trong `runs/v08/`. Lưu riêng bản cũ nếu cần. Thư mục này chứa dữ liệu tư thế riêng. Không thêm vào Git hoặc trao đổi tệp thô.
+
+## Đo bản 0.9
+
+Đọc [đề cương](../experiments/v0.9-protocol.md). Thuật toán và bộ chấm khóa tại [4986aeb](https://github.com/trongcheckmateking/CV/tree/4986aeb). Cần Node.js, Chromium hoặc Chrome, FFmpeg và các tệp 0.8 như trên. Từ gốc dự án chạy `npm run build` trước khi đo.
+
+### Lặp lại và đối chiếu trên dữ liệu phát triển
+
+```sh
+node scripts/repeat-stability.js v08
+node scripts/repeat-stability.js v09
+node scripts/stability-study.js rates
+node scripts/report-stability.js rates
+node scripts/stability-study.js dev
+node scripts/report-stability.js dev
+```
+
+- Hai lệnh đầu giải mã độc lập ba lần cho hai video, mỗi lần tạo phiên trình duyệt mới. Trong `runs/v09/repeat/`, so sánh `timestamps[i]` tính bằng giây với `i/5`. Chỉ dùng phép này trên nguồn có đúng 5 FPS và bắt đầu ở 0. Đối chiếu `frames` theo chỉ số, `alerts`, `resets`, `zones`. Mã FNV-1a dùng để phát hiện thay đổi, không bảo đảm mọi điểm ảnh giống nhau.
+- `rates` chấm S10 hoạt động 2 và 5 góc 1, S11 hoạt động 4 và S12 hoạt động 1 góc 2. Dùng 3, 5, 8 mẫu/giây trên nguồn 5 FPS. Mỗi bản nhận cùng dãy ảnh RGBA lưu tạm trong RAM. Bản 0.9 chạy trước, 0.8 chạy lại từ các ảnh này. Không tính bốn video kiểm tra nhịp là bốn đầu vào mới.
+- `dev` chạy 0.9 từ 172 video ở 5 FPS. Báo cáo cần cả `runs/v08/5/` từ phiên thu quan sát 0.8 trước đây hoặc chạy lại ba lệnh thu `up`, `urfd`, `montreal` của 0.8. Hai lượt có thể khác hình. Trường `previous` chỉ là luật 0.8 trên quỹ đạo của 0.9.
+
+### Thử thêm ngồi xổm mô phỏng
+
+Dùng đủ 10 tệp 0.mp4 đến 9.mp4 của [linoyts, wan_doing_single_squat](https://huggingface.co/datasets/linoyts/wan_doing_single_squat/tree/69586c74def93df718da8c4c737cb171e261cd1b) trong `data/squat/`. Thẻ dữ liệu ghi Apache 2.0, video do Wan 2.1 T2V 14B tạo. Dùng động tác theo mô tả của nguồn làm nhãn âm thăm dò. Không dùng để ước tính tỷ lệ báo nhầm ở người thật.
+
+```sh
+node scripts/stability-study.js squat
+node scripts/report-stability.js squat
+```
+
+### Kiểm tra riêng S2–S5
+
+Lấy Trial1 của 11 hoạt động cho từng người. Theo quy trình [hai góc](#hai-góc-up-fall-cho-s11-và-s12), thay số người trong đường dẫn. Giữ CSV của trường, metadata.csv và cả hai thư mục camera từ cùng bản ảnh đã đánh số. Công cụ `pairInputs` kiểm tra hai nguồn trước khi tạo MP4. Đề cương yêu cầu loại cả cặp khi số ảnh không khớp. Cặp số 23 (S4, hoạt động 1) có 183 hàng CSV, camera 1 ghi 183 khung, camera 2 ghi 242. Không tự cắt 59 khung để ép khớp.
+
+```sh
+for part in $(seq 1 44); do
+  if [ "$part" != 23 ]; then
+    node scripts/stability-study.js new "$part" 44 || exit 1
+  fi
+done
+node scripts/report-stability.js new
+```
+
+Chỉ số phần bắt đầu từ 1. Khi chia 44 phần, mỗi phần ứng với một cặp theo thứ tự người rồi hoạt động. Lệnh ghi kết quả sau khi cả hai góc hoàn tất. Cần kiểm tra `missing` trước khi diễn giải. Không có kết quả chưa đồng nghĩa với phát hiện sai. Với `dev`, `squat` và `rates` có thể chia tối đa 12 phần như bản 0.8. Các tệp đã có được bỏ qua để tiếp tục lượt gián đoạn. Muốn chạy đợt mới, lưu riêng thư mục kết quả cũ trước khi chạy. Không đưa ảnh, video hoặc dữ liệu chi tiết lên Git.
+
+`baseline` là bản 0.8, `current` là 0.9. Tổng hợp ở `groups`, theo người ở `subjects`, theo hoạt động ở `activities`. Trong `joint`, thứ tự là không góc nào, chỉ góc 1, chỉ góc 2, cả hai góc. `delay` là số giây từ cuối nhãn tới mốc đầu khớp, giá trị âm nằm trước cuối nhãn. Montréal đếm báo thừa theo sự kiện. Đo tốc độ sau khi dừng các việc khác bằng `npm run benchmark -- data/external/up-s12-a2-c1.mp4 pose zoom posture` và thay `posture` bằng `stable` để đo 0.9.

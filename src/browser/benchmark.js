@@ -24,19 +24,21 @@ export async function benchmark(video, options, stopped, progress) {
       runs.push(summarize(rate, timings, limit, elapsed));
     }
   }
+  const usePeople = !!(
+    options.usePeople &&
+    options.useSeat &&
+    options.useKnee &&
+    options.useStability &&
+    options.usePosture &&
+    options.useFocus &&
+    options.useZoom &&
+    options.usePose &&
+    options.reacquire !== false
+  );
   return {
-    version: '0.12',
-    usePeople: !!(
-      options.usePeople &&
-      options.useSeat &&
-      options.useKnee &&
-      options.useStability &&
-      options.usePosture &&
-      options.useFocus &&
-      options.useZoom &&
-      options.usePose &&
-      options.reacquire !== false
-    ),
+    version: '0.13',
+    usePeople,
+    useRecovery: usePeople && !!options.useRecovery,
     useSeat:
       !!options.usePose &&
       !!options.usePosture &&

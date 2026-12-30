@@ -1,3 +1,4 @@
+import { RecoveryRule } from '../core/relink.js';
 import { PeopleMonitor } from '../core/people.js';
 import { searchPerson } from '../core/people-search.js';
 import { personReader } from './people-search.js';
@@ -74,6 +75,7 @@ export async function* analyze(
     useKnee = false,
     useSeat = false,
     usePeople = false,
+    useRecovery = false,
     inspectPeople,
     refineFocus = true,
     reacquire = true,
@@ -98,6 +100,7 @@ export async function* analyze(
       : null;
   const patch = focus && recover && refineFocus && reacquire ? patchReader(raw) : null;
   const people = seat && patch && usePeople ? new PeopleMonitor() : null;
+  const recovery = people && useRecovery ? new RecoveryRule() : null;
   const findPerson = people ? personReader(raw) : null;
   const readMotion = usePose ? makeMotionReader(raw, useZoom) : null;
   const sample = zone ? makeTileReader(raw, zone) : null;
@@ -260,7 +263,14 @@ export async function* analyze(
         shape,
         events: result.events,
       };
-      const tracked = people.step(t, frame, end);
+      const original = people.step(t, frame, end);
+      const tracked = recovery ? recovery.step(t, original, frame, end) : original;
+      if (recovery) {
+        result.peopleAlerts = original.events.filter((e) => e.kind === 'fall');
+        result.relinked = tracked.relinked;
+        result.returnCleared = tracked.cleared;
+        result.returnPending = tracked.waiting;
+      }
       result.events = tracked.events;
       result.people = tracked.visible.map(({ id, index }) => ({
         id,

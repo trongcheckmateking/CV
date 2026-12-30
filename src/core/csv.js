@@ -32,6 +32,8 @@ export function eventCSV(events, reviewed) {
       'nga_tu_ghe_va_nga_nhanh',
       'bam_hai_nguoi',
       'ma_quy_dao',
+      'loc_cui_va_bam_lai',
+      'cho_tu_giay',
     ],
   ];
   const box = reviewed.zone;
@@ -73,6 +75,8 @@ export function eventCSV(events, reviewed) {
       ),
       Number(!!reviewed.usePeople),
       reviewed.usePeople && e.kind === 'fall' ? (e.person ?? '') : '',
+      Number(!!reviewed.usePeople && !!reviewed.useRecovery),
+      e.delayedFrom?.toFixed(3) ?? '',
     ]);
   }
   const body = rows

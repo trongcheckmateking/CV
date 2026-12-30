@@ -1,3 +1,4 @@
+import { StabilityRule } from '../core/stability.js';
 import { nearRival } from '../core/reacquire.js';
 import { posture, PostureRule } from '../core/posture.js';
 import { torso } from '../core/fall.js';
@@ -8,7 +9,7 @@ import { foregroundRegions } from '../core/silhouette.js';
 import { motionHeight, motionWidth, motionRegion } from '../core/motion.js';
 import { openYOLOX } from './yolox.js';
 import { openPose } from './pose.js';
-import { seekTo } from './video.js';
+import { seekStable, seekTo } from './video.js';
 import { AnalysisSession } from '../core/session.js';
 
 const poseError =
@@ -64,6 +65,7 @@ export async function* analyze(
     inspectFrame,
     useFocus = false,
     usePosture = false,
+    useStability = false,
     refineFocus = true,
     reacquire = true,
     useZoom = false,
@@ -78,8 +80,11 @@ export async function* analyze(
   raw.height = Math.round(video.videoHeight * scale);
   const ctx = raw.getContext('2d', { willReadFrequently: true });
   const recover = usePose && useZoom ? makeRecovery(raw) : null;
+  const stable = usePose && usePosture && useStability ? new StabilityRule() : null;
   const focus =
-    usePose && useFocus ? new PoseFocus(refineFocus, !!recover && refineFocus && reacquire) : null;
+    usePose && useFocus
+      ? new PoseFocus(refineFocus, !!recover && refineFocus && reacquire, !!stable)
+      : null;
   const patch = focus && recover && refineFocus && reacquire ? patchReader(raw) : null;
   const readMotion = usePose ? makeMotionReader(raw, useZoom) : null;
   const sample = zone ? makeTileReader(raw, zone) : null;
@@ -118,7 +123,8 @@ export async function* analyze(
   for (let i = 0; i / rate < Math.min(video.duration, limit) && !isStopped(); i++) {
     const t = i / rate;
     const start = performance.now();
-    await seekTo(video, t);
+    if (stable) await seekStable(video, t);
+    else await seekTo(video, t);
     if (isStopped()) break;
     ctx.drawImage(video, 0, 0, raw.width, raw.height);
     inspectFrame?.(ctx);
@@ -182,18 +188,21 @@ export async function* analyze(
       const pending = session.fall?.finish(video.duration);
       if (pending) result.events.push(pending);
     }
-    if (context) result.baselineAlert = result.events.find((e) => e.kind === 'fall');
-    if (context)
-      result.events = context.step(
-        t,
-        {
-          body: posture(recoveredPoints ?? points, session.aspect),
-          reset: targetReset,
-          motion,
-          events: result.events,
-        },
-        end,
-      );
+    if (context) {
+      const observation = {
+        body: posture(recoveredPoints ?? points, session.aspect),
+        reset: targetReset,
+        motion,
+        events: result.events,
+      };
+      result.baselineAlert = result.events.find((e) => e.kind === 'fall');
+      result.events = context.step(t, observation, end);
+      if (stable) {
+        result.postureAlert = result.events.find((e) => e.kind === 'fall');
+        result.events = stable.step(t, { ...observation, events: result.events }, end);
+        result.clearedAt = stable.cleared;
+      }
+    }
     const timing = {
       loadMs,
       decode: decoded - start,

@@ -27,7 +27,8 @@ export class PoseFocus {
   challenger = null;
   guide = null;
 
-  constructor(refine = true, reacquire = false) {
+  constructor(refine = true, reacquire = false, stable = false) {
+    this.stable = stable;
     this.reacquire = reacquire;
     this.refine = refine;
   }
@@ -46,6 +47,26 @@ export class PoseFocus {
       this.patch = null;
     }
     this.ambiguous = false;
+    // The old track is about to expire. A single low crop cannot replace
+    // it, but can justify one more short search before selecting a known
+    // bystander. Do not block a possible returning full-frame target.
+    if (
+      this.stable &&
+      this.crowded &&
+      this.last &&
+      this.patch?.hits === 1 &&
+      t - this.last.t > 1.6 &&
+      t - this.last.t <= 2.2 + 1e-6 &&
+      t - this.patch.t <= 0.8 + 1e-6 &&
+      this.patch.y - this.last.y >= 0.8 * this.last.length &&
+      bodies.every(
+        (b) =>
+          distance(b, this.patch) > 0.25 &&
+          this.others.some((o) => t - o.t <= 2.2 + 1e-6 && distance(o, b) < 0.65 * o.length),
+      )
+    ) {
+      return { body: null, reset: false };
+    }
     const choice = this.match(t, bodies, motion);
     if (choice.body || choice.reset || this.ambiguous) {
       this.patch = null;

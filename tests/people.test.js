@@ -196,3 +196,20 @@ test('a browser replay must agree with live event time, mode and trajectory', ()
   data.rows.pop();
   assert.throws(() => directClip(label, data));
 });
+
+import { locate, referenceIndices } from '../scripts/audit-people.js';
+test('location audit separates absence, other and unknown, preferring any visible actor', () => {
+  const ref = { actor: [40, 80, 72, 120], other: [150, 60, 202, 120] };
+  const a = pose(0.25, 0.4),
+    b = pose(0.8, 0.4);
+  assert.equal(locate([b], ref), 'other');
+  assert.equal(locate([b, a], ref), 'actor');
+  assert.equal(locate([], ref), 'missing');
+  assert.equal(locate([undefined], ref), 'missing');
+  assert.equal(locate([pose(0.5, 0.5)], ref), 'unknown');
+  assert.throws(() => locate([a], { ...ref, actor: [20, 10, 19, 18] }));
+});
+test('manual audit uses all in-label frames on trial 1 and fixed quantiles on trial 2', () => {
+  assert.deepEqual(referenceIndices({ start: 0.61, end: 1.4 }, 1), [4, 5, 6, 7]);
+  assert.deepEqual(referenceIndices({ start: 1, end: 3 }, 2), [7, 10, 13]);
+});

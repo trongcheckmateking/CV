@@ -316,3 +316,31 @@ node scripts/audit-seat-mask.js report
 ```
 
 Chọn 12 người có đủ video ngã từ ghế và ngồi bình thường ở góc 2 trong ba nhóm trên, tổng cộng 24 video. Mỗi video được chạy qua ứng dụng ba lần tại 5 mẫu/giây. Giữ nguyên 50 ảnh đã giải mã của lượt đầu trong bộ nhớ, dùng lại lần lượt với dải xám rộng 45 trong 224 cột ở mép trái hoặc phải. Chỉ lưu mã và mốc báo vào `runs/v11/mask`. Có thể chia việc với `capture 1 3`, `capture 2 3` và `capture 3 3` trước khi chạy `report`. Dải che thay đổi cả tư thế lẫn vùng chuyển động nên không dùng để xác nhận danh tính. Ứng dụng mặc định luôn dùng toàn khung.
+
+## Đo bản 0.12
+
+[Đề cương](../experiments/v0.12-protocol.md) · [Kiến trúc](../docs/architecture.md)
+
+Dùng Node.js 24, Chromium và FFmpeg như vòng trước. Sau khi có 459 đầu vào cùng quan sát tốc độ gốc của [0.11](#đo-bản-011), chạy `npm ci`, `npm run build` và các lệnh sau từ gốc dự án.
+
+```sh
+node scripts/people-samples.js
+node scripts/report-people.js
+node scripts/people-study.js capture 1
+node scripts/people-study.js report 1
+node scripts/people-study.js capture 2
+node scripts/people-study.js report 2
+```
+
+- Bước đầu lấy bổ sung những tư thế trước đây chưa lưu, tại các mẫu có thể có nhiều người hoặc cần tìm cục bộ. Lệnh thứ hai chấm lại toàn bộ, có thể thêm tên nhóm như `prior new unseen`. Ba tên này lần lượt chỉ S2–S5, S6–S9, S13–S17. Cả ba đều đã dùng trước đó.
+- `capture 1` phân tích trực tiếp 24 video góc 2 hoạt động 5 và 8 của S2–S6, S8–S9, S13–S17. `report 1` kiểm tra mốc báo với kết quả chấm lại ở bốn cấu hình. Sai một mốc sẽ dừng. Cả hai lần quay đều kiểm tra mốc, loại và mã quỹ đạo của bản đầy đủ với luồng phân tích trình duyệt.
+- Trước `capture 2`, lấy Trial2 theo cùng nguồn UP-Fall và cách chọn ảnh như Trial1, thêm hoạt động 9 cho cùng 12 người. Đặt hai tệp `dataset.csv` và `metadata.csv` cùng hai thư mục `Camera1`, `Camera2` trong `data/upfall/SubjectN/ActivityA/Trial2/`. Dùng `pairInputs(N,A,2)` trong [paired-upfall.js](../scripts/paired-upfall.js) để lấy danh sách JPEG cần tải. Xem trường `missing` để biết cặp bị loại. Tệp mã hóa có hậu tố `-t2.mp4`.
+- Có thể chia việc bằng hai tham số cuối, ví dụ `capture 2 1 3` chỉ chạy phần đầu trong ba phần. Các bước trích bỏ qua kết quả đã có trong `runs/v12`. Cất riêng thư mục cũ khi đổi mô hình hoặc nguồn.
+- `baseline` là 0.11. Ba cấu hình còn lại giữ báo toàn cảnh của 0.11 và thêm một quỹ đạo có tìm cục bộ (`single`), hai quỹ đạo không tìm thêm (`fullFrame`) hoặc hai quỹ đạo có tìm thêm (`current`). Tìm lại của 0.7 vẫn hoạt động. Dùng `strict` cho báo trong nhãn gốc, `timed` cho cửa sổ mở rộng, `tp` cho video ngã có báo và `fp` cho sinh hoạt có báo. Hai báo cùng thời điểm chỉ tính một lần cho video. Xem thêm `simultaneous`.
+- Đo lần lượt khi máy rảnh với `npm run benchmark -- data/external/up-s12-a5-c2.mp4 pose zoom seat`. Thay `seat` bằng `people` để bật 0.12. Lặp lại hai lệnh với `up-s4-a5-c2.mp4`.
+
+### Kiểm tra vị trí độc lập với chấm thời gian
+
+Tạo nhãn cục bộ trước khi xem dự đoán. Tại Trial1, lấy mọi mẫu trong nhãn của S4, S6, S14, S17 từ ghế góc 2. Tại Trial2, lấy 20%, 50%, 80% độ dài mỗi nhãn tính từ đầu nhãn, làm tròn về chỉ số 5 Hz gần nhất cho 12 người ở góc 2. Xem ảnh gốc 224 × 224. Đánh dấu hộp 40 × 48 quanh ước lượng giữa vai và hông người diễn, hộp thứ hai bao thân người ngồi cạnh. Có thể có người khác ở xa. Hai hộp không được chồng lên nhau.
+
+Lưu `runs/v12/ref.json` và `runs/v12/ref2.json` dạng đối tượng. Mỗi khóa là mã video bỏ đuôi, giá trị là mảng theo thời gian. Mỗi phần tử có `i` (chỉ số từ 0), `actor` và `other` (mỗi hộp là bốn số pixel trái, trên, phải, dưới). Chạy `node scripts/audit-people.js 1` và `node scripts/audit-people.js 2`. Đếm trúng người diễn trước khi xét người bên cạnh nếu xét mọi quỹ đạo. `atAlert` chỉ xét báo có mã đúng tại mẫu đã đánh dấu. Không dùng nhãn vùng để phân tích video. Hộp riêng không phát hành nên người đánh dấu khác có thể cho số đếm khác.

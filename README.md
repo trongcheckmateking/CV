@@ -66,6 +66,24 @@ Mở **`dist/SafeVision.html`**. Trên Windows có thể dùng `Start-Process .\
 | Xem lại và đánh giá | Phát lại khung xương và hộp đồ vật, lý do báo, so sánh mốc báo 0.2–0.5 khi tắt bám người, nhãn người xem và CSV | Cần gán nhãn độc lập để đếm sự kiện bị bỏ sót |
 | Hiệu năng | Đo tối đa 5 giây đầu, 3 lượt ở mỗi nhịp, xuất JSON | Dùng lệnh `benchmark` để đo thêm CPU và RAM |
 
+### Kết quả thử nghiệm 0.9
+
+[Đề cương](experiments/v0.9-protocol.md) · [Kết quả và các ca sai](experiments/v0.9.md) · [Chạy lại và dựng bảng so sánh ngoại tuyến](data/README.md#đo-bản-09)
+
+Sau khi khóa mã, hai bản xử lý cùng hình ảnh của bốn người mới S2–S5. Mỗi camera quay cùng 19 lần ngã và 24 hoạt động sinh hoạt. Loại một cặp vì số khung không khớp với dữ liệu thời gian. Chưa đủ 20 lần ngã mỗi góc như dự kiến.
+
+| Người mới UP-Fall | 0.8 | 0.9 |
+|---|---:|---:|
+| Có báo khi ngã ở góc 1 | 15/19 | 15/19 |
+| Có báo khi ngã ở góc 2 | 17/19 | 17/19 |
+| Hai góc cùng báo khi ngã | 13/19 | 13/19 |
+| Báo nhầm góc 1 và góc 2 | 1/24 và 0/24 | 1/24 và 0/24 |
+| Mẫu thiếu thân ở góc 2 | 86/2.150 | 75/2.150 |
+
+Trên người mới, 0.9 báo sớm hơn 0,4 giây ở một ca và giảm mất dấu trong một clip. Số ca phát hiện không tăng. Góc 1 chỉ nhận ra 1/4 lần ngã chống gối. Trên bốn cảnh tập ngồi xổm bổ sung, hai bản cùng báo nhầm 2/4.
+
+Trên 172 video phát triển, S10 tăng từ 3/5 lên 4/5. S11–S12 giữ 10/10 mỗi góc, URFD giữ 30/30. Ở sáu kịch bản Montréal góc 8, cả hai bản chỉ khớp 1/5 lần ngã. Cần xem lại video gốc, kể cả khi không có cảnh báo.
+
 ### Kết quả thử nghiệm 0.8
 
 [172 video ở 5 FPS](experiments/v0.8.md), đối chiếu trên cùng quan sát. Mười lần ngã diễn tập của hai người trong UP-Fall được quay ở hai góc. Không cộng thành 20 ca độc lập.
@@ -125,7 +143,7 @@ Bảng dưới so sánh 0.4 với 0.5 **bật cả hai vùng**. Mỗi góc quay 
 
 ## Phát triển cùng Codex
 
-[Kế hoạch sau 0.8](docs/v0.9-plan.md) và [đề cương 0.9](experiments/v0.9-protocol.md) mô tả kiểm tra độ lặp lại, chuyển động dễ nhầm và phép thử S2–S5 sau khi khóa mã.
+[Prompt và kế hoạch 0.10](docs/v0.10-plan.md) ưu tiên nhận ra ngã chống gối ở góc 1 và giảm báo nhầm khi ngồi xổm.
 
 Dự án có [6 vai trò chuyên môn](docs/agency/README.md) lấy cảm hứng từ [Agency Agents](https://github.com/msitarzewski/agency-agents). Chọn vai trò trong [AGENTS.md](AGENTS.md) để phân tích thuật toán, thiết kế thí nghiệm, phát triển giao diện, đo hiệu năng, kiểm thử hoặc rà soát quyền riêng tư.
 
@@ -148,7 +166,7 @@ Xem [phân tích ca bỏ sót fall-13](experiments/fall-13.md) để tái hiện
 | [scripts](scripts) | Đóng gói HTML, trình điều khiển trình duyệt, chạy thí nghiệm URFD |
 | [tests](tests) | Kiểm thử quy tắc độc lập và luồng sử dụng trên trình duyệt |
 | [data](data/README.md) | Cách lưu dữ liệu riêng, quy ước tên, định dạng nhãn |
-| [experiments](experiments/v0.8.md) | Thiết lập và kết quả nghiên cứu có thể tái lập |
+| [experiments](experiments/v0.9.md) | Thiết lập và kết quả nghiên cứu có thể tái lập |
 | [docs](docs) | Kiến trúc, thiết kế nghiên cứu và lộ trình |
 
 ## Kiểm thử

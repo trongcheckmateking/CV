@@ -35,8 +35,7 @@ export function replayKnee({ rate, rows, duration }, options) {
   return { alerts, modes, held, cleared, released };
 }
 
-export function validate(set, job, records) {
-  const rates = ratesFor(set);
+export function validate(set, job, records, rates = ratesFor(set)) {
   if (records.length !== (job.id ? 1 : 2) * rates.length) throw Error('Thiếu góc hoặc nhịp.');
   for (const [i, r] of records.entries()) {
     const camera = Math.floor(i / rates.length) + 1;

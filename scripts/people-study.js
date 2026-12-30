@@ -1,4 +1,4 @@
-// End-to-end runs on the original problem cases and a second take by the same people.
+// End-to-end runs on the original problem cases and later takes by the same people.
 import { existsSync, readFileSync, mkdirSync } from 'node:fs';
 import { build } from 'esbuild';
 import { withApp } from './browser.js';
@@ -13,10 +13,10 @@ const dir = 'runs/v12/';
 export function studyJobs(trial) {
   const first = maskJobs();
   if (trial === 1) return first;
-  if (trial !== 2) throw Error('Chỉ có hai lần quay.');
+  if (![2, 3].includes(trial)) throw Error('Chọn lần quay 1, 2 hoặc 3.');
   return first.concat(first.filter((r) => r.activity === 5).map((r) => ({ ...r, activity: 9 })));
 }
-function manifest(trial) {
+export function manifest(trial) {
   const clips = [],
     missing = [];
   for (const { subject, activity } of studyJobs(trial)) {
@@ -27,7 +27,14 @@ function manifest(trial) {
       clips.push(...(trial === 1 ? [pair[1]] : pair));
     } catch (e) {
       if (trial === 1) throw e;
-      missing.push({ subject, activity, reason: e.code === 'ENOENT' ? 'Thiếu CSV' : e.message });
+      missing.push({
+        subject,
+        activity,
+        reason:
+          e.code === 'ENOENT'
+            ? 'Thiếu ' + (e.path.endsWith('/metadata.csv') ? 'metadata.csv' : 'dataset.csv')
+            : e.message,
+      });
     }
   }
   return { clips, missing };
@@ -64,7 +71,7 @@ async function capture(clips) {
     await page.addScriptTag({ content: outputFiles[0].text });
     for (const { id, files } of clips) {
       if (existsSync(path(id))) continue;
-      if (id.endsWith('-t2')) encodeFrames(files, id);
+      if (/-t[23]$/.test(id)) encodeFrames(files, id);
       await load(source(id));
       const data = await page.evaluate(() => window.PeopleStudy.run());
       save(path(id), { id, ...data });
@@ -146,7 +153,7 @@ export function study(trial, inspect) {
     missing,
     distinct: measured.reduce((n, c) => n + c.distinct, 0),
     maxErrorMs: Math.max(...measured.map((c) => c.maxErrorMs)),
-    ...report(measured, trial === 2),
+    ...report(measured, trial !== 1),
   };
 }
 if (import.meta.main) {
@@ -166,7 +173,7 @@ if (import.meta.main) {
       i > n ||
       n > clips.length
     )
-      throw Error('Dùng capture 1|2 [phần tổng] hoặc report 1|2.');
+      throw Error('Dùng capture 1|2|3 [phần tổng] hoặc report 1|2|3.');
     await capture(clips.filter((_, k) => k % n === i - 1));
   }
 }

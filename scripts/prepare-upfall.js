@@ -12,7 +12,7 @@ function micros(value) {
 }
 
 export function readTrial(csv, subject, activity, trial = 1) {
-  if (![1, 2].includes(trial)) throw Error('Sai lần quay.');
+  if (![1, 2, 3].includes(trial)) throw Error('Sai lần quay.');
   // The original numeric export has two header lines and a final activity label per frame.
   const records = csv
     .trim()

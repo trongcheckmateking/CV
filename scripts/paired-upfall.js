@@ -26,7 +26,7 @@ export function validateMetadata(text, subject, activity, frames, expectedTrial 
 }
 
 export function pairInputs(subject, activity, trial = 1) {
-  if (![1, 2].includes(trial)) throw Error('Sai lần quay.');
+  if (![1, 2, 3].includes(trial)) throw Error('Sai lần quay.');
   if (
     ![2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15, 16, 17].includes(subject) ||
     !Number.isInteger(activity) ||

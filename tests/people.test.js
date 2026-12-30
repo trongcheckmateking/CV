@@ -171,7 +171,8 @@ test('the second take is never substituted for the first and contains the two da
       new Set(pairs.filter((p) => p.activity === activity).map((p) => p.subject)).size,
       12,
     );
-  assert.throws(() => studyJobs(3));
+  assert.deepEqual(studyJobs(3), pairs);
+  assert.throws(() => studyJobs(4));
   assert.throws(() => pairInputs(2, 5, 0));
   const csv = ['time', 'units', '2018-07-04T12:04:00,4,5,2,5', '2018-07-04T12:04:10,4,5,2,5'].join(
     '\n',
@@ -180,6 +181,13 @@ test('the second take is never substituted for the first and contains the two da
   assert.deepEqual(readTrial(csv, 4, 5, 2).interval, { start: 0, end: 10 });
   const meta = 'header\n4,5,action,fall,2,1,2\n4,5,action,fall,2,2,2';
   validateMetadata(meta, 4, 5, 2, 2);
+  assert.throws(() => readTrial(csv, 4, 5, 3));
+  assert.deepEqual(readTrial(csv.replaceAll(',5,2,5', ',5,3,5'), 4, 5, 3).interval, {
+    start: 0,
+    end: 10,
+  });
+  assert.throws(() => validateMetadata(meta, 4, 5, 2, 3));
+  validateMetadata(meta.replaceAll('fall,2,', 'fall,3,'), 4, 5, 2, 3);
   assert.throws(() => validateMetadata(meta, 4, 5, 2));
 });
 test('a browser replay must agree with live event time, mode and trajectory', () => {

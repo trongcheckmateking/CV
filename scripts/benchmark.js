@@ -10,13 +10,13 @@ if (
   !file ||
   !['pose', 'items', 'both'].includes(mode) ||
   !['off', 'zoom'].includes(distance) ||
-  !['single', 'focus', 'rescue', 'posture', 'stable'].includes(target) ||
+  !['single', 'focus', 'rescue', 'posture', 'stable', 'knee'].includes(target) ||
   (mode === 'items' && target !== 'single') ||
-  (['rescue', 'posture', 'stable'].includes(target) && distance !== 'zoom') ||
+  (['rescue', 'posture', 'stable', 'knee'].includes(target) && distance !== 'zoom') ||
   (mode === 'items' && distance === 'zoom')
 ) {
   console.error(
-    'Dùng npm run benchmark -- "clip.mp4" [pose|items|both] [off|zoom] [single|focus|rescue|posture|stable]',
+    'Dùng npm run benchmark -- "clip.mp4" [pose|items|both] [off|zoom] [single|focus|rescue|posture|stable|knee]',
   );
   process.exit(1);
 }
@@ -55,11 +55,12 @@ await withApp(async ({ page, load }) => {
   if (mode !== 'items') await page.setChecked('#zoom', distance === 'zoom');
   if (mode !== 'items') await page.setChecked('#focus', target !== 'single');
   if (target !== 'single' && distance === 'zoom')
-    await page.setChecked('#rescue', ['rescue', 'posture', 'stable'].includes(target));
-  if (['rescue', 'posture', 'stable'].includes(target))
-    await page.setChecked('#posture', ['posture', 'stable'].includes(target));
-  if (['posture', 'stable'].includes(target))
-    await page.setChecked('#stability', target === 'stable');
+    await page.setChecked('#rescue', ['rescue', 'posture', 'stable', 'knee'].includes(target));
+  if (['rescue', 'posture', 'stable', 'knee'].includes(target))
+    await page.setChecked('#posture', ['posture', 'stable', 'knee'].includes(target));
+  if (['posture', 'stable', 'knee'].includes(target))
+    await page.setChecked('#stability', ['stable', 'knee'].includes(target));
+  if (['stable', 'knee'].includes(target)) await page.setChecked('#knee', target === 'knee');
   await page.setChecked('#track', mode !== 'pose');
   const browser = page.context().browser();
   const cdp = await browser.newBrowserCDPSession();
@@ -93,11 +94,12 @@ await withApp(async ({ page, load }) => {
   const pending = page.waitForEvent('download');
   await page.click('#exportBench');
   const report = JSON.parse(await readFile(await (await pending).path(), 'utf8'));
-  if (report.reacquire !== ['rescue', 'posture', 'stable'].includes(target))
+  if (report.reacquire !== ['rescue', 'posture', 'stable', 'knee'].includes(target))
     throw Error('Sai cấu hình tìm lại khi mất dấu.');
-  if (report.usePosture !== ['posture', 'stable'].includes(target))
+  if (report.usePosture !== ['posture', 'stable', 'knee'].includes(target))
     throw Error('Sai cấu hình khụy gối.');
-  if (report.useStability !== (target === 'stable')) throw Error('Sai cấu hình 0.9.');
+  if (report.useKnee !== (target === 'knee')) throw Error('Sai cấu hình 0.10.');
+  if (report.useStability !== ['stable', 'knee'].includes(target)) throw Error('Sai cấu hình 0.9.');
   if (report.focus !== (target !== 'single')) throw Error('Sai cấu hình bám người.');
   if (report.zoom !== (distance === 'zoom')) throw Error('Cấu hình tìm xa không khớp lượt đo.');
   report.machine = {

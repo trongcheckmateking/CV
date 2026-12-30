@@ -28,6 +28,7 @@ export function eventCSV(events, reviewed) {
       'tim_lai_khi_mat_dau',
       'xet_khuy_goi_va_cui_nhat_do',
       'kiem_tra_ngoi_xom_va_bam_nguoi',
+      'nga_chong_goi_khi_khuat_chan',
     ],
   ];
   const box = reviewed.zone;
@@ -54,6 +55,12 @@ export function eventCSV(events, reviewed) {
       ),
       Number(!!reviewed.usePose && !!reviewed.usePosture),
       Number(!!reviewed.usePose && !!reviewed.usePosture && !!reviewed.useStability),
+      Number(
+        !!reviewed.usePose &&
+          !!reviewed.usePosture &&
+          !!reviewed.useStability &&
+          !!reviewed.useKnee,
+      ),
     ]);
   }
   const body = rows

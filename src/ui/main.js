@@ -22,12 +22,14 @@ let replay = new Map();
 function selected() {
   const reacquire =
     $('pose').checked && $('focus').checked && $('zoom').checked && $('rescue').checked;
+  const useStability = reacquire && $('posture').checked && $('stability').checked;
   return {
     rate: +$('rate').value,
     usePose: $('pose').checked,
     useFocus: $('pose').checked && $('focus').checked,
     reacquire,
-    useStability: reacquire && $('posture').checked && $('stability').checked,
+    useStability,
+    useKnee: useStability && $('knee').checked,
     usePosture: reacquire && $('posture').checked,
     useZoom: $('pose').checked && $('zoom').checked,
     useSecondary: $('pose').checked && $('zoom').checked && $('secondary').checked,
@@ -77,6 +79,7 @@ function controls() {
     'rescue',
     'posture',
     'stability',
+    'knee',
     'track',
     'category',
     'rate',
@@ -86,6 +89,7 @@ function controls() {
     $(k).disabled = busy;
   $('focusInfo').hidden = !$('pose').checked;
   $('rescueLabel').hidden = !$('focus').checked || !$('zoom').checked;
+  $('kneeLabel').hidden = !selected().useStability;
   $('stabilityLabel').hidden = !selected().usePosture;
   $('postureLabel').hidden = !selected().reacquire;
   $('zoomLabel').hidden = !$('pose').checked;
@@ -281,6 +285,7 @@ for (const k of [
   'rescue',
   'posture',
   'stability',
+  'knee',
   'track',
   'category',
 ])
@@ -505,7 +510,7 @@ function appendEvent(e) {
   };
   $('events').appendChild(node);
 }
-function compareFalls(prior, previous, v04, v07, v08, cleared) {
+function compareFalls(prior, previous, v04, v07, v08, v09, cleared) {
   const filtered = $('cleared');
   filtered.replaceChildren();
   filtered.hidden = !cleared.length;
@@ -529,15 +534,17 @@ function compareFalls(prior, previous, v04, v07, v08, cleared) {
     }
   }
   const current = events.filter((e) => e.kind === 'fall');
-  $('compareHint').textContent = reviewed.useStability
-    ? 'Các luật dùng cùng quỹ đạo của 0.9. Tắt kiểm tra ngồi xổm và bám người để chạy lại toàn bộ bản 0.8.'
-    : reviewed.usePosture
-      ? 'Hai bản dùng cùng các mẫu tư thế. Chọn mốc để xem lại cảnh báo đầu tiên của mỗi bản.'
-      : reviewed.useFocus
-        ? reviewed.reacquire
-          ? 'Tắt “Tìm lại khi mất dấu” và phân tích lại để đối chiếu với 0.6.'
-          : 'Đang bám một người. Tắt bám người để so sánh các phiên bản 0.2–0.5.'
-        : 'Chọn mốc để xem khung hình lúc báo. Các bản dùng cùng video và nhịp lấy mẫu.';
+  $('compareHint').textContent = reviewed.useKnee
+    ? 'Bản 0.9 và 0.10 dùng cùng tư thế và chuyển động. Chọn mốc báo đầu để đối chiếu. Kiểm tra lại cả các cảnh đã lọc.'
+    : reviewed.useStability
+      ? 'Các luật dùng cùng quỹ đạo của 0.9. Tắt kiểm tra ngồi xổm và bám người để chạy lại toàn bộ bản 0.8.'
+      : reviewed.usePosture
+        ? 'Hai bản dùng cùng các mẫu tư thế. Chọn mốc để xem lại cảnh báo đầu tiên của mỗi bản.'
+        : reviewed.useFocus
+          ? reviewed.reacquire
+            ? 'Tắt “Tìm lại khi mất dấu” và phân tích lại để đối chiếu với 0.6.'
+            : 'Đang bám một người. Tắt bám người để so sánh các phiên bản 0.2–0.5.'
+          : 'Chọn mốc để xem khung hình lúc báo. Các bản dùng cùng video và nhịp lấy mẫu.';
   const suffix = reviewed.useZoom ? ' · Tìm xa' : '';
   for (const [id, list, version] of [
     ['prior', prior, 'v0.2'],
@@ -545,27 +552,32 @@ function compareFalls(prior, previous, v04, v07, v08, cleared) {
     ['v04', v04, 'v0.4' + suffix],
     ['v07', v07, reviewed.useStability ? 'Luật 0.7' : 'v0.7 · Tìm lại'],
     ['v08', v08, 'Luật 0.8'],
+    ['v09', v09, 'v0.9 · Ổn định'],
     [
       'current',
       current,
-      reviewed.useStability
-        ? 'v0.9 · Ổn định'
-        : reviewed.usePosture
-          ? 'v0.8 · Khụy gối'
-          : reviewed.useFocus
-            ? reviewed.reacquire
-              ? 'v0.7 · Tìm lại'
-              : 'v0.6 · Bám người'
-            : 'v0.5' +
-              (reviewed.useZoom ? (reviewed.useSecondary ? ' · 2 vùng' : ' · 1 vùng') : ''),
+      reviewed.useKnee
+        ? 'v0.10 · Chống gối'
+        : reviewed.useStability
+          ? 'v0.9 · Ổn định'
+          : reviewed.usePosture
+            ? 'v0.8 · Khụy gối'
+            : reviewed.useFocus
+              ? reviewed.reacquire
+                ? 'v0.7 · Tìm lại'
+                : 'v0.6 · Bám người'
+              : 'v0.5' +
+                (reviewed.useZoom ? (reviewed.useSecondary ? ' · 2 vùng' : ' · 1 vùng') : ''),
     ],
   ]) {
     $(id).hidden =
-      id === 'v08'
-        ? !reviewed.useStability
-        : id === 'v07'
-          ? !reviewed.usePosture
-          : reviewed.useFocus && id !== 'current';
+      id === 'v09'
+        ? !reviewed.useKnee
+        : id === 'v08'
+          ? !reviewed.useStability
+          : id === 'v07'
+            ? !reviewed.usePosture
+            : reviewed.useFocus && id !== 'current';
     if ($(id).hidden) continue;
     const row = $(id).cells;
     row[0].textContent = version;
@@ -611,7 +623,9 @@ $('start').onclick = async () => {
     v04 = [],
     v07 = [],
     v08 = [],
+    v09 = [],
     cleared = [];
+  let waitingForReturn = false;
   if (reviewed.category) $('moveCount').textContent = '0';
   if (usePose) $('fallCount').textContent = '0';
   if (zone) $('zoneCount').textContent = '0';
@@ -656,7 +670,9 @@ $('start').onclick = async () => {
         });
       if (result.baselineAlert) v07.push(result.baselineAlert);
       if (result.postureAlert) v08.push(result.postureAlert);
+      if (result.stabilityAlert) v09.push(result.stabilityAlert);
       if (result.clearedAt != null) cleared.push(result.clearedAt);
+      waitingForReturn = !!result.kneePending;
       result.events.forEach(appendEvent);
       paint(detected, result.changed ? '#ffb676' : '#89f7cb', result.objects);
       n++;
@@ -697,6 +713,9 @@ $('start').onclick = async () => {
             ? ' Chưa xác lập được đồ vật. Kiểm tra loại vật, ánh sáng và vùng chọn.'
             : ' · Đã theo dõi ' + armed + ' vật.'
           : '') +
+        (stop && waitingForReturn
+          ? ' Còn một cảnh chưa xác nhận khi dừng. Xem lại đoạn cuối vừa phân tích.'
+          : '') +
         (warning ? ' Ít mẫu thấy rõ người. Kết quả tư thế có thể không đáng tin.' : ''),
       warning || noTarget,
     );
@@ -706,7 +725,7 @@ $('start').onclick = async () => {
     );
     if (!stop) bar.value = 1;
     if (usePose && !stop)
-      compareFalls(prior, previous, distant ? v04 : previous, v07, v08, cleared);
+      compareFalls(prior, previous, distant ? v04 : previous, v07, v08, v09, cleared);
   } catch (err) {
     console.error(err);
     message(err.message, true);

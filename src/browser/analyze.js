@@ -1,3 +1,4 @@
+import { KneeRule } from '../core/knee.js';
 import { StabilityRule } from '../core/stability.js';
 import { nearRival } from '../core/reacquire.js';
 import { posture, PostureRule } from '../core/posture.js';
@@ -66,6 +67,7 @@ export async function* analyze(
     useFocus = false,
     usePosture = false,
     useStability = false,
+    useKnee = false,
     refineFocus = true,
     reacquire = true,
     useZoom = false,
@@ -81,6 +83,7 @@ export async function* analyze(
   const ctx = raw.getContext('2d', { willReadFrequently: true });
   const recover = usePose && useZoom ? makeRecovery(raw) : null;
   const stable = usePose && usePosture && useStability ? new StabilityRule() : null;
+  const knee = stable && useKnee ? new KneeRule() : null;
   const focus =
     usePose && useFocus
       ? new PoseFocus(refineFocus, !!recover && refineFocus && reacquire, !!stable)
@@ -201,6 +204,16 @@ export async function* analyze(
         result.postureAlert = result.events.find((e) => e.kind === 'fall');
         result.events = stable.step(t, { ...observation, events: result.events }, end);
         result.clearedAt = stable.cleared;
+        if (knee) {
+          result.stabilityAlert = result.events.find((e) => e.kind === 'fall');
+          result.events = knee.step(
+            t,
+            { ...observation, events: result.events, candidates: candidateCount },
+            end,
+          );
+          result.kneePending = knee.pending != null;
+          if (knee.cleared != null) result.clearedAt = knee.cleared;
+        }
       }
     }
     const timing = {

@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { jobs, nameOf, ratesFor } from '../scripts/knee-samples.js';
 import { KneeRule } from '../src/core/knee.js';
 import { replayKnee, validate } from '../scripts/report-knee.js';
+import { sheetCounts } from '../scripts/render-knee.js';
+import { summarize } from '../scripts/report-stability.js';
 
 test('0.10 pairs keep prior and unseen subjects separate, with exactly one source exclusion', () => {
   const prior = jobs('prior'),
@@ -222,4 +224,57 @@ test('a sustained low motion path supports a hidden landing only with nearby pri
       reason,
     );
   }
+});
+
+test('the offline 0.10 sheet keeps cohorts and denominators separate and excludes traces', () => {
+  function fixture(set) {
+    const missing =
+      set === 'new' ? ['s6-a9', 's7-a1', 's7-a4', 's7-a5', 's7-a6', 's7-a7', 's7-a8', 's8-a9'] : [];
+    const rows = jobs(set)
+      .filter((job) => !missing.includes(nameOf(job)))
+      .flatMap((job) =>
+        [1, 2].map((camera) => ({
+          ...job,
+          camera,
+          rate: 5,
+          id: 'private',
+          duration: 10,
+          fall: job.activity <= 5,
+          interval: job.activity <= 5 ? { start: 1, end: 2 } : null,
+          baseline: { alerts: [] },
+          current: { alerts: job.activity === 2 ? [1.234] : [] },
+        })),
+      );
+    return {
+      set,
+      missing,
+      baseline: summarize(rows, 'baseline'),
+      current: summarize(rows, 'current'),
+    };
+  }
+  function exercise(set) {
+    const groups = Object.fromEntries(
+      ratesFor(set).map((rate) => [rate + '-squat', { fp: 1, tn: 3 }]),
+    );
+    return { set, baseline: { groups }, current: { groups } };
+  }
+  const input = {
+    prior: fixture('prior'),
+    fresh: fixture('new'),
+    exercise: exercise('exercise'),
+    rates: exercise('rates'),
+  };
+  const data = sheetCounts(input);
+  assert.deepEqual(
+    data.groups.map((g) => g[0].cameras[0].total.positive),
+    [19, 17],
+  );
+  assert.deepEqual(
+    data.groups.map((g) => g[0].both),
+    [4, 4],
+  );
+  assert.deepEqual(data.exercise[0], [1, 1, 1]);
+  assert.doesNotMatch(JSON.stringify(data), /private|1\.234|alerts|delay|body/);
+  input.fresh.missing.push('s6-a1');
+  assert.throws(() => sheetCounts(input));
 });

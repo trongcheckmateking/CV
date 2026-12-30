@@ -5,6 +5,10 @@ import { report } from './report-stability.js';
 export function publicCounts(results) {
   if (results.set !== 'new' || results.missing.join(',') !== 's4-a1')
     throw Error('Bảng 0.9 yêu cầu đủ 43 cặp hợp lệ, chỉ thiếu S4 hoạt động 1.');
+  return pairedCounts(results, [2, 3, 4, 5], 19, 24);
+}
+
+export function pairedCounts(results, people, positive, negative) {
   const slim = ({ tp, fn, fp, tn, timed, strict, miss }) => {
     const counts = [tp, fn, fp, tn, timed, strict, miss];
     if (
@@ -20,18 +24,22 @@ export function publicCounts(results) {
     const cameras = [1, 2].map((c) => {
       const key = '5-c' + c;
       const total = slim(groups[key]);
-      if (total.positive !== 19 || total.negative !== 24 || total.annotated !== 19)
+      if (
+        total.positive !== positive ||
+        total.negative !== negative ||
+        total.annotated !== positive
+      )
         throw Error('Mẫu số không khớp.');
       return {
         total,
-        subjects: [2, 3, 4, 5].map((s) => slim(subjects[key + '-s' + s])),
+        subjects: people.map((s) => slim(subjects[key + '-s' + s])),
         activities: Array.from({ length: 11 }, (_, i) => slim(activities[key + '-a' + (i + 1)])),
       };
     });
     const both = joint['5-fall'][3];
     if (
       !Number.isSafeInteger(both) ||
-      both < cameras[0].total.tp + cameras[1].total.tp - 19 ||
+      both < cameras[0].total.tp + cameras[1].total.tp - positive ||
       both < 0 ||
       both > Math.min(...cameras.map((c) => c.total.tp))
     )

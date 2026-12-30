@@ -2,7 +2,7 @@
 
 [Trang chính](../README.md) · [Thực nghiệm](research.md) · [Lộ trình](roadmap.md)
 
-## Luồng chạy phiên bản 0.7
+## Luồng chạy phiên bản 0.8
 
 ```mermaid
 flowchart TD
@@ -29,7 +29,10 @@ flowchart TD
   M --> O["Kiểm tra người che vùng"]
   R --> Z["Quy tắc thay đổi vùng"]
   O --> Z
-  L --> E["Danh sách sự kiện trong RAM"]
+  L -->|Đối chứng đến 0.7| E["Danh sách sự kiện trong RAM"]
+  L --> H["0.8 · Hạ thân gần gối và kiểm tra đứng lại"]
+  M --> H
+  H -->|Khi bật 0.8| E
   F -->|Tắt tìm xa| E
   Z --> E
   E --> P["Phát lại từ trước sự kiện 3 giây"]
@@ -180,3 +183,12 @@ Camera rung, đổi ánh sáng, dịch chuyển vật hợp lệ, vật có màu
 `scripts/build.js` lấy mô hình đã cố định phiên bản, kiểm SHA-256, dùng esbuild gom mã ứng dụng và nén tài nguyên cùng cảnh mô phỏng vào HTML. Video được mở bằng URL nội bộ của trình duyệt. Đổi video giải phóng URL cũ. Trình duyệt giữ trong RAM các sự kiện, hộp đồ vật và 12 điểm khớp thân, tay, chân và thông số hình học của vùng theo mẫu để phát lại. Đổi tệp hoặc phân tích lại sẽ xóa bộ nhớ phát lại cũ. Bộ nhớ tăng theo thời lượng video, nhịp lấy mẫu và số vật. Chỉ ghi CSV hoặc JSON khi người dùng chủ động tải. Xem [số đo bản 0.4](../experiments/v0.4.md).
 
 Dùng `npm run check` sau khi thay đổi mã. Kiểm thử trình duyệt tắt mạng, phát hiện mọi yêu cầu HTTP ngoài dự kiến và xác minh tệp CSV.
+
+## Khụy gối và cúi nhặt đồ ở bản 0.8
+
+Khi bật bám một người, tìm xa và tìm lại, giao diện bật thêm `usePosture`. Các công cụ lịch sử giữ mặc định tắt. Trong [analyze](../src/browser/analyze.js), kết quả của 0.7 được giữ riêng để xem lại trong bảng so sánh. [PostureRule](../src/core/posture.js) chỉ thay đổi quyết định nghi ngã. Nó không ghi ngược vào bộ chọn người, gọi thêm mô hình hay thay đổi sự kiện đồ vật.
+
+- Quy đổi trục ngang sang đơn vị chiều cao khung. Dùng trung bình các điểm hiện rõ ở mỗi cặp vai, hông, gối, cổ tay và mắt cá với độ hiện diện từ 0,45. Không thay khớp thiếu bằng điểm chuyển động. Giữ tối đa 1,8 giây. Mất thân, đổi mục tiêu hoặc cách mẫu quá 0,4 giây sẽ ngắt lịch sử.
+- `collapse` đòi hai mẫu đứng ban đầu. Với L là chiều dài vai–hông lúc đứng, tâm thân phải hạ ít nhất 0,5 L với tốc độ từ 2 L/giây trong một khoảng tối đa 0,4 giây và có chuyển động gần thân. Trong một giây, vai hạ tối thiểu 1,05 L và hông 0,9 L. Cần duy trì tư thế thấp ít nhất 0,4 giây, với hai mẫu hông gần ngang gối. Thân có thể còn thẳng. Đây là dấu hiệu hạ thân nhanh, chưa xác nhận gối chạm đất.
+- Chỉ tạm giữ `descent` khi có dấu hiệu cúi với tay hạ gần gối, mắt cá ít xê dịch và hông còn cao. Chờ tối đa một giây ở các nhịp giao diện. Hủy khi thấy hai mẫu liên tiếp thân thẳng và vai, hông trở gần mốc đứng. Nếu hạ sâu, mất thân, đổi người, hết thời hạn hoặc hết video mà chưa đủ bằng chứng đứng lại, phát báo với thời điểm xác nhận thực tế. Người dùng chủ động dừng giữa chừng chỉ thấy kết quả đã xác nhận.
+- Giữ khoảng cách tối thiểu 1,2 giây giữa hai báo trên cùng mục tiêu. `review` không tính là phát hiện ngã. CSV có cột `xet_khuy_goi_va_cui_nhat_do`. Hai hàng 0.7 và 0.8 dùng cùng mẫu. Thay đổi tùy chọn sau khi chạy không sửa cấu hình đã lưu cho lần xuất.

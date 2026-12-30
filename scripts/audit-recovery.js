@@ -4,9 +4,9 @@ import { PeopleMonitor } from '../src/core/people.js';
 import { RelinkRule } from '../src/core/relink.js';
 
 const read = (f) => JSON.parse(readFileSync(f, 'utf8'));
-const inside = (b, [l, t, r, d]) =>
+export const inside = (b, [l, t, r, d]) =>
   b.x * 224 >= l && b.x * 224 <= r && b.y * 224 >= t && b.y * 224 <= d;
-function outcome(pass, previous, target) {
+export function outcome(pass, previous, target) {
   const old = pass.visible.find((v) => v.id === previous);
   if (old && inside(old.body, target.other)) return 'switched';
   const matches = pass.visible.filter((v) => inside(v.body, target.actor));

@@ -85,3 +85,73 @@ test('a second fall signal on the same person bypasses the wait, clock resets di
   assert.deepEqual(crouch().rule.step(0, tracks([])).events, []);
   assert.throws(() => rule.step(NaN, tracks([])));
 });
+
+import { RelinkRule } from '../src/core/relink.js';
+function lost(n = 4, obstacle, ambiguous = false) {
+  const r = new RelinkRule();
+  r.step(0, tracks([visible(bend(0))]));
+  for (let i = 1; i <= n; i++)
+    r.step(i / 5, tracks(obstacle ? [visible(obstacle, 2)] : [], [], ambiguous));
+  return r;
+}
+test('rejoin uniquely after the raw ID expires and carry aliases into subsequent alerts', () => {
+  const r = lost();
+  const v = [visible(bend(0), 3)];
+  const q = r.step(1, tracks(v));
+  assert.equal(q.relinked, 1);
+  assert.equal(q.visible[0].id, 1);
+  const next = r.step(1.2, { ...tracks(v, [alarm(1.2, 3)]), primary: 3 });
+  assert.equal(next.events[0].person, 1);
+  assert.equal(next.primary, 1);
+  assert.equal(next.relinked, 0);
+  assert.equal(lost(5).step(1.2, tracks(v)).relinked, 1);
+});
+test('reject ambiguous, occupied, too early, distant, stale and discontinuous returns', () => {
+  for (const [r, t, b] of [
+    [lost(4, bend(0)), 1],
+    [lost(4, null, true), 1],
+    [lost(3), 0.8],
+    [lost(), 1, bend(0, 0.9)],
+    [lost(6), 1.4],
+    [lost(2), 1],
+    [lost(), 0],
+  ]) {
+    assert.equal(r.step(t, tracks([visible(b ?? bend(0), 3)])).relinked, 0);
+  }
+  assert.equal(
+    lost().step(1, tracks([visible(bend(0, 0.28), 3), visible(bend(0, 0.42), 4)])).relinked,
+    0,
+  );
+});
+function drop(motion, other, early = []) {
+  const r = new RelinkRule();
+  const b = {
+    ...bend(0),
+    y: 0.71,
+    up: -1,
+    shoulder: { y: 0.79 },
+    hip: { y: 0.63 },
+    knee: { y: 0.52 },
+    ankle: { y: 0.38 },
+  };
+  r.step(0, tracks([visible(bend(0))], early));
+  for (let i = 1; i < 3; i++) r.step(i / 5, tracks(other ? [visible(other, 2)] : []), motion);
+  const result = [];
+  for (let i = 3; i <= 5; i++) result.push(r.step(i / 5, tracks([visible(b)])).events);
+  return result;
+}
+test('require motion in the gap and two inverted poses, with no duplicate or borrowed motion', () => {
+  const m = { share: 0.04, x: 0.35, y: 0.53 };
+  const [a, b, c] = drop(m);
+  assert.deepEqual(a, []);
+  assert.equal(b[0].mode, 'landing');
+  assert.equal(b[0].at, 0.8);
+  assert.deepEqual(c, []);
+  for (const rows of [
+    drop(null),
+    drop({ ...m, x: 0.9 }),
+    drop(m, { x: 0.35, y: 0.53 }),
+    drop(m, null, [alarm(0, 1)]),
+  ])
+    assert.deepEqual(rows.flat(), []);
+});

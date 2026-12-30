@@ -2,7 +2,7 @@
 
 [Trang chính](../README.md) · [Thực nghiệm](research.md) · [Lộ trình](roadmap.md)
 
-## Luồng chạy phiên bản 0.8
+## Luồng chạy phiên bản 0.9
 
 ```mermaid
 flowchart TD
@@ -32,7 +32,11 @@ flowchart TD
   L -->|Đối chứng đến 0.7| E["Danh sách sự kiện trong RAM"]
   L --> H["0.8 · Hạ thân gần gối và kiểm tra đứng lại"]
   M --> H
-  H -->|Khi bật 0.8| E
+  H -->|Dừng ở 0.8| E
+  H --> A9["0.9 · Hạ sâu theo đường chéo và kiểm tra ngồi xổm"]
+  M --> A9
+  A9 --> E
+  A9 -->|Mốc hủy khi đứng lại| P
   F -->|Tắt tìm xa| E
   Z --> E
   E --> P["Phát lại từ trước sự kiện 3 giây"]
@@ -192,3 +196,14 @@ Khi bật bám một người, tìm xa và tìm lại, giao diện bật thêm `
 - `collapse` đòi hai mẫu đứng ban đầu. Với L là chiều dài vai–hông lúc đứng, tâm thân phải hạ ít nhất 0,5 L với tốc độ từ 2 L/giây trong một khoảng tối đa 0,4 giây và có chuyển động gần thân. Trong một giây, vai hạ tối thiểu 1,05 L và hông 0,9 L. Cần duy trì tư thế thấp ít nhất 0,4 giây, với hai mẫu hông gần ngang gối. Thân có thể còn thẳng. Đây là dấu hiệu hạ thân nhanh, chưa xác nhận gối chạm đất.
 - Chỉ tạm giữ `descent` khi có dấu hiệu cúi với tay hạ gần gối, mắt cá ít xê dịch và hông còn cao. Chờ tối đa một giây ở các nhịp giao diện. Hủy khi thấy hai mẫu liên tiếp thân thẳng và vai, hông trở gần mốc đứng. Nếu hạ sâu, mất thân, đổi người, hết thời hạn hoặc hết video mà chưa đủ bằng chứng đứng lại, phát báo với thời điểm xác nhận thực tế. Người dùng chủ động dừng giữa chừng chỉ thấy kết quả đã xác nhận.
 - Giữ khoảng cách tối thiểu 1,2 giây giữa hai báo trên cùng mục tiêu. `review` không tính là phát hiện ngã. CSV có cột `xet_khuy_goi_va_cui_nhat_do`. Hai hàng 0.7 và 0.8 dùng cùng mẫu. Thay đổi tùy chọn sau khi chạy không sửa cấu hình đã lưu cho lần xuất.
+
+## Ổn định khung hình và quyết định ở bản 0.9
+
+Giao diện dùng `useStability` khi bật cả tìm xa, bám người, tìm lại và kiểm tra khụy gối. Các công cụ cũ mặc định tắt. Xem [đề cương phép đo](../experiments/v0.9-protocol.md) và [cách tái lập](../data/README.md#đo-bản-09).
+
+1. [Tua video](../src/browser/video.js). Giữ đồng hồ sự kiện tại t = i / FPS. Trừ lúc bắt đầu và sát cuối tệp, yêu cầu khung tại t + 1 ms để tránh sai số ngay biên. Khi có `VideoFrame` với thời lượng dương, nếu khung trả về kết thúc trước hoặc đúng t, thử thêm một lần tại t + 2 ms nếu còn trong video. Đóng khung sau khi kiểm tra. Ảnh lặp còn hiệu lực là hợp lệ. Không bảo đảm trình duyệt nào cũng cung cấp thời gian nguồn.
+2. [Chọn người](../src/core/focus.js). Khi quỹ đạo sắp hết hạn trong cảnh đông, một quan sát cục bộ thấp hơn vị trí trước ít nhất 0,8 L có thể trì hoãn chuyển sang người khác đã biết. Chỉ áp dụng nếu quan sát trong 0,8 giây gần đây và các ứng viên toàn cảnh đều ở xa nó, gần vị trí người khác từng thấy. Có thể tiếp tục tìm tối đa 0,6 giây sau hạn 1,6 giây. Một ảnh cắt đơn lẻ chưa đủ thay thế quỹ đạo. Trả về thiếu thân khi chưa đủ bằng chứng. Vẫn xét người quay lại ở ảnh toàn cảnh.
+3. [Quyết định sau 0.8](../src/core/stability.js). Khi chưa có báo, nhánh `plunge` tìm hai mốc thân gần thẳng, chuyển động hạ nhanh gần thân, hông và vai tiếp tục thấp từ 0,4 giây, ít nhất ba quan sát hông gần ngang gối. Trong tối đa 1,4 giây, tâm thân phải lệch ngang ít nhất 1,2 L, hông hạ 1,2 L và vai hạ 1,5 L. L là chiều dài thân ở mốc tham chiếu. Không nối qua mốc mất thân, đổi người hoặc gián đoạn quá 0,4 giây.
+4. Chỉ hoãn báo `collapse` có ít nhất hai mẫu thấp, thân gần thẳng, mắt cá gần cố định, gối còn cao hơn mắt cá. Hủy nếu thấy lại tư thế đứng ổn định hai mẫu liên tiếp trong một giây. Khi mất thân, mất mốc chân cần kiểm tra, đổi người, hết thời gian hay hết video mà chưa xác nhận được, phát báo ở mốc hiện tại. Báo hạ sâu và các loại báo khác không được hủy bằng quy tắc này. Vẫn có thể nhầm quỳ nhanh và ngã nhẹ rồi đứng dậy.
+
+Bảng so sánh dùng chung quỹ đạo. Dòng **Luật 0.8** cho biết quyết định ngay trước bước 3. Muốn so toàn bộ quy trình, tắt **Kiểm tra ngồi xổm và bám người** rồi chạy lại. Mốc bị hủy ở bước 4 có nút riêng để xem lại, không tính là sự kiện đã phát. CSV lưu cấu hình bằng cột `kiem_tra_ngoi_xom_va_bam_nguoi`. Các nhánh đồ vật và thay đổi vùng dùng chung ảnh nguồn và giữ nguyên quy tắc quyết định.

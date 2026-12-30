@@ -276,3 +276,9 @@ Khi bật đủ nhánh 0.12, mỗi bước xử lý lấy kết quả gốc từ
 4. Bảng so sánh giữ mốc cũ kể cả khi đã lọc. CSV thêm `loc_cui_va_bam_lai` và `cho_tu_giay` cho báo phát muộn, JSON đo tốc độ có `useRecovery`. Nối số có thể nhầm khi hai người thay chỗ nhau. Một cú ngã nhẹ rồi đứng dậy ngay có thể bị lọc. Không dùng kết quả trống để kết luận an toàn.
 
 [Xem cách đo 0.13](../data/README.md#đo-bản-013)
+
+### Gợi ý mã cũ theo màu áo
+
+Tùy chọn thử nghiệm này mặc định tắt. Sau quyết định ngã, [bộ gợi ý](../src/core/appearance.js) so sánh phân bố màu trong ô vuông cạnh 0,55 lần độ dài thân ở giữa vai và hông. Có 12 nhóm sắc màu và ba mức xám. Không lưu ảnh hoặc mẫu nhận dạng lâu dài. Giữ phân bố gần nhất tối đa 1,2 giây, chỉ xét mã mới sau khi mất trên 0,8 giây. Kiểm tra khoảng cách, tỷ lệ chiều dài và độ chồng phân bố từ 0,57. Yêu cầu cách biệt ít nhất 0,12 với người còn lại và ghép duy nhất hai chiều. Bỏ lịch sử khi có tranh chấp hoặc gián đoạn thời gian.
+
+Nhãn như `#3 ≈ #1` trong **Hiện khung AI** là gợi ý kiểm tra lại, chỉ hiện tối đa 0,8 giây sau khi tạo mã mới. Trang phát lại chỉ giữ hai số, không đổi mã gốc, luật ngã hoặc CSV. Ánh sáng, nền và quần áo cùng màu có thể gây nhầm. JSON đo tốc độ lưu `useHints`.

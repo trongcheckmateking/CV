@@ -367,3 +367,5 @@ npm run benchmark -- data/external/up-s12-a5-c2.mp4 pose zoom recovery
 - Bảng `dist/SafeVision-0.13-results.html` tổng hợp 134, 36, 35 cặp theo từng lần quay và phép thử bỏ tư thế. Mở trực tiếp để đổi cấu hình, nhóm và cách chấm. Đo tốc độ thêm trên `up-s4-a5-c2.mp4`, chạy tuần tự khi máy rảnh.
 
 Để thử che cả ảnh sau khi khóa luật, chạy `node scripts/audit-recovery-mask.js`. Ở bốn mẫu ngay trước mốc 80% của mỗi nhãn Trial2 góc 2, phủ dải x từ 68 đến 155 trên ảnh 224 × 224 bằng xám trước khi suy luận. Chỉ chấm nếu xác định được đúng một quỹ đạo người diễn trước khoảng trống và không thấy thân đó trong lúc che. Tính cả trường hợp không tìm thấy tư thế khi gỡ dải che.
+
+Phép thăm dò bổ sung dùng `node scripts/audit-recovery-mask.js 0`, thay số cuối lần lượt bằng `1` và `2` cho mốc 20%, 50%, 80%. Mỗi mốc độc lập. Đếm riêng `suggested` khi gợi ý theo màu ở vị trí người diễn khớp mã trước che và `wrong` khi gợi ý sai ở hộp người diễn hoặc gợi ý mã của họ cho người khác. Không cộng số gợi ý vào số tự giữ mã.

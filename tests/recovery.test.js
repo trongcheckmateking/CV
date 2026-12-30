@@ -155,3 +155,47 @@ test('require motion in the gap and two inverted poses, with no duplicate or bor
   ])
     assert.deepEqual(rows.flat(), []);
 });
+
+import { AppearanceHints, palette } from '../src/core/appearance.js';
+test('optional shirt colour suggests the old ID only with a unique match, never relabels events', () => {
+  const color = (r, g, b) => palette(new Uint8ClampedArray(Array(36).fill([r, g, b, 255]).flat()));
+  const red = color(204, 45, 41),
+    blue = color(60, 40, 180);
+  assert.equal(palette([10, 5, 0, 255]), undefined);
+  function trial(after, ambiguous = false) {
+    const a = new AppearanceHints();
+    const one = tracks([visible(bend(0))]);
+    a.step(0, one, () => red);
+    for (let i = 1; i <= 4; i++) a.step(i / 5, tracks([], [], ambiguous), () => undefined);
+    const next = tracks(
+      after.map(([x], i) => visible(bend(0, x), i + 2)),
+      [alarm(1, 2)],
+    );
+    const copy = structuredClone(next);
+    const hints = a.step(1, next, (b) => after.find(([x]) => Math.abs(x - b.x) < 1e-5)[1]);
+    assert.deepEqual(next, copy);
+    return hints;
+  }
+  assert.equal(
+    trial([
+      [0.35, red],
+      [0.86, blue],
+    ]).get(2),
+    1,
+  );
+  for (const rows of [
+    [[0.35, blue]],
+    [
+      [0.35, red],
+      [0.85, red],
+    ],
+    [
+      [0.35, red],
+      [0.36, red],
+    ],
+    [[0.91, red]],
+    [[0.35, undefined]],
+  ])
+    assert.equal(trial(rows).size, 0);
+  assert.equal(trial([[0.35, red]], true).size, 0);
+});

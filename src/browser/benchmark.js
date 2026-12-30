@@ -39,6 +39,7 @@ export async function benchmark(video, options, stopped, progress) {
     version: '0.13',
     usePeople,
     useRecovery: usePeople && !!options.useRecovery,
+    useHints: usePeople && !!options.useRecovery && !!options.useHints,
     useSeat:
       !!options.usePose &&
       !!options.usePosture &&

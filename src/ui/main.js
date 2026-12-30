@@ -35,6 +35,7 @@ function selected() {
     useSeat,
     usePeople,
     useRecovery: usePeople && $('recovery').checked,
+    useHints: usePeople && $('recovery').checked && $('hints').checked,
     usePosture: reacquire && $('posture').checked,
     useZoom: $('pose').checked && $('zoom').checked,
     useSecondary: $('pose').checked && $('zoom').checked && $('secondary').checked,
@@ -88,6 +89,7 @@ function controls() {
     'seat',
     'people',
     'recovery',
+    'hints',
     'track',
     'category',
     'rate',
@@ -99,6 +101,8 @@ function controls() {
   $('rescueLabel').hidden = !$('focus').checked || !$('zoom').checked;
   $('peopleLabel').hidden = !selected().useSeat;
   $('recoveryLabel').hidden = !selected().usePeople;
+  $('hintsLabel').hidden = !selected().useRecovery;
+  $('hintsInfo').hidden = !selected().useHints;
   $('peopleInfo').hidden = !selected().usePeople;
   $('seatLabel').hidden = !selected().useKnee;
   $('kneeLabel').hidden = !selected().useStability;
@@ -197,7 +201,7 @@ function paint(points, tone = '#89f7cb', objects = [], axis, people) {
     g.fillText(label, tx + 5, ty + font + 1);
   }
   const subjects = people ?? (points ? [{ points, primary: true }] : []);
-  for (const { points, id, primary } of subjects) {
+  for (const { points, id, primary, hint } of subjects) {
     const color = primary ? '#a6fada' : '#82c6ff';
     g.lineWidth = Math.max(1.5, Math.min(4, w / 220));
     g.strokeStyle = color;
@@ -235,7 +239,7 @@ function paint(points, tone = '#89f7cb', objects = [], axis, people) {
         .sort((a, b) => a.y - b.y)[0];
       if (!anchor) continue;
       const size = Math.max(10, Math.min(28, Math.round(w / 34)));
-      const text = '#' + id;
+      const text = '#' + id + (hint != null ? ' ≈ #' + hint : '');
       g.font = 'bold ' + size + 'px Arial';
       const tw = g.measureText(text).width + 8;
       const x = Math.max(0, Math.min(w - tw, anchor.x * w - tw / 2));
@@ -319,6 +323,7 @@ for (const k of [
   'seat',
   'people',
   'recovery',
+  'hints',
   'track',
   'category',
 ])
@@ -727,8 +732,9 @@ $('start').onclick = async () => {
         replay.set(n, {
           objects: result.objects,
           points: result.people ? undefined : limbs(detected),
-          people: result.people?.map(({ points, id, primary }) => ({
+          people: result.people?.map(({ points, id, primary, hint }) => ({
             points: limbs(points),
+            hint,
             id,
             primary,
           })),

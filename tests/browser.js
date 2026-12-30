@@ -133,7 +133,14 @@ try {
     assert.equal(await page.innerText('#fallCount'), '1');
     assert.ok(await page.isVisible('#current button'));
     assert.match(await page.innerText('#status'), /mẫu nhờ quét bổ sung/);
+    assert.equal(await page.isChecked('#hints'), false);
+    await page.check('#hints');
+    assert.ok(await page.isVisible('#hintsInfo'));
+    assert.match(await analyze(), /25 mẫu/);
+    assert.equal(await page.innerText('#fallCount'), '1');
+    await page.uncheck('#hints');
     await page.uncheck('#recovery');
+    assert.ok(await page.isHidden('#hints'));
     assert.match(await analyze(), /25 mẫu/);
     assert.match(await page.innerText('#current'), /v0\.12 · Hai người/);
     assert.ok(await page.isHidden('#v12'));

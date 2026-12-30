@@ -1,3 +1,5 @@
+import { AppearanceHints } from '../core/appearance.js';
+import { torsoColor } from './appearance.js';
 import { RecoveryRule } from '../core/relink.js';
 import { PeopleMonitor } from '../core/people.js';
 import { searchPerson } from '../core/people-search.js';
@@ -76,6 +78,7 @@ export async function* analyze(
     useSeat = false,
     usePeople = false,
     useRecovery = false,
+    useHints = false,
     inspectPeople,
     refineFocus = true,
     reacquire = true,
@@ -101,6 +104,7 @@ export async function* analyze(
   const patch = focus && recover && refineFocus && reacquire ? patchReader(raw) : null;
   const people = seat && patch && usePeople ? new PeopleMonitor() : null;
   const recovery = people && useRecovery ? new RecoveryRule() : null;
+  const appearance = recovery && useHints ? new AppearanceHints() : null;
   const findPerson = people ? personReader(raw) : null;
   const readMotion = usePose ? makeMotionReader(raw, useZoom) : null;
   const sample = zone ? makeTileReader(raw, zone) : null;
@@ -272,9 +276,11 @@ export async function* analyze(
         result.returnPending = tracked.waiting;
       }
       result.events = tracked.events;
+      const hints = appearance?.step(t, tracked, (b) => torsoColor(ctx, b));
       result.people = tracked.visible.map(({ id, index }) => ({
         id,
         points: all[index].points,
+        hint: hints?.get(id),
         primary: id === tracked.primary,
       }));
       result.personSearch = searched;

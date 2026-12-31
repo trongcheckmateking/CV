@@ -429,3 +429,25 @@ npm run benchmark -- data/external/up-s12-a5-c2.mp4 pose zoom axis
 Đo tuần tự khi máy rảnh, lặp hai lệnh cuối với `up-s4-a5-c2.mp4`. Tệp `dist/SafeVision-0.15-results.html` chỉ chứa số liệu tổng hợp và ba mốc kiểm tra. Mở trực tiếp hoặc dùng đường dẫn `/results` sau khi khởi động lại máy chủ xem thử. Bảng yêu cầu đủ các nhóm của lần đo đã công bố.
 
 Chạy thêm `node scripts/check-review.js` để đối chiếu phần trình bày được bổ sung sau phép đo. Mỗi nhóm in lần lượt tên nhóm, số đầu vào, số sự kiện ngã gốc, số lần gộp và số ghi chú yêu cầu xem lại. Số sự kiện gốc có thể khác số mốc vì phép chấm chỉ tính một lần ở cùng thời điểm. Trên bộ đã công bố chỉ `third` thay đổi, gộp một lần và thêm một ghi chú. Chạy `report-descent.js` độc lập để tái lập kết quả chưa gộp.
+
+## Đo bản 0.16
+
+Giữ các đầu vào [0.15](#đo-bản-015), kể cả nhóm `third`. Cần FFmpeg và FFprobe. Chuẩn bị hai lần quay 2 và 3 của S1, S7, S10, S11 và S12, cả A3 và A6 tại cùng phiên bản UP-Fall. Kiểm tra hai CSV và ảnh của cả hai góc trước khi nhận một cặp. Khi đo, hai lần đi bộ của S7 thiếu `metadata.csv`, còn 18 cặp. Lưu ý `margin` là tên nhóm giữ riêng trong lệnh nghiên cứu và tên chế độ 0.16 trong lệnh đo tốc độ.
+
+```sh
+npm run check
+node scripts/check-separation.js
+node scripts/report-margin.js
+node scripts/verify-descent.js margin
+node scripts/edge-study.js margin
+node scripts/descent-study.js capture margin
+node scripts/report-margin.js margin
+node scripts/render-margin.js
+node scripts/pair-stress.js
+```
+
+- Lệnh báo cáo đầu dùng 719 đầu vào đã biết. Lệnh báo cáo có `margin` chỉ dùng 36 video giữ riêng. Mỗi tệp kết quả tách `baseline` (0.15), `walk` (chỉ lọc đi sát mép), `separate` (chỉ tách theo người), `current` (đầy đủ). Trung gian dùng lại các quan sát đã trích và kiểm tra mốc báo gốc. Dùng thư mục kết quả mới khi thay đổi dữ liệu hoặc mô hình.
+- `signals` đếm từng sự kiện nghi ngã, kể cả hai mã cùng mốc. `cards` là số thẻ sau gộp. `groups` dùng các thời điểm khác nhau để so với các bản trước. `changes` ghi ca thay đổi, mốc giữ lại và thời điểm loại. Tách theo lần quay khi ghép hai góc. Khi tái lập, kiểm tra đủ nhóm và lý do thiếu, không so sánh chỉ bằng tỷ lệ.
+- `verify-descent.js margin` dùng mốc che và tệp của 0.15, lưu riêng ở `runs/v16/live`. Lệnh so trực tiếp tư thế, mã, người ưu tiên, gợi ý và các báo ngã. `render-margin.js` tạo bảng tổng hợp ngoại tuyến `dist/SafeVision-0.16-results.html` có thể mở tại `/results` sau khi khởi động lại máy chủ.
+- `check-separation.js` tạo 48 chuỗi đầu vào không chứa ảnh. `pair-stress.js` là phép thử bổ sung sau khóa. Dùng ngã ngửa góc 1 của năm người trong nhóm giữ riêng, ghép ngang hai video ở hai lần quay khác nhau, không dịch thời gian. Tệp ghép nằm trong thư mục tạm và bị xóa khi kết thúc. Mỗi nửa được chấm bằng mã của người đang thấy và nhãn thời gian riêng. Không gán báo toàn cảnh cho một người bằng thứ tự xuất hiện.
+- Chạy `npm run benchmark -- data/external/up-s12-a5-c2.mp4 pose zoom axis`, sau đó đổi `axis` thành `margin`. Lặp với `up-s4-a5-c2.mp4` theo thứ tự ngược lại. Không chạy đồng thời khi đo.

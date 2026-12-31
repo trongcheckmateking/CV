@@ -232,3 +232,23 @@ test('different takes of the same activity retain independent paired labels', ()
   assert.throws(() => summarize([...pairs, clip(1, 1)], 'current'));
   assert.throws(() => summarize([clip(1, 1), clip(2, 2)], 'current'));
 });
+
+import { matchSides } from '../scripts/pair-stress.js';
+test('two cards in a composite count as two hits only with different IDs, halves and matching times', () => {
+  const a = { at: 1.4, id: 1, side: 0 };
+  const b = { at: 1.6, id: 2, side: 1 };
+  const windows = [
+    { start: 1, end: 1.5 },
+    { start: 1.3, end: 1.8 },
+  ];
+  assert.deepEqual(matchSides([a, b], windows), {
+    both: true,
+    matched: 2,
+    unassigned: 0,
+    cards: 2,
+  });
+  for (const change of [{ side: null }, { side: 0 }, { id: 1 }, { id: null }, { at: 1.2 }]) {
+    assert.equal(matchSides([a, { ...b, ...change }], windows).matched, 1);
+  }
+  assert.equal(matchSides([{ ...b, side: null, id: null }], windows).matched, 0);
+});

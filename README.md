@@ -2,7 +2,7 @@
 
 **Đồ án thạc sĩ môn Thị giác máy tính** · Bản thử nghiệm 1.0 RC1 · Xem lại video và theo dõi tại máy
 
-[Đọc báo cáo nghiên cứu về phát hiện té ngã (PDF, 52 trang)](reports/SafeVision-Nghien-cuu.pdf) · [Tải bản Word](reports/SafeVision-Nghien-cuu.docx)
+[Đọc báo cáo nghiên cứu về phát hiện té ngã (PDF, 55 trang)](reports/SafeVision-Nghien-cuu.pdf) · [Tải bản Word](reports/SafeVision-Nghien-cuu.docx)
 
 SafeVision giúp người xem tìm nhanh đoạn video có dấu hiệu té ngã, đồ vật di chuyển hoặc vùng đặt đồ thay đổi kéo dài. Người xem bấm vào mốc thời gian, xem lại video gốc, đánh dấu đúng hoặc báo nhầm và xuất CSV.
 
@@ -13,7 +13,7 @@ SafeVision giúp người xem tìm nhanh đoạn video có dấu hiệu té ngã
 
 ## Bản tích hợp 1.0 RC1
 
-[Bảng nghiệm thu chung 10 mục](experiments/integrated.md) · [Chạy webcam, Imou và dịch vụ tại máy](docs/monitor.md)
+[Bảng nghiệm thu một trang](reports/SafeVision-Nghiem-thu.pdf) · [Số liệu 10 mục](experiments/integrated.md) · [Chạy webcam, Imou và dịch vụ tại máy](docs/monitor.md)
 
 **Theo dõi → Cảnh mẫu → Chạy thử** để kiểm tra mã người và diễn biến sau ngã. Bản tích hợp nhận đúng cả hai người trong 6/10 cảnh ghép đã biết và 5/6 cảnh ghép bổ sung. Mô hình chuỗi độc lập chỉ phát hiện 36/54 ca ngã trên ba người tách khỏi huấn luyện. Giữ **Xem lại 0.16** để phân tích video bằng các luật cũ. Nhấn **Nghiệm thu** để xem bảng ngay trong ứng dụng.
 

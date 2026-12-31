@@ -50,7 +50,7 @@ const counts = () => ({
   seen: [0, 0, 0, 0],
   kept: [0, 0, 0, 0],
 });
-export async function audit() {
+export async function audit(verify = false) {
   const marks = [0, 1, 2].map(() =>
     Object.fromEntries(Object.keys(variants).map((k) => [k, counts()])),
   );
@@ -128,6 +128,20 @@ export async function audit() {
             }
             seq.push(result);
           }
+          if (verify && k === 'current') {
+            const actual = read(maskFile(id, mark, true));
+            if (actual.id !== id || actual.i !== i || actual.rows.length !== seq.length)
+              throw Error('Sai lượt chạy.');
+            // Verify against inference on each masked video including the original
+            // ID before the gap. A hint is not an ID match.
+            const compact = (r) => r.visible.map((v) => [v.id, v.body.x, v.body.y]);
+            for (const n of [i - 5, i, i + 1, i + 2]) {
+              if (
+                JSON.stringify(compact(actual.rows[n].tracked)) !== JSON.stringify(compact(seq[n]))
+              )
+                throw Error('Khác kết quả trình duyệt ' + id + ' ' + mark + ' ' + n);
+            }
+          }
           score(seq, boxes[id], i, marks[mark][k], a.visible.indexOf(hits[0]));
         }
         for (const [j, v] of rows[i].tracked.visible.entries()) {
@@ -143,4 +157,4 @@ export async function audit() {
   if (extra.eligible !== 28) throw Error('Sai tập đối chứng.');
   return { marks, extra };
 }
-if (import.meta.main) console.log(JSON.stringify(await audit()));
+if (import.meta.main) console.log(JSON.stringify(await audit(process.argv.includes('--verify'))));

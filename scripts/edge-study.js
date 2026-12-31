@@ -33,8 +33,9 @@ export function additional(group) {
 }
 const read = (path) => JSON.parse(readFileSync(path, 'utf8'));
 export const references = () => read('runs/v12/ref2.json');
-export const maskFile = (id, mark) => 'runs/v14/mask/' + id + '-' + mark + '.json';
-async function masked(mark) {
+export const maskFile = (id, mark, live = false) =>
+  (live ? 'runs/v14/live/' : 'runs/v14/mask/') + id + '-' + mark + '.json';
+export async function masked(mark, live, clips = references()) {
   const { outputFiles } = await build({
     stdin: {
       contents: `
@@ -44,7 +45,7 @@ export async function run(stop){
  if(video.videoWidth!==224||video.videoHeight!==224||video.duration!==10)throw Error('Sai video.');
  const rows=[];
  let i=0;
- const options={rate:5,limit:(stop+3)/5,usePose:true,useFocus:true,useZoom:true,useSecondary:true,reacquire:true,usePosture:true,useStability:true,useKnee:true,useSeat:true,usePeople:true,useRecovery:true,useHints:true,
+ const options={rate:5,limit:(stop+3)/5,usePose:true,useFocus:true,useZoom:true,useSecondary:true,reacquire:true,usePosture:true,useStability:true,useKnee:true,useSeat:true,usePeople:true,useRecovery:true,useHints:true,useEdge:${live},
  inspectFrame(ctx){
  if(i>=stop-4 && i<stop){
  ctx.fillStyle='#808080';
@@ -66,12 +67,12 @@ export async function run(stop){
     format: 'iife',
     globalName: 'Mask',
   });
-  mkdirSync('runs/v14/mask', { recursive: true });
+  mkdirSync(live ? 'runs/v14/live' : 'runs/v14/mask', { recursive: true });
   await withApp(async ({ page, load }) => {
     await page.addScriptTag({ content: outputFiles[0].text });
-    for (const [id, refs] of Object.entries(references())) {
+    for (const [id, refs] of Object.entries(clips)) {
       const i = refs[mark].i,
-        file = maskFile(id, mark);
+        file = maskFile(id, mark, live);
       if (i < 5 || existsSync(file)) continue;
       await load('data/external/' + id + '.mp4');
       const rows = await page.evaluate((stop) => window.Mask.run(stop), i);
@@ -82,7 +83,8 @@ export async function run(stop){
 }
 if (import.meta.main) {
   const [action, a = '1', b = '1'] = process.argv.slice(2);
-  if (action === 'mask' && ['0', '1', '2'].includes(a)) await masked(Number(a));
+  if (['mask', 'live'].includes(action) && ['0', '1', '2'].includes(a))
+    await masked(Number(a), action === 'live');
   else if (action === 'list')
     for (const key of later) {
       const { clips, missing } = additional(key);
@@ -96,5 +98,5 @@ if (import.meta.main) {
     +a <= +b
   )
     await capture(later.flatMap((key) => additional(key).clips).filter((_, i) => i % b === a - 1));
-  else throw Error('Dùng list, mask 0|1|2 hoặc capture [phần tổng].');
+  else throw Error('Dùng list, mask|live 0|1|2 hoặc capture [phần tổng].');
 }

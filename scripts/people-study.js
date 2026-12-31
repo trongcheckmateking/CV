@@ -40,7 +40,7 @@ export function manifest(trial) {
   return { clips, missing };
 }
 const path = (id) => dir + 'direct/' + id + '.json';
-async function capture(clips) {
+export async function capture(clips) {
   const { outputFiles } = await build({
     stdin: {
       contents: `

@@ -1,0 +1,100 @@
+import { mkdirSync, existsSync, readFileSync } from 'node:fs';
+import { build } from 'esbuild';
+import { withApp } from './browser.js';
+import { save } from './people-samples.js';
+import { pairInputs } from './paired-upfall.js';
+import { capture } from './people-study.js';
+
+export const later = ['other', 'later2', 'later3'];
+export function additional(group) {
+  if (!later.includes(group)) throw Error('Chọn other, later2 hoặc later3.');
+  const other = group === 'other',
+    clips = [],
+    missing = [];
+  const trial = group === 'later3' ? 3 : 2;
+  for (const subject of other ? [2, 3, 4, 5, 6, 8, 9, 13, 14, 15, 16, 17] : [11, 12]) {
+    for (const activity of other ? [3, 6] : [5, 8, 9]) {
+      try {
+        const pair = pairInputs(subject, activity, trial);
+        if (pair[0].fall && !pair[0].interval) throw Error('Thiếu nhãn liên tục.');
+        if (pair.some((c) => !c.files.every((f) => existsSync(f)))) throw Error('Thiếu ảnh.');
+        clips.push(...pair);
+      } catch (e) {
+        missing.push({
+          subject,
+          activity,
+          trial,
+          reason: e.code === 'ENOENT' ? 'Thiếu CSV' : e.message,
+        });
+      }
+    }
+  }
+  return { clips, missing };
+}
+const read = (path) => JSON.parse(readFileSync(path, 'utf8'));
+export const references = () => read('runs/v12/ref2.json');
+export const maskFile = (id, mark) => 'runs/v14/mask/' + id + '-' + mark + '.json';
+async function masked(mark) {
+  const { outputFiles } = await build({
+    stdin: {
+      contents: `
+import { analyze } from './src/browser/analyze.js';
+export async function run(stop){
+ const video=document.getElementById('movie');
+ if(video.videoWidth!==224||video.videoHeight!==224||video.duration!==10)throw Error('Sai video.');
+ const rows=[];
+ let i=0;
+ const options={rate:5,limit:(stop+3)/5,usePose:true,useFocus:true,useZoom:true,useSecondary:true,reacquire:true,usePosture:true,useStability:true,useKnee:true,useSeat:true,usePeople:true,useRecovery:true,useHints:true,
+ inspectFrame(ctx){
+ if(i>=stop-4 && i<stop){
+ ctx.fillStyle='#808080';
+ ctx.fillRect(68,0,88,224);
+ }
+ i++;
+ },
+ inspectPeople({tracked,motion}){rows.push({tracked,motion})}
+ };
+ for await(const sample of analyze(video,options,()=>false))rows.at(-1).hints=sample.people.map(p=>p.hint??null);
+ if(rows.length!==stop+3 || rows.length!==i)throw Error('Sai số ảnh.');
+ return rows;
+}
+`,
+      resolveDir: process.cwd(),
+    },
+    bundle: true,
+    write: false,
+    format: 'iife',
+    globalName: 'Mask',
+  });
+  mkdirSync('runs/v14/mask', { recursive: true });
+  await withApp(async ({ page, load }) => {
+    await page.addScriptTag({ content: outputFiles[0].text });
+    for (const [id, refs] of Object.entries(references())) {
+      const i = refs[mark].i,
+        file = maskFile(id, mark);
+      if (i < 5 || existsSync(file)) continue;
+      await load('data/external/' + id + '.mp4');
+      const rows = await page.evaluate((stop) => window.Mask.run(stop), i);
+      save(file, { id, i, rows });
+      console.log(id, mark);
+    }
+  });
+}
+if (import.meta.main) {
+  const [action, a = '1', b = '1'] = process.argv.slice(2);
+  if (action === 'mask' && ['0', '1', '2'].includes(a)) await masked(Number(a));
+  else if (action === 'list')
+    for (const key of later) {
+      const { clips, missing } = additional(key);
+      console.log(key, clips.length, missing);
+    }
+  else if (
+    action === 'capture' &&
+    Number.isInteger(+a) &&
+    Number.isInteger(+b) &&
+    +a >= 1 &&
+    +a <= +b
+  )
+    await capture(later.flatMap((key) => additional(key).clips).filter((_, i) => i % b === a - 1));
+  else throw Error('Dùng list, mask 0|1|2 hoặc capture [phần tổng].');
+}

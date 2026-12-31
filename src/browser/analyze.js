@@ -1,5 +1,8 @@
 import { AppearanceHints } from '../core/appearance.js';
 import { torsoColor } from './appearance.js';
+import { Continuity } from '../core/continuity.js';
+import { BorderRule } from '../core/border.js';
+import { gapReader } from './continuity.js';
 import { RecoveryRule } from '../core/relink.js';
 import { PeopleMonitor } from '../core/people.js';
 import { searchPerson } from '../core/people-search.js';
@@ -78,6 +81,7 @@ export async function* analyze(
     useSeat = false,
     usePeople = false,
     useRecovery = false,
+    useEdge = false,
     useHints = false,
     inspectPeople,
     refineFocus = true,
@@ -104,6 +108,9 @@ export async function* analyze(
   const patch = focus && recover && refineFocus && reacquire ? patchReader(raw) : null;
   const people = seat && patch && usePeople ? new PeopleMonitor() : null;
   const recovery = people && useRecovery ? new RecoveryRule() : null;
+  const border = recovery && useEdge ? new BorderRule() : null;
+  const continuity = border && new Continuity();
+  const readGap = border && gapReader(raw);
   const appearance = recovery && useHints ? new AppearanceHints() : null;
   const findPerson = people ? personReader(raw) : null;
   const readMotion = usePose ? makeMotionReader(raw, useZoom) : null;
@@ -268,15 +275,34 @@ export async function* analyze(
         events: result.events,
       };
       const original = people.step(t, frame, end);
-      const tracked = recovery ? recovery.step(t, original, frame, end) : original;
+      let tracked = recovery ? recovery.step(t, original, frame, end) : original;
       if (recovery) {
         result.peopleAlerts = original.events.filter((e) => e.kind === 'fall');
         result.relinked = tracked.relinked;
         result.returnCleared = tracked.cleared;
         result.returnPending = tracked.waiting;
       }
+      if (border) {
+        result.recoveryAlerts = tracked.events.filter((e) => e.kind === 'fall');
+        const judged = border.step(t, tracked, motion);
+        const plan = continuity.plan(t, judged);
+        const extra = plan.target ? await readGap(plan.target) : null;
+        tracked = continuity.apply(
+          t,
+          judged,
+          plan,
+          extra && { index: all.length, body: extra.body },
+        );
+        if (tracked.found) all.push(extra);
+        result.gapFound = tracked.found;
+        result.joined = tracked.joined;
+      }
       result.events = tracked.events;
-      const hints = appearance?.step(t, tracked, (b) => torsoColor(ctx, b));
+      const hints = appearance?.step(
+        t,
+        { ...tracked, visible: tracked.visible.filter((v) => !v.local) },
+        (b) => torsoColor(ctx, b),
+      );
       result.people = tracked.visible.map(({ id, index }) => ({
         id,
         points: all[index].points,

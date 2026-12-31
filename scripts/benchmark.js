@@ -20,14 +20,15 @@ if (
     'seat',
     'people',
     'recovery',
+    'edge',
   ].includes(target) ||
   (mode === 'items' && target !== 'single') ||
-  (['rescue', 'posture', 'stable', 'knee', 'seat', 'people', 'recovery'].includes(target) &&
+  (['rescue', 'posture', 'stable', 'knee', 'seat', 'people', 'recovery', 'edge'].includes(target) &&
     distance !== 'zoom') ||
   (mode === 'items' && distance === 'zoom')
 ) {
   console.error(
-    'Dùng npm run benchmark -- "clip.mp4" [pose|items|both] [off|zoom] [single|focus|rescue|posture|stable|knee|seat|people|recovery]',
+    'Dùng npm run benchmark -- "clip.mp4" [pose|items|both] [off|zoom] [single|focus|rescue|posture|stable|knee|seat|people|recovery|edge]',
   );
   process.exit(1);
 }
@@ -68,26 +69,31 @@ await withApp(async ({ page, load }) => {
   if (target !== 'single' && distance === 'zoom')
     await page.setChecked(
       '#rescue',
-      ['rescue', 'posture', 'stable', 'knee', 'seat', 'people', 'recovery'].includes(target),
+      ['rescue', 'posture', 'stable', 'knee', 'seat', 'people', 'recovery', 'edge'].includes(
+        target,
+      ),
     );
-  if (['rescue', 'posture', 'stable', 'knee', 'seat', 'people', 'recovery'].includes(target))
+  if (
+    ['rescue', 'posture', 'stable', 'knee', 'seat', 'people', 'recovery', 'edge'].includes(target)
+  )
     await page.setChecked(
       '#posture',
-      ['posture', 'stable', 'knee', 'seat', 'people', 'recovery'].includes(target),
+      ['posture', 'stable', 'knee', 'seat', 'people', 'recovery', 'edge'].includes(target),
     );
-  if (['posture', 'stable', 'knee', 'seat', 'people', 'recovery'].includes(target))
+  if (['posture', 'stable', 'knee', 'seat', 'people', 'recovery', 'edge'].includes(target))
     await page.setChecked(
       '#stability',
-      ['stable', 'knee', 'seat', 'people', 'recovery'].includes(target),
+      ['stable', 'knee', 'seat', 'people', 'recovery', 'edge'].includes(target),
     );
-  if (['stable', 'knee', 'seat', 'people', 'recovery'].includes(target))
-    await page.setChecked('#knee', ['knee', 'seat', 'people', 'recovery'].includes(target));
-  if (['knee', 'seat', 'people', 'recovery'].includes(target))
-    await page.setChecked('#seat', ['seat', 'people', 'recovery'].includes(target));
-  if (['seat', 'people', 'recovery'].includes(target))
-    await page.setChecked('#people', ['people', 'recovery'].includes(target));
-  if (['people', 'recovery'].includes(target))
-    await page.setChecked('#recovery', target === 'recovery');
+  if (['stable', 'knee', 'seat', 'people', 'recovery', 'edge'].includes(target))
+    await page.setChecked('#knee', ['knee', 'seat', 'people', 'recovery', 'edge'].includes(target));
+  if (['knee', 'seat', 'people', 'recovery', 'edge'].includes(target))
+    await page.setChecked('#seat', ['seat', 'people', 'recovery', 'edge'].includes(target));
+  if (['seat', 'people', 'recovery', 'edge'].includes(target))
+    await page.setChecked('#people', ['people', 'recovery', 'edge'].includes(target));
+  if (['people', 'recovery', 'edge'].includes(target))
+    await page.setChecked('#recovery', ['recovery', 'edge'].includes(target));
+  if (['recovery', 'edge'].includes(target)) await page.setChecked('#edge', target === 'edge');
   await page.setChecked('#track', mode !== 'pose');
   const browser = page.context().browser();
   const cdp = await browser.newBrowserCDPSession();
@@ -123,22 +129,27 @@ await withApp(async ({ page, load }) => {
   const report = JSON.parse(await readFile(await (await pending).path(), 'utf8'));
   if (
     report.reacquire !==
-    ['rescue', 'posture', 'stable', 'knee', 'seat', 'people', 'recovery'].includes(target)
+    ['rescue', 'posture', 'stable', 'knee', 'seat', 'people', 'recovery', 'edge'].includes(target)
   )
     throw Error('Sai cấu hình tìm lại khi mất dấu.');
   if (
     report.usePosture !==
-    ['posture', 'stable', 'knee', 'seat', 'people', 'recovery'].includes(target)
+    ['posture', 'stable', 'knee', 'seat', 'people', 'recovery', 'edge'].includes(target)
   )
     throw Error('Sai cấu hình khụy gối.');
-  if (report.useRecovery !== (target === 'recovery')) throw Error('Sai cấu hình 0.13.');
-  if (report.usePeople !== ['people', 'recovery'].includes(target))
+  if (report.useEdge !== (target === 'edge')) throw Error('Sai cấu hình 0.14.');
+  if (report.useRecovery !== ['recovery', 'edge'].includes(target))
+    throw Error('Sai cấu hình 0.13.');
+  if (report.usePeople !== ['people', 'recovery', 'edge'].includes(target))
     throw Error('Sai cấu hình bám hai người.');
-  if (report.useSeat !== ['seat', 'people', 'recovery'].includes(target))
+  if (report.useSeat !== ['seat', 'people', 'recovery', 'edge'].includes(target))
     throw Error('Sai cấu hình 0.11.');
-  if (report.useKnee !== ['knee', 'seat', 'people', 'recovery'].includes(target))
+  if (report.useKnee !== ['knee', 'seat', 'people', 'recovery', 'edge'].includes(target))
     throw Error('Sai cấu hình 0.10.');
-  if (report.useStability !== ['stable', 'knee', 'seat', 'people', 'recovery'].includes(target))
+  if (
+    report.useStability !==
+    ['stable', 'knee', 'seat', 'people', 'recovery', 'edge'].includes(target)
+  )
     throw Error('Sai cấu hình 0.9.');
   if (report.focus !== (target !== 'single')) throw Error('Sai cấu hình bám người.');
   if (report.zoom !== (distance === 'zoom')) throw Error('Cấu hình tìm xa không khớp lượt đo.');

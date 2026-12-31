@@ -7,14 +7,24 @@ import { capture } from './people-study.js';
 
 export const later = ['other', 'later2', 'later3'];
 export function additional(group) {
+  if (group === 'margin') {
+    const sets = [2, 3].map((trial) => pairs([1, 7, 10, 11, 12], [3, 6], trial));
+    return { clips: sets.flatMap((q) => q.clips), missing: sets.flatMap((q) => q.missing) };
+  }
   if (!later.includes(group) && group !== 'third')
-    throw Error('Chọn other, later2, later3 hoặc third.');
-  const other = group === 'other' || group === 'third',
-    clips = [],
+    throw Error('Chọn other, later2, later3, third hoặc margin.');
+  const other = group === 'other' || group === 'third';
+  return pairs(
+    other ? [2, 3, 4, 5, 6, 8, 9, 13, 14, 15, 16, 17] : [11, 12],
+    other ? [3, 6] : [5, 8, 9],
+    group === 'later3' || group === 'third' ? 3 : 2,
+  );
+}
+function pairs(subjects, activities, trial) {
+  const clips = [],
     missing = [];
-  const trial = group === 'later3' || group === 'third' ? 3 : 2;
-  for (const subject of other ? [2, 3, 4, 5, 6, 8, 9, 13, 14, 15, 16, 17] : [11, 12]) {
-    for (const activity of other ? [3, 6] : [5, 8, 9]) {
+  for (const subject of subjects) {
+    for (const activity of activities) {
       try {
         const pair = pairInputs(subject, activity, trial);
         if (pair[0].fall && !pair[0].interval) throw Error('Thiếu nhãn liên tục.');
@@ -93,17 +103,17 @@ if (import.meta.main) {
       console.log(key, clips.length, missing);
     }
   else if (
-    ['capture', 'third'].includes(action) &&
+    ['capture', 'third', 'margin'].includes(action) &&
     Number.isInteger(+a) &&
     Number.isInteger(+b) &&
     +a >= 1 &&
     +a <= +b
   )
     await capture(
-      (action === 'third'
-        ? additional('third').clips
+      (action !== 'capture'
+        ? additional(action).clips
         : later.flatMap((key) => additional(key).clips)
       ).filter((_, i) => i % b === a - 1),
     );
-  else throw Error('Dùng list, mask|live 0|1|2 hoặc capture|third [phần tổng].');
+  else throw Error('Dùng list, mask|live 0|1|2 hoặc capture|third|margin [phần tổng].');
 }

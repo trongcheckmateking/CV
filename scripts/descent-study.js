@@ -13,7 +13,7 @@ const read = (f) => JSON.parse(readFileSync(f, 'utf8'));
 export const cache = (id) => 'runs/v15/extra/' + id + '.json';
 export function records(group, run) {
   if (groups.includes(group)) return Array.from(originals(group), (r) => historic(r, run));
-  if (!known.includes(group) && group !== 'third') throw Error('Sai nhóm.');
+  if (!known.includes(group) && !['third', 'margin'].includes(group)) throw Error('Sai nhóm.');
   const set = ['t2', 't3'].includes(group) ? manifest(Number(group[1])) : additional(group);
   return set.clips.map(({ files, ...label }) => {
     const data = read('runs/v12/direct/' + label.id + '.json');

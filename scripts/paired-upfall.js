@@ -28,12 +28,14 @@ export function validateMetadata(text, subject, activity, frames, expectedTrial 
 export function pairInputs(subject, activity, trial = 1) {
   if (![1, 2, 3].includes(trial)) throw Error('Sai lần quay.');
   if (
-    ![2, 3, 4, 5, 6, 7, 8, 9, 11, 12, 13, 14, 15, 16, 17].includes(subject) ||
+    !Number.isInteger(subject) ||
+    subject < 1 ||
+    subject > 17 ||
     !Number.isInteger(activity) ||
     activity < 1 ||
     activity > 11
   )
-    throw Error('Chọn S2–S9 hoặc S11–S17 và hoạt động từ 1 đến 11.');
+    throw Error('Chọn S1–S17 và hoạt động từ 1 đến 11.');
   const dir = 'data/upfall/Subject' + subject + '/Activity' + activity + '/Trial' + trial;
   const csv = readFileSync(dir + '/dataset.csv', 'utf8');
   const { times, interval } = readTrial(csv, subject, activity, trial);

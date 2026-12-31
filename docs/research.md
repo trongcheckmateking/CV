@@ -99,3 +99,5 @@ Kiểm tra trực tiếp các cảnh bỏ sót và báo nhầm. Phân nhóm theo
 - Ge và cộng sự (2021), [YOLOX](https://arxiv.org/abs/2107.08430).
 - Zhang và cộng sự (2022), [ByteTrack](https://arxiv.org/abs/2110.06864).
 - Google AI Edge, [Pose Landmarker for Web](https://ai.google.dev/edge/mediapipe/solutions/vision/pose_landmarker/web_js).
+
+[Đề cương 0.16](../experiments/v0.16-protocol.md) dùng 719 đầu vào phát triển và 18 cặp UP-Fall giữ riêng có dữ liệu hợp lệ. Chấm thêm báo cùng thời điểm theo mã, số thẻ sau gộp và độ trễ do chờ. Đánh giá riêng chuỗi tư thế mô phỏng, hai góc thật của cùng hành động và ảnh ghép sau khóa. Mã người chỉ có ý nghĩa trong video. Đúng thời điểm trên hai video độc lập chưa chứng minh nhận đúng cả hai người trong một cảnh.

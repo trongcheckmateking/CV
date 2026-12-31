@@ -7,11 +7,12 @@ import { capture } from './people-study.js';
 
 export const later = ['other', 'later2', 'later3'];
 export function additional(group) {
-  if (!later.includes(group)) throw Error('Chọn other, later2 hoặc later3.');
-  const other = group === 'other',
+  if (!later.includes(group) && group !== 'third')
+    throw Error('Chọn other, later2, later3 hoặc third.');
+  const other = group === 'other' || group === 'third',
     clips = [],
     missing = [];
-  const trial = group === 'later3' ? 3 : 2;
+  const trial = group === 'later3' || group === 'third' ? 3 : 2;
   for (const subject of other ? [2, 3, 4, 5, 6, 8, 9, 13, 14, 15, 16, 17] : [11, 12]) {
     for (const activity of other ? [3, 6] : [5, 8, 9]) {
       try {
@@ -91,12 +92,17 @@ if (import.meta.main) {
       console.log(key, clips.length, missing);
     }
   else if (
-    action === 'capture' &&
+    ['capture', 'third'].includes(action) &&
     Number.isInteger(+a) &&
     Number.isInteger(+b) &&
     +a >= 1 &&
     +a <= +b
   )
-    await capture(later.flatMap((key) => additional(key).clips).filter((_, i) => i % b === a - 1));
-  else throw Error('Dùng list, mask|live 0|1|2 hoặc capture [phần tổng].');
+    await capture(
+      (action === 'third'
+        ? additional('third').clips
+        : later.flatMap((key) => additional(key).clips)
+      ).filter((_, i) => i % b === a - 1),
+    );
+  else throw Error('Dùng list, mask|live 0|1|2 hoặc capture|third [phần tổng].');
 }

@@ -60,12 +60,12 @@ export function evaluate(label, rows, live) {
     throw Error('Sai đối chứng ' + label.id);
   return { ...clip, waits };
 }
-function historic(record) {
+export function historic(record, run = evaluate) {
   const { rows, ...label } = record;
   const o = read(folder + record.id + '.json');
   if (o.id !== label.id || o.samples !== rows.length || label.rate !== 5) throw Error('Sai mẫu.');
   const seat = replaySeat(record, {});
-  return evaluate(
+  return run(
     label,
     rows.map((row, i) => {
       const j = seat.alerts.indexOf(i / 5);

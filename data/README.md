@@ -369,3 +369,31 @@ npm run benchmark -- data/external/up-s12-a5-c2.mp4 pose zoom recovery
 Để thử che cả ảnh sau khi khóa luật, chạy `node scripts/audit-recovery-mask.js`. Ở bốn mẫu ngay trước mốc 80% của mỗi nhãn Trial2 góc 2, phủ dải x từ 68 đến 155 trên ảnh 224 × 224 bằng xám trước khi suy luận. Chỉ chấm nếu xác định được đúng một quỹ đạo người diễn trước khoảng trống và không thấy thân đó trong lúc che. Tính cả trường hợp không tìm thấy tư thế khi gỡ dải che.
 
 Phép thăm dò bổ sung dùng `node scripts/audit-recovery-mask.js 0`, thay số cuối lần lượt bằng `1` và `2` cho mốc 20%, 50%, 80%. Mỗi mốc độc lập. Đếm riêng `suggested` khi gợi ý theo màu ở vị trí người diễn khớp mã trước che và `wrong` khi gợi ý sai ở hộp người diễn hoặc gợi ý mã của họ cho người khác. Không cộng số gợi ý vào số tự giữ mã.
+
+## Đo bản 0.14
+
+Dùng dữ liệu và kết quả trung gian của [0.13](#đo-bản-013). Các tệp dưới `runs/` và `data/external/` là dữ liệu cục bộ. Chuẩn bị thêm các cặp theo [đề cương](../experiments/v0.14-protocol.md) bằng cùng quy trình chọn ảnh gần mốc 0 đến 9,8 giây, cách 200 ms. Nhóm A gồm 12 người của lần 2, hoạt động 3 và 6. Nhóm B gồm S11 và S12 ở lần 2 và 3, hoạt động 5, 8 và 9. Mỗi lần quay cần cả hai góc, CSV, thông tin số khung và nhãn hợp lệ.
+
+1. Chạy `npm run build`. Kiểm tra `node scripts/edge-study.js list` có 48, 12 và 12 video. Chạy `node scripts/edge-study.js capture` để dựng MP4 và lấy quan sát trong Chromium ngoại tuyến. Có thể chia thành ba tiến trình bằng cách thêm lần lượt `1 3`, `2 3`, `3 3`. Lệnh dùng lại kết quả có sẵn trong `runs/v12/direct`. Dùng thư mục dữ liệu sạch khi đổi cách trích hoặc phiên bản mô hình.
+2. Từ `runs/v13/boxes.json`, thêm cho mỗi đoạn hai hộp sau mốc 80% vào `runs/v14/boxes.json`. Với mỗi ảnh gốc thu nhỏ còn 112 × 112, ước lượng tâm vai–hông rồi nhân đôi tọa độ và đặt hộp 40 × 48. Giữ vùng người ngồi cạnh. Mỗi hàng chứa `i`, `actor`, `other` như 0.13. Nhãn thủ công có sai số và chưa có người chấm thứ hai. Đánh dấu trước khi đối chiếu dự đoán ở hai mẫu này.
+3. Với mỗi mốc, che dải giữa bốn mẫu ngay trước khi gỡ. Tái hiện quan sát 0.13 vào `runs/v14/mask` và chạy đầy đủ 0.14 vào `runs/v14/live`. Hai lượt đầu quá sớm được bỏ qua. Trong 34 lượt còn lại, loại thêm sáu lượt thiếu người duy nhất trước che theo đối chứng. Chấm cùng 28 lượt cho bốn cấu hình. Cờ `--verify` đối chiếu trực tiếp mã và tọa độ trước che cùng ba mẫu khi hiện lại với luồng 0.14.
+4. Chấm dữ liệu đã biết trước. Chỉ mở nhóm còn lại sau khóa luật. Lệnh tạo bảng cần đủ sáu nhóm cặp và hai luồng che. Bảng chỉ chứa số đếm, mở ngoại tuyến bằng trình duyệt.
+
+```bash
+for mark in 0 1 2; do
+  node scripts/edge-study.js mask "$mark"
+  node scripts/edge-study.js live "$mark"
+done
+node scripts/audit-continuity.js --verify
+node scripts/report-border.js
+node scripts/report-border.js other later2 later3
+node scripts/render-border.js
+```
+
+Trong phép chấm mã, `baseline` là 0.13, `crop` chỉ tìm thêm tư thế, `join` chỉ ghép mã và xét biên, `current` bật cả hai. Các mảng `seen` và `kept` đếm lần đầu thấy và lần đầu đúng mã theo bốn nhóm gồm ngay khi gỡ, sau 0,2 giây, sau 0,4 giây và vẫn chưa đạt. Gợi ý là số của 0.13. Với cảnh báo, tìm thêm tư thế không đổi thời điểm nên chỉ có hai luồng cần chấm. Dùng `npm run benchmark -- data/external/up-s12-a5-c2.mp4 pose zoom edge`, đổi `edge` thành `recovery` để so với 0.13 và lặp lại với S4. Đo từng lệnh khi máy rảnh.
+
+### Kiểm tra bổ sung ở ba mẫu liên tiếp
+
+Đây là phép thăm dò sau khi khóa, tách khỏi 28 lượt chính. Chọn thêm bốn video ngã từ ghế góc 2 của nhóm B. Dùng `referenceIndices` của `scripts/audit-people.js` ở các mốc 20%, 50% và 80%. Trước khi mở dự đoán, ước lượng tâm thân từ ảnh thu nhỏ 90 × 90, quy về 224 × 224 và đánh dấu cùng kích thước hộp như trên. Lưu `runs/v14/extra-boxes.json` từ mẫu 0 đến hai mẫu sau mốc cuối.
+
+Chạy `node scripts/follow-continuity.js mask`, `node scripts/follow-continuity.js live` rồi `node scripts/follow-continuity.js`. Đọc riêng `development` và `extra`. Chỉ số `allThree` yêu cầu giữ đúng mã cả ba mẫu. `anySame` chỉ yêu cầu có lúc giữ đúng và `anySwitch` ghi nhận ít nhất một lần mã cũ chuyển sang vùng người ngồi cạnh. Các kết quả này không được cộng vào điểm chính.

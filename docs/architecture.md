@@ -282,3 +282,21 @@ Khi bật đủ nhánh 0.12, mỗi bước xử lý lấy kết quả gốc từ
 Tùy chọn thử nghiệm này mặc định tắt. Sau quyết định ngã, [bộ gợi ý](../src/core/appearance.js) so sánh phân bố màu trong ô vuông cạnh 0,55 lần độ dài thân ở giữa vai và hông. Có 12 nhóm sắc màu và ba mức xám. Không lưu ảnh hoặc mẫu nhận dạng lâu dài. Giữ phân bố gần nhất tối đa 1,2 giây, chỉ xét mã mới sau khi mất trên 0,8 giây. Kiểm tra khoảng cách, tỷ lệ chiều dài và độ chồng phân bố từ 0,57. Yêu cầu cách biệt ít nhất 0,12 với người còn lại và ghép duy nhất hai chiều. Bỏ lịch sử khi có tranh chấp hoặc gián đoạn thời gian.
 
 Nhãn như `#3 ≈ #1` trong **Hiện khung AI** là gợi ý kiểm tra lại, chỉ hiện tối đa 0,8 giây sau khi tạo mã mới. Trang phát lại chỉ giữ hai số, không đổi mã gốc, luật ngã hoặc CSV. Ánh sáng, nền và quần áo cùng màu có thể gây nhầm. JSON đo tốc độ lưu `useHints`.
+
+## Tìm lại sau che và xét ngã sát mép dưới ở bản 0.14
+
+Bật **Tìm lại sau che và xét ngã sát mép dưới** cùng các bước bám hai người và lọc cúi. [Luồng phân tích](../src/browser/analyze.js) giữ bản sao các báo 0.13 để so sánh. Có hai quyết định độc lập.
+
+### Phát báo từ tư thế đo được
+
+[BorderRule](../src/core/border.js) chỉ đọc quỹ đạo sau 0.13. Chuẩn hóa cả hai trục theo chiều cao ảnh. Trong tối đa ba giây lịch sử riêng từng mã, lấy ba mẫu thân thẳng gần nhau, có gối ở mẫu tham chiếu. Gọi L là độ dài vai–hông ở mẫu đó. Cần ít nhất hai bước hạ trong tối đa 0,4 giây mỗi bước, từng bước vượt 0,3 L và nhanh hơn 1,5 L/giây, tổng ít nhất 0,9 L. Chuyển động phải gần quỹ đạo, chiếm ít nhất 2,5% ảnh và không cạnh tranh với người khác.
+
+Trước khi báo, cần thân xuống gần biên và mất dấu chân hoặc mắt cá xuống rất thấp. Trong tối đa 2,2 giây kể từ mẫu tham chiếu, cần tâm thân ở 16% dưới, vai ở 18% dưới, thấy vai và hông, thân gần ngang và còn chuyển động gần người. Bỏ lịch sử khi thứ tự thời gian sai, bước lấy mẫu vượt 0,4 giây hoặc bám mơ hồ. Từng mã chỉ được vắng tối đa 0,8 giây. Tránh báo trùng trong 2,4 giây, khi đang chờ kiểm tra cúi hoặc vừa hủy báo. Ghi `border` ở đúng mẫu đủ bằng chứng. Mốc đầu đoạn xem lại có thể sớm hơn nhãn ngã.
+
+### Ghép mã cho người xem
+
+[Continuity](../src/core/continuity.js) nhận kết quả **sau** quyết định cảnh báo. Trong khoảng mất dấu trên 0,8 đến 1,2 giây, giữ một vị trí cũ có ít nhất hai quan sát gần nhau. Bỏ qua khi có tranh chấp, hai người cùng mất hoặc quỹ đạo khác đi qua gần vị trí cũ. Kiểm tra dịch chuyển, tỷ lệ dài thân, hướng thân, khoảng cách với người khác và ghép duy nhất hai chiều. Nếu thân đảo hướng sau khi hạ, cần gối hoặc mắt cá ở phía trên hông. Mã được hiển thị cả khi phát lại và trong sự kiện có mã người.
+
+Khi còn chỗ và không thấy ứng viên phù hợp, [bộ tìm cục bộ](../src/browser/continuity.js) cắt hình vuông cạnh 56% chiều ngắn của ảnh quanh thân cũ, dịch xuống 1,4 chiều dài thân nếu đang thẳng. Thử thêm một lượt xoay 90° khi cần, rồi đổi tọa độ về ảnh gốc. Tư thế cục bộ chỉ có giá trị ở mẫu hiện tại. Nếu chưa ghép được, dùng mã tạm bắt đầu bằng L. Vị trí này không tự kéo dài thời gian ghép và không được đưa vào lịch sử màu. Không nội suy tư thế ở các mẫu bị che.
+
+Một mã hiển thị có thể nối hai quỹ đạo đo khác nhau. Hai người thay chỗ ngoài tầm nhìn vẫn có thể bị ghép sai. Tắt tùy chọn và phân tích lại để đối chiếu 0.13. CSV thêm cột cuối `tim_lai_sau_che_va_nga_sat_bien`. Tệp đo hiệu năng ghi `useEdge`.

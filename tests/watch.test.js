@@ -1,0 +1,82 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { Watch, Room, Cadence, FollowUp } from '../src/core/watch.js';
+const body = (x, y, up) => ({
+  x,
+  y,
+  length: 0.17,
+  up,
+  shoulder: { x, y: y - 0.085 * up },
+  hip: { x, y: y + 0.085 * up },
+  ankle: up === 1 ? { x, y: y + 0.35 } : null,
+});
+test('camera scale learned per strip, expires and cannot hide a fall in a rest area', () => {
+  const r = new Room();
+  let q;
+  for (let i = 0; i < 5; i++) q = r.observe(0.2, body(0.2, 0.45, 1), i);
+  assert.equal(q.length, 0.17);
+  assert.equal(r.observe(0.7, body(0.7, 0.45, 1), 6), undefined);
+  assert.equal(r.observe(0.2, body(0.2, 0.45, 1), 69), undefined);
+  const w = new Watch({ aspect: 2, rest: { x: 0, y: 0.5, w: 0.5, h: 0.5 } });
+  for (let i = 0; i < 6; i++) w.step(i / 5, [body(0.4, 0.45, 1), body(1.5, 0.45, 1)]);
+  const first = w.step(1.2, [body(0.4, 0.6, 0.7), body(1.5, 0.6, 0.7)]);
+  assert.deepEqual(
+    first.events.map((e) => [e.kind, e.id, e.rest]),
+    [
+      ['fall', 1, true],
+      ['fall', 2, false],
+    ],
+  );
+});
+test('lost, moving, still and upright are distinct with a continuous observation clock', () => {
+  const q = new FollowUp(),
+    flat = body(0.5, 0.75, 0),
+    upright = body(0.5, 0.45, 1);
+  const step = (t, b, events = []) => {
+    q.step(t, b ? [{ id: 1, body: b }] : [], events);
+    return events.map((e) => e.kind);
+  };
+  step(0, flat, [{ kind: 'fall', id: 1 }]);
+  assert.deepEqual(step(0.2, { ...flat, x: 0.57 }), ['moving']);
+  for (let i = 2; i <= 26; i++) assert.deepEqual(step(i / 5, flat), []);
+  assert.deepEqual(step(5.4, flat), ['still']);
+  assert.deepEqual(step(5.6, flat), []);
+  for (let i = 29; i < 33; i++) step(i / 5, upright);
+  assert.deepEqual(step(6.6, upright), ['up']);
+  assert.deepEqual(step(8), []);
+  step(10, flat, [{ kind: 'fall', id: 1 }]);
+  assert.deepEqual(step(11), ['lost']);
+  assert.deepEqual(step(12), []);
+});
+test('long gap does not count as immobility', () => {
+  const q = new FollowUp(),
+    events = [],
+    p = { id: 5, body: body(0.4, 0.7, 0) };
+  for (const t of [0, 1, 7, 7.2]) q.step(t, [p], events);
+  assert.deepEqual(events, []);
+});
+test('motion increases sampling, idle still probes and paces computation', () => {
+  const c = new Cadence();
+  assert.ok(c.due(0, false, true));
+  assert.ok(!c.due(0.15, false, true));
+  assert.ok(c.due(0.2, true, true));
+  assert.equal(c.rate, 8);
+  assert.ok(c.due(3, false, true));
+  assert.equal(c.rate, 2);
+});
+test('continuous mode arms objects arriving after startup and distinguishes a person nearby', () => {
+  for (const person of [true, false]) {
+    const w = new Watch({ aspect: 1, items: true }),
+      events = [];
+    for (let i = 0; i < 22; i++) {
+      const x = 0.2 + Math.max(0, Math.min(i - 6, 8)) * 0.016;
+      const boxes = [{ id: 63, x, y: 0.3, w: 0.13, h: 0.13, confidence: 0.92 }];
+      if (person) boxes.push({ id: 0, x, y: 0.18, w: 0.25, h: 0.66, confidence: 0.89 });
+      events.push(...w.step(12 + i / 5, [], boxes).events);
+    }
+    assert.deepEqual(
+      events.map((e) => e.kind),
+      [person ? 'carry' : 'move'],
+    );
+  }
+});

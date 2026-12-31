@@ -1,0 +1,73 @@
+import { openPose } from './pose.js';
+import { openYOLOX } from './yolox.js';
+import { torsoColor } from './appearance.js';
+import { posture } from '../core/posture.js';
+import { crops } from '../core/sequence.js';
+import { Watch, Cadence } from '../core/watch.js';
+function surface(w, h) {
+  const canvas = document.createElement('canvas');
+  canvas.width = w;
+  canvas.height = h;
+  return canvas.getContext('2d', { willReadFrequently: true });
+}
+export async function createWatch(
+  w,
+  h,
+  { tiles = true, items = false, adaptive = false, rest } = {},
+) {
+  const scale = Math.min(1, 896 / w, 768 / h);
+  const W = Math.round(w * scale),
+    H = Math.round(h * scale),
+    aspect = W / H;
+  const state = new Watch({ aspect, items, rest, rate: adaptive ? 8 : 5 });
+  const net = await openPose(true),
+    detector = items ? await openYOLOX() : null;
+  const raw = surface(W, H),
+    small = surface(48, 32),
+    cadence = new Cadence();
+  const regions = tiles ? crops(W, H).map((r) => ({ ...r, ctx: surface(r.width, H) })) : [];
+  let prev;
+  function read(ctx, x = 0) {
+    return net
+      .detect(ctx.canvas)
+      .landmarks.map((points) =>
+        posture(
+          points.map((p) => ({ ...p, x: (p.x * ctx.canvas.width + x) / W })),
+          aspect,
+        ),
+      )
+      .filter(Boolean);
+  }
+  return async (source, t) => {
+    raw.drawImage(source, 0, 0, W, H);
+    small.drawImage(raw.canvas, 0, 0, 48, 32);
+    const img = small.getImageData(0, 0, 48, 32).data;
+    let n = 0;
+    if (prev)
+      for (let i = 0; i < img.length; i += 4)
+        if (
+          Math.abs(img[i] - prev[i]) +
+            Math.abs(img[i + 1] - prev[i + 1]) +
+            Math.abs(img[i + 2] - prev[i + 2]) >
+          75
+        )
+          n++;
+    const motion = !prev || n >= 8;
+    prev = img;
+    if (!cadence.due(t, motion, adaptive)) return;
+    const full = read(raw),
+      extra = [];
+    let passes = 1;
+    if (full.length < 2)
+      for (const { ctx, x, width } of regions) {
+        ctx.drawImage(raw.canvas, x, 0, width, H, 0, 0, width, H);
+        extra.push(...read(ctx, x));
+        passes++;
+      }
+    const all = [...full, ...extra];
+    for (const b of all) if (b.length < 1) b.color = torsoColor(raw, b);
+    const result = state.step(t, all, detector ? await detector(raw.canvas) : []);
+    if (result.events.length || state.follow.states.size) cadence.until = t + 1.5;
+    return { ...result, t, passes, rate: cadence.rate, aspect };
+  };
+}

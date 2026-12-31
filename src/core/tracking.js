@@ -12,7 +12,8 @@ function near(b, p) {
 // One tracker per class avoids merging a person and their luggage.
 // Warm-up requires repeated observations of a stationary item in the first 3 s.
 export class ItemMonitor {
-  constructor({ rate, zone = null, category = 'all' }) {
+  constructor({ rate, zone = null, category = 'all', continuous = false }) {
+    this.continuous = continuous;
     this.rate = rate;
     this.zone = zone;
     this.category = category;
@@ -56,7 +57,7 @@ export class ItemMonitor {
         const key = id + '-' + trackerId;
         const p = center(b);
         let state = this.items.get(key);
-        if (!state && t <= 3 && inside(p, this.zone) && b.confidence >= 0.35) {
+        if (!state && (this.continuous || t <= 3) && inside(p, this.zone) && b.confidence >= 0.35) {
           state = {
             since: t,
             origin: p,
@@ -79,7 +80,11 @@ export class ItemMonitor {
         );
         if (people.some((person) => near(b, person))) state.near = t;
         if (!state.armed) {
-          if (gap > 1.5 / this.rate || distance > 0.25 || !inside(p, this.zone)) {
+          if (
+            gap > (this.continuous ? 0.65 : 1.5 / this.rate) ||
+            distance > 0.25 ||
+            !inside(p, this.zone)
+          ) {
             this.items.delete(key);
             continue;
           }
@@ -88,7 +93,7 @@ export class ItemMonitor {
             this.armed++;
           }
         } else {
-          if (gap > 1.5 / this.rate) state.out = null;
+          if (gap > (this.continuous ? 0.65 : 1.5 / this.rate)) state.out = null;
           // A lost track is not enough for an alert. Require a displaced observation.
           const departed =
             distance >= 0.65 && !state.reported && (!this.zone || !inside(p, this.zone));

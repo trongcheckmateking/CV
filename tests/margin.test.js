@@ -215,3 +215,20 @@ test('a stationary tilted bystander cannot inherit a concurrent scene tilt', () 
     );
   }
 });
+import { summarize } from '../scripts/report-stability.js';
+test('different takes of the same activity retain independent paired labels', () => {
+  const clip = (trial, camera) => ({
+    rate: 5,
+    trial,
+    camera,
+    subject: 1,
+    activity: 6,
+    fall: false,
+    duration: 10,
+    current: { alerts: camera === trial ? [1] : [] },
+  });
+  const pairs = [1, 2].flatMap((t) => [clip(t, 1), clip(t, 2)]);
+  assert.deepEqual(summarize(pairs, 'current').joint['5-adl'], [0, 1, 1, 0]);
+  assert.throws(() => summarize([...pairs, clip(1, 1)], 'current'));
+  assert.throws(() => summarize([clip(1, 1), clip(2, 2)], 'current'));
+});

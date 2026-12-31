@@ -68,7 +68,7 @@ export function summarize(rows, key, paired = true) {
     add(subjects, group + '-s' + subject, result.counts);
     add(activities, group + '-a' + activity, result.counts);
     if (!paired) continue;
-    const action = rate + '-' + subject + '-' + activity;
+    const action = [rate, subject, activity, row.trial].join('-');
     const pair = pairs.get(action) ?? { seen: 0, hit: 0, fall, rate };
     if (pair.seen & camera || pair.fall !== fall) throw Error('Sai cặp.');
     pair.seen |= camera;

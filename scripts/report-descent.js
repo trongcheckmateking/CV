@@ -46,7 +46,7 @@ export function evaluate(label, rows, live, inspect) {
       timing: hold.step(t, base, r.motion),
       current: full.step(t, base, r.motion, found[i]),
     })) {
-      if (key === 'current') inspect?.(t, result, frame.selected);
+      if (key === 'current') inspect?.(t, result, frame.selected, frame);
       for (const e of result.events)
         if (e.kind === 'fall') {
           if (e.at !== t) throw Error('Sai mốc báo.');

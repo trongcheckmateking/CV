@@ -46,7 +46,7 @@ const read = (path) => JSON.parse(readFileSync(path, 'utf8'));
 export const references = () => read('runs/v12/ref2.json');
 export const maskFile = (id, mark, live = false) =>
   (live ? 'runs/v14/live/' : 'runs/v14/mask/') + id + '-' + mark + '.json';
-export async function masked(mark, live, clips = references(), axis = false) {
+export async function masked(mark, live, clips = references(), axis = false, margin = false) {
   const { outputFiles } = await build({
     stdin: {
       contents: `
@@ -56,7 +56,7 @@ export async function run(stop){
  if(video.videoWidth!==224||video.videoHeight!==224||video.duration!==10)throw Error('Sai video.');
  const rows=[];
  let i=0;
- const options={rate:5,limit:(stop+3)/5,usePose:true,useFocus:true,useZoom:true,useSecondary:true,reacquire:true,usePosture:true,useStability:true,useKnee:true,useSeat:true,usePeople:true,useRecovery:true,useHints:true,useEdge:${live},useAxis:${axis},
+ const options={rate:5,limit:(stop+3)/5,usePose:true,useFocus:true,useZoom:true,useSecondary:true,reacquire:true,usePosture:true,useStability:true,useKnee:true,useSeat:true,usePeople:true,useRecovery:true,useHints:true,useEdge:${live},useAxis:${axis},useMargin:${margin},
  inspectFrame(ctx){
  if(i>=stop-4 && i<stop){
  ctx.fillStyle='#808080';
@@ -78,7 +78,13 @@ export async function run(stop){
     format: 'iife',
     globalName: 'Mask',
   });
-  const folder = axis ? 'runs/v15/live' : live ? 'runs/v14/live' : 'runs/v14/mask';
+  const folder = margin
+    ? 'runs/v16/live'
+    : axis
+      ? 'runs/v15/live'
+      : live
+        ? 'runs/v14/live'
+        : 'runs/v14/mask';
   mkdirSync(folder, { recursive: true });
   await withApp(async ({ page, load }) => {
     await page.addScriptTag({ content: outputFiles[0].text });

@@ -21,19 +21,38 @@ export function matchSides(observations, labels) {
   };
 }
 
-async function run() {
+async function run(coverage, part, total) {
+  if (!Number.isInteger(part) || !Number.isInteger(total) || part < 1 || part > total || total > 10)
+    throw Error('Sai phần.');
   const { outputFiles } = await build({
     stdin: {
       resolveDir: process.cwd(),
       contents: `
  import { analyze } from './src/browser/analyze.js';
- export async function inspect(useMargin){
+ import {openPose} from './src/browser/pose.js';
+ import {posture} from './src/core/posture.js';
+ export async function inspect({useMargin,coverage}){
  const video=document.getElementById('movie');
  if(video.videoWidth!==448||video.videoHeight!==224||video.duration!==10)throw Error('Sai kích thước ảnh ghép.');
  const list=[];
+ const counts={raw:0,tiles:0,all:0,visible:0,tracked:0,none:0};
+ const both=bodies=>bodies.some(b=>b.x<1)&&bodies.some(b=>b.x>=1);
+ let source;
+ const net=coverage?await openPose(true):null;
+ const canvas=document.createElement('canvas');
+ canvas.width=canvas.height=224;
+ const ctx=canvas.getContext('2d',{willReadFrequently:true});
+ const detect=(image,ratio)=>net.detect(image).landmarks.map(p=>posture(p,ratio)).filter(Boolean);
  let merged=0,added=0,samples=0;
  const options={rate:5,usePose:true,useFocus:true,useZoom:true,usePosture:true,useStability:true,useKnee:true,useSeat:true,usePeople:true,useRecovery:true,useEdge:true,useAxis:true,useMargin,
- inspectPeople({tracked}){
+ inspectFrame(ctx){source=ctx.canvas;},
+ inspectPeople({tracked,bodies,local}){
+ if(coverage){
+    counts.all+=Number(both(local?[...bodies,local]:bodies));
+    counts.visible+=Number(both(tracked.visible.map(v=>v.body)));
+    counts.tracked+=Number(tracked.visible.length===2);
+    counts.none+=Number(!tracked.visible.length);
+ }
  for(const e of tracked.events){
  if(e.kind!=='fall')continue;
  if(e.repeatOf!=null){merged++;continue;}
@@ -43,9 +62,22 @@ async function run() {
  list.push({at:e.at,id:e.person??null,side});
  }
  }};
- for await (const row of analyze(video,options,()=>false)) samples++;
+ for await (const row of analyze(video,options,()=>false)){
+   samples++;
+   // Extra measurements after each decision. Never feed tile poses to
+   // the tracker, or presentation IDs back to the global detector.
+   if(coverage){
+     counts.raw+=Number(both(detect(source,2)));
+     let found=0;
+     for(let side=0;side<2;side++){
+       ctx.drawImage(source,side*224,0,224,224,0,0,224,224);
+       if(detect(canvas,1).length)found++;
+     }
+     counts.tiles+=Number(found===2);
+   }
+ }
  if(samples!==50)throw Error('Thiếu mẫu.');
- return {list,merged,added};
+ return {list,merged,added,counts};
  }`,
     },
     bundle: true,
@@ -62,6 +94,7 @@ async function run() {
       await page.addScriptTag({ content: outputFiles[0].text });
       for (const trial of [2, 3])
         for (const [i, subject] of subjects.entries()) {
+          if (((trial - 2) * subjects.length + i) % total !== part - 1) continue;
           const clips = [subject, subjects[(i + 1) % subjects.length]].map((id, j) =>
             pool.find((c) => c.subject === id && c.id.endsWith('-t' + (j ? 5 - trial : trial))),
           );
@@ -85,12 +118,13 @@ async function run() {
             target,
           ]);
           const row = { trial, subject };
-          for (const key of ['baseline', 'current']) {
+          for (const key of coverage ? ['current'] : ['baseline', 'current']) {
             await load(target);
-            const { list, merged, added } = await page.evaluate(
-              (margin) => window.Stress.inspect(margin),
-              key === 'current',
+            const { list, merged, added, counts } = await page.evaluate(
+              (options) => window.Stress.inspect(options),
+              { useMargin: key === 'current', coverage },
             );
+            if (coverage) row.counts = counts;
             row[key] = {
               ...matchSides(
                 list,
@@ -109,4 +143,8 @@ async function run() {
   }
   console.log(JSON.stringify(results));
 }
-if (import.meta.main) await run();
+if (import.meta.main) {
+  const [mode = 'compare', part = '1', total = '1'] = process.argv.slice(2);
+  if (!['compare', 'coverage'].includes(mode)) throw Error('Chọn compare hoặc coverage.');
+  await run(mode === 'coverage', Number(part), Number(total));
+}

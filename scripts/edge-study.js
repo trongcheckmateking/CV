@@ -36,7 +36,7 @@ const read = (path) => JSON.parse(readFileSync(path, 'utf8'));
 export const references = () => read('runs/v12/ref2.json');
 export const maskFile = (id, mark, live = false) =>
   (live ? 'runs/v14/live/' : 'runs/v14/mask/') + id + '-' + mark + '.json';
-export async function masked(mark, live, clips = references()) {
+export async function masked(mark, live, clips = references(), axis = false) {
   const { outputFiles } = await build({
     stdin: {
       contents: `
@@ -46,7 +46,7 @@ export async function run(stop){
  if(video.videoWidth!==224||video.videoHeight!==224||video.duration!==10)throw Error('Sai video.');
  const rows=[];
  let i=0;
- const options={rate:5,limit:(stop+3)/5,usePose:true,useFocus:true,useZoom:true,useSecondary:true,reacquire:true,usePosture:true,useStability:true,useKnee:true,useSeat:true,usePeople:true,useRecovery:true,useHints:true,useEdge:${live},
+ const options={rate:5,limit:(stop+3)/5,usePose:true,useFocus:true,useZoom:true,useSecondary:true,reacquire:true,usePosture:true,useStability:true,useKnee:true,useSeat:true,usePeople:true,useRecovery:true,useHints:true,useEdge:${live},useAxis:${axis},
  inspectFrame(ctx){
  if(i>=stop-4 && i<stop){
  ctx.fillStyle='#808080';
@@ -68,12 +68,13 @@ export async function run(stop){
     format: 'iife',
     globalName: 'Mask',
   });
-  mkdirSync(live ? 'runs/v14/live' : 'runs/v14/mask', { recursive: true });
+  const folder = axis ? 'runs/v15/live' : live ? 'runs/v14/live' : 'runs/v14/mask';
+  mkdirSync(folder, { recursive: true });
   await withApp(async ({ page, load }) => {
     await page.addScriptTag({ content: outputFiles[0].text });
     for (const [id, refs] of Object.entries(clips)) {
       const i = refs[mark].i,
-        file = maskFile(id, mark, live);
+        file = axis ? folder + '/' + id + '-' + mark + '.json' : maskFile(id, mark, live);
       if (i < 5 || existsSync(file)) continue;
       await load('data/external/' + id + '.mp4');
       const rows = await page.evaluate((stop) => window.Mask.run(stop), i);

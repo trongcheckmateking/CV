@@ -397,3 +397,33 @@ Trong phép chấm mã, `baseline` là 0.13, `crop` chỉ tìm thêm tư thế, 
 Đây là phép thăm dò sau khi khóa, tách khỏi 28 lượt chính. Chọn thêm bốn video ngã từ ghế góc 2 của nhóm B. Dùng `referenceIndices` của `scripts/audit-people.js` ở các mốc 20%, 50% và 80%. Trước khi mở dự đoán, ước lượng tâm thân từ ảnh thu nhỏ 90 × 90, quy về 224 × 224 và đánh dấu cùng kích thước hộp như trên. Lưu `runs/v14/extra-boxes.json` từ mẫu 0 đến hai mẫu sau mốc cuối.
 
 Chạy `node scripts/follow-continuity.js mask`, `node scripts/follow-continuity.js live` rồi `node scripts/follow-continuity.js`. Đọc riêng `development` và `extra`. Chỉ số `allThree` yêu cầu giữ đúng mã cả ba mẫu. `anySame` chỉ yêu cầu có lúc giữ đúng và `anySwitch` ghi nhận ít nhất một lần mã cũ chuyển sang vùng người ngồi cạnh. Các kết quả này không được cộng vào điểm chính.
+
+## Đo bản 0.15
+
+Chuẩn bị 673 đầu vào, các tệp `runs/v14/live` và dữ liệu đầu vào của [0.14](#đo-bản-014), gồm cả nhóm B dùng cho phép đo bổ sung. Cho nhóm giữ riêng, lấy A3 và A6 ở lần 3 của S2–S6, S8–S9, S13–S17 theo đúng cách ghép cặp trước đây. Dùng `dataset.csv`, `metadata.csv` và ảnh JPEG đồng bộ từ hai góc của từng lần. Lần đo này thiếu `metadata.csv` của S15 đi bộ, bỏ cả cặp. Không thay bằng dữ liệu lần 2.
+
+```bash
+npm run build
+node scripts/descent-study.js list
+node scripts/descent-study.js capture
+node scripts/report-descent.js
+node scripts/verify-descent.js
+node scripts/follow-continuity.js
+```
+
+- `list` đếm số clip và mẫu cần tìm thêm. `capture` chỉ mở đúng các mẫu đó và lưu kết quả trong `runs/v15/extra`. Phép chấm dừng nếu yêu cầu tìm lại không khớp với tệp cục bộ. Dùng thư mục kết quả mới khi đổi mô hình, đầu vào hoặc cách tìm. Thư mục này chứa đặc trưng riêng.
+- `baseline` là mốc 0.14, cũng là mốc khi chỉ tìm thêm tư thế. `timing` chỉ xác nhận với tư thế có sẵn. `current` gồm cả hai bước. Đọc `changes` để xem toàn bộ mốc trước và sau ở các ca có thêm báo. So với `current` của `scripts/report-border.js` trên từng nhóm cũ.
+- `verify-descent.js` chạy lại ảnh che qua Chromium với 0.15 và lưu ở `runs/v15/live`. Đối chiếu từng mẫu với 0.14 về tư thế, mã, người ưu tiên và gợi ý màu. Khi khớp, dùng lại phép chấm mã của `follow-continuity.js`. Số cảnh báo bổ sung khi che phải ghi riêng, không trộn với kết quả trên video gốc.
+
+Sau khóa, chạy lần lượt các lệnh dưới đây. `third` chỉ nhóm giữ riêng, không gộp lần 3 đã dùng ở 0.13. Có thể thêm `1 3`, `2 3`, `3 3` sau `third` ở lệnh đầu để chia công việc.
+
+```bash
+node scripts/edge-study.js third
+node scripts/descent-study.js capture third
+node scripts/report-descent.js third
+node scripts/render-descent.js
+npm run benchmark -- data/external/up-s12-a5-c2.mp4 pose zoom edge
+npm run benchmark -- data/external/up-s12-a5-c2.mp4 pose zoom axis
+```
+
+Đo tuần tự khi máy rảnh, lặp hai lệnh cuối với `up-s4-a5-c2.mp4`. Tệp `dist/SafeVision-0.15-results.html` chỉ chứa số liệu tổng hợp và ba mốc kiểm tra. Mở trực tiếp hoặc dùng đường dẫn `/results` sau khi khởi động lại máy chủ xem thử. Bảng yêu cầu đủ các nhóm của lần đo đã công bố.

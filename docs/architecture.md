@@ -300,3 +300,24 @@ Trước khi báo, cần thân xuống gần biên và mất dấu chân hoặc 
 Khi còn chỗ và không thấy ứng viên phù hợp, [bộ tìm cục bộ](../src/browser/continuity.js) cắt hình vuông cạnh 56% chiều ngắn của ảnh quanh thân cũ, dịch xuống 1,4 chiều dài thân nếu đang thẳng. Thử thêm một lượt xoay 90° khi cần, rồi đổi tọa độ về ảnh gốc. Tư thế cục bộ chỉ có giá trị ở mẫu hiện tại. Nếu chưa ghép được, dùng mã tạm bắt đầu bằng L. Vị trí này không tự kéo dài thời gian ghép và không được đưa vào lịch sử màu. Không nội suy tư thế ở các mẫu bị che.
 
 Một mã hiển thị có thể nối hai quỹ đạo đo khác nhau. Hai người thay chỗ ngoài tầm nhìn vẫn có thể bị ghép sai. Tắt tùy chọn và phân tích lại để đối chiếu 0.13. CSV thêm cột cuối `tim_lai_sau_che_va_nga_sat_bien`. Tệp đo hiệu năng ghi `useEdge`.
+
+## Ngã ngửa khi chân bị khuất ở bản 0.15
+
+[Tìm tư thế](../src/browser/descent.js) và [kiểm tra chuyển động](../src/core/axis-return.js) hoạt động sau luật sát mép của 0.14 và trước khi nối mã cho người xem. Bật cùng các bước đến 0.14. Tắt riêng **Ngã ngửa khi chân bị khuất** để phân tích lại với luật cũ. Trang so sánh giữ mốc của cả hai bản. CSV thêm `nga_ngua_khi_khuat_chan`, tệp đo tốc độ ghi `useAxis`.
+
+### Tìm lại tư thế ban đầu
+
+Chỉ thử thêm khi bước tìm người thứ hai không lấy được tư thế. Trong hai mẫu gần nhau, thành phần ảnh thay đổi phải gần dọc, dài ít nhất hai lần chiều ngang theo trục chính và chiếm từ 1,2% ảnh. Tâm hạ và chiều dài tăng. Vùng chuyển động phải ở gần và chiếm ít nhất 1,8%. Thử đúng một ô vuông cạnh 62% chiều ngắn, lấy tâm của thành phần thay đổi. Dùng lại mô hình cục bộ. Chỉ nhận vai và hông đo được trong ảnh, thân thẳng, kích thước hợp lệ và tách khỏi các người đã có.
+
+Tư thế này chỉ có thể là mốc đầu cho luật mới. Không cấp mã, vẽ thêm người hoặc cập nhật lịch sử bám và gợi ý màu. Tìm được một tư thế riêng lẻ không phát sinh cảnh báo.
+
+### Xác nhận hạ thân và đảo hướng
+
+Xét tối đa 1,4 giây trên trục thời gian video. Xóa lịch sử nếu mốc không tăng hoặc bước lấy mẫu vượt 0,4 giây. Bỏ chuỗi mơ hồ hoặc vừa loại vì người đã đứng lại. Không báo mới khi còn chờ xác nhận cúi.
+
+1. Cần hai quan sát liên tiếp trên cùng mã đo, vai thấp hơn hông rõ rệt, tâm thân không nhảy xa. Gối hoặc mắt cá phải cao hơn hông ở mỗi quan sát. Toàn cặp cần cả hai loại khớp hợp lệ. Không nội suy khớp khuất.
+2. Tìm thân thẳng trước đó trên chính mã này hoặc tư thế bổ sung chưa cấp mã. Gọi L là giá trị lớn nhất giữa hai độ dài vai–hông đầu và cuối và 0,09 chiều cao ảnh. Tâm thân phải hạ ít nhất 1,25 L và lệch ngang không quá 0,95 L. Hai tư thế không chênh quá hai lần về độ dài.
+3. Kiểm tra vùng chuyển động từ cao xuống thấp, có ít nhất hai mẫu với tỷ lệ thay đổi từ 3% và một mẫu thấp đạt 4%. Từ chối khi có người khác chen vào khoảng di chuyển hoặc quá gần chuyển động. Mã hiển thị và áo cùng màu không phải bằng chứng.
+4. Ghi sự kiện `axisReturn` khi đủ điều kiện. Mốc xác nhận phải bằng thời điểm xử lý hiện tại. Chặn báo mới trong 2,4 giây sau báo cùng mã hoặc báo toàn cảnh không xác định người. Giữ mọi cảnh báo của các luật trước.
+
+Vị trí gần nhau chưa chứng minh hai quan sát thuộc cùng một người. Người khác vào đúng vị trí cũ, đảo tư thế khi tập thể dục hoặc camera di chuyển đều có thể gây sai. [Quy trình đánh giá](../data/README.md#đo-bản-015).

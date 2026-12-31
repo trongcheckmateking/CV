@@ -28,6 +28,7 @@ Mục tiêu chính của môn học là đánh giá dấu hiệu té ngã. Theo 
 | F17 | F16 cùng tối đa hai quỹ đạo, tìm thêm tư thế gần chuyển động và lọc báo trùng | Có giảm bám người bên cạnh và tăng phát hiện ngã từ ghế khi quay lại cùng hành động không? |
 | F18 | F17 cùng kiểm tra đứng lại, nối quỹ đạo và xét tư thế sau khoảng trống | Có giảm nhầm khi nhặt đồ, giữ mã và tìm thêm ngã từ ghế khi mất tư thế không? |
 | F19 | F18 cùng kiểm tra sát mép, tìm tư thế và nối mã khi gỡ che | Có giữ mã ngay mà không nhầm người cạnh bên và tăng số ngã đúng lúc không? |
+| F20 | F19 cùng tìm cục bộ khi hạ thân và xác nhận bằng khớp chân qua hai mẫu | Có tìm lại ca ngã ngửa bị bỏ sót mà vẫn giữ mốc đúng và không tăng báo thừa không? |
 | Z0 | So sánh vùng với ảnh đầu, không yêu cầu thời gian duy trì | Bóng đổ và người đi ngang gây bao nhiêu báo nhầm? |
 | Z1 | Z0 với hai giây duy trì và điều kiện khôi phục | Giảm được bao nhiêu lần báo lặp? |
 | Z2 | Z1 với bộ lọc các khớp che vùng | Lợi ích có đủ bù cho chi phí chạy tư thế không? |
@@ -42,6 +43,8 @@ Bản 0.1 triển khai F2, Z1 khi tắt tư thế và Z2 khi bật tư thế. B�
 [Đề cương 0.13](../experiments/v0.13-protocol.md) so sánh F17, từng nhánh bổ sung riêng và F18 trên cùng quan sát. Chấm lần quay 3 sau khi khóa luật. Đo số video có báo nhầm, mốc thực phát và tỷ lệ giữ đúng mã khi cố ý bỏ tư thế. Các lượt mô phỏng trên cùng video có tương quan. [Cách đo](../data/README.md#đo-bản-013).
 
 [Đề cương 0.14](../experiments/v0.14-protocol.md) cố định 28 lượt che ảnh để kiểm tra mã trong ba mẫu, kể cả thiếu. So sánh bốn cấu hình. Chấm cảnh báo riêng trên 601 đầu vào đã biết rồi mới kiểm tra hai nhóm UP-Fall giữ riêng. Không tính hai góc hoặc ba dải che như các người tham gia độc lập.
+
+[Đề cương 0.15](../experiments/v0.15-protocol.md) tách tác dụng của tư thế bổ sung và xác nhận theo thời gian. Chấm riêng ba ca camera 2 đã xem, 673 đầu vào đã biết và các cặp ngã ngửa, đi bộ khác ở lần 3. Dùng cả hai góc làm đối chứng cho cùng hành động.
 
 [Đề cương 0.8](../experiments/v0.8-protocol.md) chấm F11, F12, F11 chỉ thêm kiểm tra đứng lại và F13 trên cùng quan sát. Tách số lần báo theo video, khớp theo thời gian và số lần hai góc cùng báo. Giữ cả lượt trước khi chỉnh tốc độ hạ thân theo lỗi URFD. Xem [quy trình](../data/README.md#đo-bản-08) và [kế hoạch tiếp theo](v0.9-plan.md).
 

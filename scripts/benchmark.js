@@ -6,32 +6,34 @@ import { withApp } from './browser.js';
 
 const [file, mode = 'both', distance = mode === 'items' ? 'off' : 'zoom', target = 'single'] =
   process.argv.slice(2);
+// Every option after focus requires its predecessors and zoom.
+const levels = [
+  'single',
+  'focus',
+  'rescue',
+  'posture',
+  'stability',
+  'knee',
+  'seat',
+  'people',
+  'recovery',
+  'edge',
+  'axis',
+  'margin',
+];
+const level = levels.indexOf(target === 'stable' ? 'stability' : target);
+const enabled = (id) => levels.indexOf(id) <= level;
 if (
   !file ||
   !['pose', 'items', 'both'].includes(mode) ||
   !['off', 'zoom'].includes(distance) ||
-  ![
-    'single',
-    'focus',
-    'rescue',
-    'posture',
-    'stable',
-    'knee',
-    'seat',
-    'people',
-    'recovery',
-    'edge',
-    'axis',
-  ].includes(target) ||
-  (mode === 'items' && target !== 'single') ||
-  (['rescue', 'posture', 'stable', 'knee', 'seat', 'people', 'recovery', 'edge', 'axis'].includes(
-    target,
-  ) &&
-    distance !== 'zoom') ||
-  (mode === 'items' && distance === 'zoom')
+  level < 0 ||
+  target === 'stability' ||
+  (mode === 'items' && (target !== 'single' || distance === 'zoom')) ||
+  (enabled('rescue') && distance !== 'zoom')
 ) {
   console.error(
-    'Dùng npm run benchmark -- "clip.mp4" [pose|items|both] [off|zoom] [single|focus|rescue|posture|stable|knee|seat|people|recovery|edge|axis]',
+    'Dùng npm run benchmark -- "clip.mp4" [pose|items|both] [off|zoom] [single|focus|rescue|posture|stable|knee|seat|people|recovery|edge|axis|margin]',
   );
   process.exit(1);
 }
@@ -68,50 +70,13 @@ await withApp(async ({ page, load }) => {
   await load(file);
   await page.setChecked('#pose', mode !== 'items');
   if (mode !== 'items') await page.setChecked('#zoom', distance === 'zoom');
-  if (mode !== 'items') await page.setChecked('#focus', target !== 'single');
-  if (target !== 'single' && distance === 'zoom')
-    await page.setChecked(
-      '#rescue',
-      [
-        'rescue',
-        'posture',
-        'stable',
-        'knee',
-        'seat',
-        'people',
-        'recovery',
-        'edge',
-        'axis',
-      ].includes(target),
-    );
-  if (
-    ['rescue', 'posture', 'stable', 'knee', 'seat', 'people', 'recovery', 'edge', 'axis'].includes(
-      target,
-    )
-  )
-    await page.setChecked(
-      '#posture',
-      ['posture', 'stable', 'knee', 'seat', 'people', 'recovery', 'edge', 'axis'].includes(target),
-    );
-  if (['posture', 'stable', 'knee', 'seat', 'people', 'recovery', 'edge', 'axis'].includes(target))
-    await page.setChecked(
-      '#stability',
-      ['stable', 'knee', 'seat', 'people', 'recovery', 'edge', 'axis'].includes(target),
-    );
-  if (['stable', 'knee', 'seat', 'people', 'recovery', 'edge', 'axis'].includes(target))
-    await page.setChecked(
-      '#knee',
-      ['knee', 'seat', 'people', 'recovery', 'edge', 'axis'].includes(target),
-    );
-  if (['knee', 'seat', 'people', 'recovery', 'edge', 'axis'].includes(target))
-    await page.setChecked('#seat', ['seat', 'people', 'recovery', 'edge', 'axis'].includes(target));
-  if (['seat', 'people', 'recovery', 'edge', 'axis'].includes(target))
-    await page.setChecked('#people', ['people', 'recovery', 'edge', 'axis'].includes(target));
-  if (['people', 'recovery', 'edge', 'axis'].includes(target))
-    await page.setChecked('#recovery', ['recovery', 'edge', 'axis'].includes(target));
-  if (['recovery', 'edge', 'axis'].includes(target))
-    await page.setChecked('#edge', ['edge', 'axis'].includes(target));
-  if (['edge', 'axis'].includes(target)) await page.setChecked('#axis', target === 'axis');
+  if (mode !== 'items') {
+    for (const id of levels.slice(1)) {
+      if (id === 'rescue' && distance !== 'zoom') break;
+      await page.setChecked('#' + id, enabled(id));
+      if (!enabled(id)) break;
+    }
+  }
   await page.setChecked('#track', mode !== 'pose');
   const browser = page.context().browser();
   const cdp = await browser.newBrowserCDPSession();
@@ -145,34 +110,15 @@ await withApp(async ({ page, load }) => {
   const pending = page.waitForEvent('download');
   await page.click('#exportBench');
   const report = JSON.parse(await readFile(await (await pending).path(), 'utf8'));
-  if (
-    report.reacquire !==
-    ['rescue', 'posture', 'stable', 'knee', 'seat', 'people', 'recovery', 'edge', 'axis'].includes(
-      target,
-    )
-  )
-    throw Error('Sai cấu hình tìm lại khi mất dấu.');
-  if (
-    report.usePosture !==
-    ['posture', 'stable', 'knee', 'seat', 'people', 'recovery', 'edge', 'axis'].includes(target)
-  )
-    throw Error('Sai cấu hình khụy gối.');
-  if (report.useAxis !== (target === 'axis')) throw Error('Sai cấu hình 0.15.');
-  if (report.useEdge !== ['edge', 'axis'].includes(target)) throw Error('Sai cấu hình 0.14.');
-  if (report.useRecovery !== ['recovery', 'edge', 'axis'].includes(target))
-    throw Error('Sai cấu hình 0.13.');
-  if (report.usePeople !== ['people', 'recovery', 'edge', 'axis'].includes(target))
-    throw Error('Sai cấu hình bám hai người.');
-  if (report.useSeat !== ['seat', 'people', 'recovery', 'edge', 'axis'].includes(target))
-    throw Error('Sai cấu hình 0.11.');
-  if (report.useKnee !== ['knee', 'seat', 'people', 'recovery', 'edge', 'axis'].includes(target))
-    throw Error('Sai cấu hình 0.10.');
-  if (
-    report.useStability !==
-    ['stable', 'knee', 'seat', 'people', 'recovery', 'edge', 'axis'].includes(target)
-  )
-    throw Error('Sai cấu hình 0.9.');
-  if (report.focus !== (target !== 'single')) throw Error('Sai cấu hình bám người.');
+  for (const id of levels.slice(1)) {
+    const key =
+      id === 'focus'
+        ? 'focus'
+        : id === 'rescue'
+          ? 'reacquire'
+          : 'use' + id[0].toUpperCase() + id.slice(1);
+    if (report[key] !== enabled(id)) throw Error('Sai cấu hình ' + id);
+  }
   if (report.zoom !== (distance === 'zoom')) throw Error('Cấu hình tìm xa không khớp lượt đo.');
   report.machine = {
     platform: platform(),

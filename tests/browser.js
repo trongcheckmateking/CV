@@ -36,7 +36,7 @@ try {
       }
     });
     await page.locator('#demoBadge').waitFor({ state: 'visible' });
-    assert.equal(await page.innerText('.version'), '0.15');
+    assert.equal(await page.innerText('.version'), '0.16');
     assert.equal(await page.isChecked('#zoom'), true);
     assert.match(await analyze(), /25 mẫu/);
     assert.equal(await page.innerText('#fallCount'), '1');
@@ -47,7 +47,9 @@ try {
     assert.ok(await page.isHidden('#prior'));
     assert.ok(await page.isChecked('#edge'));
     assert.ok(await page.isChecked('#axis'));
-    assert.match(await page.innerText('#current'), /v0\.15 · Ngã ngửa/);
+    assert.ok(await page.isChecked('#margin'));
+    assert.match(await page.innerText('#current'), /v0\.16 · Mép ảnh và hai người/);
+    assert.match(await page.innerText('#v15'), /v0\.15 · Ngã ngửa/);
     assert.match(await page.innerText('#v14'), /v0\.14 · Sau che và sát mép/);
     assert.match(await page.innerText('#v13'), /v0\.13 · Cúi và bám lại/);
     assert.ok(await page.isChecked('#recovery'));
@@ -75,7 +77,7 @@ try {
     const focused = await readFile(await (await focusCSV).path(), 'utf8');
     assert.match(
       focused,
-      /bam_mot_nguoi.*tim_lai_khi_mat_dau.*xet_khuy_goi_va_cui_nhat_do.*kiem_tra_ngoi_xom_va_bam_nguoi.*nga_chong_goi_khi_khuat_chan.*nga_tu_ghe_va_nga_nhanh.*bam_hai_nguoi.*ma_quy_dao.*loc_cui_va_bam_lai.*cho_tu_giay.*tim_lai_sau_che_va_nga_sat_bien.*nga_ngua_khi_khuat_chan/,
+      /bam_mot_nguoi.*tim_lai_khi_mat_dau.*xet_khuy_goi_va_cui_nhat_do.*kiem_tra_ngoi_xom_va_bam_nguoi.*nga_chong_goi_khi_khuat_chan.*nga_tu_ghe_va_nga_nhanh.*bam_hai_nguoi.*ma_quy_dao.*loc_cui_va_bam_lai.*cho_tu_giay.*tim_lai_sau_che_va_nga_sat_bien.*nga_ngua_khi_khuat_chan.*loc_di_sat_mep_va_tach_canh_bao/,
     );
     assert.match(
       focused,
@@ -143,7 +145,13 @@ try {
     assert.match(await analyze(), /25 mẫu/);
     assert.equal(await page.innerText('#fallCount'), '1');
     await page.uncheck('#hints');
+    await page.uncheck('#margin');
+    assert.match(await analyze(), /25 mẫu/);
+    assert.match(await page.innerText('#current'), /v0\.15 · Ngã ngửa/);
+    assert.ok(await page.isHidden('#v15'));
+    await page.check('#margin');
     await page.uncheck('#axis');
+    assert.ok(await page.isHidden('#margin'));
     assert.match(await analyze(), /25 mẫu/);
     assert.match(await page.innerText('#current'), /v0\.14 · Sau che và sát mép/);
     assert.ok(await page.isHidden('#v14'));
@@ -253,7 +261,7 @@ try {
     const raw = await readFile(await (await jsonPending).path(), 'utf8');
     const result = JSON.parse(raw);
     assert.equal(result.runs.length, 9);
-    assert.equal(result.version, '0.15');
+    assert.equal(result.version, '0.16');
     assert.deepEqual(
       result.summary.map((r) => r.rate),
       [3, 5, 8],
@@ -270,6 +278,7 @@ try {
     assert.equal(result.useRecovery, false);
     assert.equal(result.useEdge, false);
     assert.equal(result.useAxis, false);
+    assert.equal(result.useMargin, false);
     assert.equal(raw.includes('sample.mp4'), false);
     assert.equal(await page.locator('.event').count(), 1);
     // Full ONNX inference offline with no selected zone and no pose engine.

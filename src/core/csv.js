@@ -36,6 +36,7 @@ export function eventCSV(events, reviewed) {
       'cho_tu_giay',
       'tim_lai_sau_che_va_nga_sat_bien',
       'nga_ngua_khi_khuat_chan',
+      'loc_di_sat_mep_va_tach_canh_bao',
     ],
   ];
   const box = reviewed.zone;
@@ -82,6 +83,13 @@ export function eventCSV(events, reviewed) {
       Number(!!reviewed.usePeople && !!reviewed.useRecovery && !!reviewed.useEdge),
       Number(
         !!reviewed.usePeople && !!reviewed.useRecovery && !!reviewed.useEdge && !!reviewed.useAxis,
+      ),
+      Number(
+        !!reviewed.usePeople &&
+          !!reviewed.useRecovery &&
+          !!reviewed.useEdge &&
+          !!reviewed.useAxis &&
+          !!reviewed.useMargin,
       ),
     ]);
   }

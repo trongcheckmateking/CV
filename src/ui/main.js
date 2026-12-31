@@ -25,6 +25,9 @@ function selected() {
   const useStability = reacquire && $('posture').checked && $('stability').checked;
   const useSeat = useStability && $('knee').checked && $('seat').checked;
   const usePeople = useSeat && $('people').checked;
+  const useRecovery = usePeople && $('recovery').checked;
+  const useEdge = useRecovery && $('edge').checked;
+  const useAxis = useEdge && $('axis').checked;
   return {
     rate: +$('rate').value,
     usePose: $('pose').checked,
@@ -34,9 +37,10 @@ function selected() {
     useKnee: useStability && $('knee').checked,
     useSeat,
     usePeople,
-    useRecovery: usePeople && $('recovery').checked,
-    useEdge: usePeople && $('recovery').checked && $('edge').checked,
-    useAxis: usePeople && $('recovery').checked && $('edge').checked && $('axis').checked,
+    useRecovery,
+    useEdge,
+    useAxis,
+    useMargin: useAxis && $('margin').checked,
     useHints: usePeople && $('recovery').checked && $('hints').checked,
     usePosture: reacquire && $('posture').checked,
     useZoom: $('pose').checked && $('zoom').checked,
@@ -93,6 +97,7 @@ function controls() {
     'recovery',
     'edge',
     'axis',
+    'margin',
     'hints',
     'track',
     'category',
@@ -106,6 +111,7 @@ function controls() {
   $('peopleLabel').hidden = !selected().useSeat;
   $('recoveryLabel').hidden = !selected().usePeople;
   $('edgeLabel').hidden = !selected().useRecovery;
+  $('marginLabel').hidden = !selected().useAxis;
   $('axisLabel').hidden = !selected().useEdge;
   $('hintsLabel').hidden = !selected().useRecovery;
   $('hintsInfo').hidden = !selected().useHints;
@@ -331,6 +337,7 @@ for (const k of [
   'recovery',
   'edge',
   'axis',
+  'margin',
   'hints',
   'track',
   'category',
@@ -522,7 +529,11 @@ function appendEvent(e) {
   if (!e) return;
   if (e.repeatOf != null) {
     const i = events.findLastIndex(
-      (v) => v.kind === 'fall' && v.at === e.repeatOf && v.mode === 'landing',
+      (v) =>
+        v.kind === 'fall' &&
+        v.at === e.repeatOf &&
+        v.mode === 'landing' &&
+        (e.repeatPerson == null || e.repeatPerson === v.person),
     );
     const node = $('events').children[i];
     if (node) {
@@ -578,19 +589,37 @@ function appendEvent(e) {
   };
   $('events').appendChild(node);
 }
-function compareFalls(prior, previous, v04, v07, v08, v09, v10, v11, v12, v13, v14, cleared) {
+function compareFalls(
+  prior,
+  previous,
+  v04,
+  v07,
+  v08,
+  v09,
+  v10,
+  v11,
+  v12,
+  v13,
+  v14,
+  v15,
+  cleared,
+  walked,
+) {
   const filtered = $('cleared');
   filtered.replaceChildren();
-  filtered.hidden = !cleared.length;
-  if (cleared.length) {
+  filtered.hidden = !cleared.length && !walked.length;
+  for (const [marks, reason] of [
+    [cleared, 'Đã lọc vì người đứng thẳng lại.'],
+    [walked, 'Đã lọc vì người đi tiếp từ mép ảnh.'],
+  ]) {
+    if (!marks.length) continue;
     const explanation = document.createElement('small');
-    explanation.textContent =
-      'Đã lọc vì người đứng thẳng lại. Chọn từng mốc để kiểm tra xem có bỏ sót cú ngã nhẹ không.';
+    explanation.textContent = reason + ' Chọn mốc gốc để kiểm tra lại.';
     filtered.append(explanation);
-    for (const at of cleared) {
+    for (const at of marks) {
       const jump = document.createElement('button');
       jump.textContent = stamp(at);
-      jump.setAttribute('aria-label', 'Xem lại cảnh đã lọc lúc ' + stamp(at));
+      jump.setAttribute('aria-label', reason + ' Xem lại lúc ' + stamp(at));
       jump.onclick = () => {
         if (!busy && ready) {
           video.pause();
@@ -602,30 +631,32 @@ function compareFalls(prior, previous, v04, v07, v08, v09, v10, v11, v12, v13, v
     }
   }
   const current = events.filter((e) => e.kind === 'fall');
-  $('compareHint').textContent = reviewed.useAxis
-    ? 'So sánh 0.14 và 0.15. Chọn mốc để xem lại. Với cảnh ngã ngửa, kiểm tra vai, hông và chân của cùng người qua hai mẫu.'
-    : reviewed.useEdge
-      ? 'So sánh 0.13 và 0.14. Chọn mốc để xem cảnh báo. Bật “Hiện khung AI” để xem mã sau che. Tư thế tìm thêm chỉ giúp hiển thị. Luật báo mới xét người ngã sát mép dưới.'
-      : reviewed.useRecovery
-        ? 'So sánh 0.12 và 0.13. Chọn một mốc để kiểm tra cảnh báo và bật “Hiện khung AI” để xem số quỹ đạo.'
-        : reviewed.usePeople
-          ? 'So sánh 0.11 và 0.12 trên cùng video. Bật “Hiện khung AI” để kiểm tra từng quỹ đạo. Mất dấu có thể làm số quỹ đạo thay đổi.'
-          : reviewed.useSeat
-            ? 'Bản 0.10 và 0.11 dùng cùng tư thế và chuyển động. Chọn mốc để xem lúc mỗi bản báo nghi ngã.'
-            : reviewed.useKnee
-              ? 'Bản 0.9 và 0.10 dùng cùng tư thế và chuyển động. Chọn mốc báo đầu để đối chiếu. Kiểm tra lại cả các cảnh đã lọc.'
-              : reviewed.useStability
-                ? 'Các luật dùng cùng quỹ đạo của 0.9. Tắt kiểm tra ngồi xổm và bám người để chạy lại toàn bộ bản 0.8.'
-                : reviewed.usePosture
-                  ? 'Hai bản dùng cùng các mẫu tư thế. Chọn mốc để xem lại cảnh báo đầu tiên của mỗi bản.'
-                  : reviewed.useFocus
-                    ? reviewed.reacquire
-                      ? 'Tắt “Tìm lại khi mất dấu” và phân tích lại để đối chiếu với 0.6.'
-                      : 'Đang bám một người. Tắt bám người để so sánh các phiên bản 0.2–0.5.'
-                    : 'Chọn mốc để xem khung hình lúc báo. Các bản dùng cùng video và nhịp lấy mẫu.';
+  $('compareHint').textContent = reviewed.useMargin
+    ? 'So sánh 0.15 và 0.16. Kiểm tra mã từng người trong thẻ sự kiện. Khi tư thế sát mép bị nhiễu, ứng dụng chờ thêm để xem người có đi tiếp không.'
+    : reviewed.useAxis
+      ? 'So sánh 0.14 và 0.15. Chọn mốc để xem lại. Với cảnh ngã ngửa, kiểm tra vai, hông và chân của cùng người qua hai mẫu.'
+      : reviewed.useEdge
+        ? 'So sánh 0.13 và 0.14. Chọn mốc để xem cảnh báo. Bật “Hiện khung AI” để xem mã sau che. Tư thế tìm thêm chỉ giúp hiển thị. Luật báo mới xét người ngã sát mép dưới.'
+        : reviewed.useRecovery
+          ? 'So sánh 0.12 và 0.13. Chọn một mốc để kiểm tra cảnh báo và bật “Hiện khung AI” để xem số quỹ đạo.'
+          : reviewed.usePeople
+            ? 'So sánh 0.11 và 0.12 trên cùng video. Bật “Hiện khung AI” để kiểm tra từng quỹ đạo. Mất dấu có thể làm số quỹ đạo thay đổi.'
+            : reviewed.useSeat
+              ? 'Bản 0.10 và 0.11 dùng cùng tư thế và chuyển động. Chọn mốc để xem lúc mỗi bản báo nghi ngã.'
+              : reviewed.useKnee
+                ? 'Bản 0.9 và 0.10 dùng cùng tư thế và chuyển động. Chọn mốc báo đầu để đối chiếu. Kiểm tra lại cả các cảnh đã lọc.'
+                : reviewed.useStability
+                  ? 'Các luật dùng cùng quỹ đạo của 0.9. Tắt kiểm tra ngồi xổm và bám người để chạy lại toàn bộ bản 0.8.'
+                  : reviewed.usePosture
+                    ? 'Hai bản dùng cùng các mẫu tư thế. Chọn mốc để xem lại cảnh báo đầu tiên của mỗi bản.'
+                    : reviewed.useFocus
+                      ? reviewed.reacquire
+                        ? 'Tắt “Tìm lại khi mất dấu” và phân tích lại để đối chiếu với 0.6.'
+                        : 'Đang bám một người. Tắt bám người để so sánh các phiên bản 0.2–0.5.'
+                      : 'Chọn mốc để xem khung hình lúc báo. Các bản dùng cùng video và nhịp lấy mẫu.';
   if (reviewed.useAxis && $('events').querySelector('.merged'))
     $('compareHint').textContent +=
-      ' Dòng 0.15 đếm sau khi gộp. Xem mốc báo thứ hai trong thẻ sự kiện.';
+      ' Dòng hiện tại đếm sau khi gộp. Xem mốc báo thứ hai trong thẻ sự kiện.';
   const suffix = reviewed.useZoom ? ' · Tìm xa' : '';
   for (const [id, list, version] of [
     ['prior', prior, 'v0.2'],
@@ -639,55 +670,60 @@ function compareFalls(prior, previous, v04, v07, v08, v09, v10, v11, v12, v13, v
     ['v12', v12, 'v0.12 · Hai người'],
     ['v13', v13, 'v0.13 · Cúi và bám lại'],
     ['v14', v14, 'v0.14 · Sau che và sát mép'],
+    ['v15', v15, 'v0.15 · Ngã ngửa'],
     [
       'current',
       current,
-      reviewed.useAxis
-        ? 'v0.15 · Ngã ngửa'
-        : reviewed.useEdge
-          ? 'v0.14 · Sau che và sát mép'
-          : reviewed.useRecovery
-            ? 'v0.13 · Cúi và bám lại'
-            : reviewed.usePeople
-              ? 'v0.12 · Hai người'
-              : reviewed.useSeat
-                ? 'v0.11 · Ghế và ngã nhanh'
-                : reviewed.useKnee
-                  ? 'v0.10 · Chống gối'
-                  : reviewed.useStability
-                    ? 'v0.9 · Ổn định'
-                    : reviewed.usePosture
-                      ? 'v0.8 · Khụy gối'
-                      : reviewed.useFocus
-                        ? reviewed.reacquire
-                          ? 'v0.7 · Tìm lại'
-                          : 'v0.6 · Bám người'
-                        : 'v0.5' +
-                          (reviewed.useZoom
-                            ? reviewed.useSecondary
-                              ? ' · 2 vùng'
-                              : ' · 1 vùng'
-                            : ''),
+      reviewed.useMargin
+        ? 'v0.16 · Mép ảnh và hai người'
+        : reviewed.useAxis
+          ? 'v0.15 · Ngã ngửa'
+          : reviewed.useEdge
+            ? 'v0.14 · Sau che và sát mép'
+            : reviewed.useRecovery
+              ? 'v0.13 · Cúi và bám lại'
+              : reviewed.usePeople
+                ? 'v0.12 · Hai người'
+                : reviewed.useSeat
+                  ? 'v0.11 · Ghế và ngã nhanh'
+                  : reviewed.useKnee
+                    ? 'v0.10 · Chống gối'
+                    : reviewed.useStability
+                      ? 'v0.9 · Ổn định'
+                      : reviewed.usePosture
+                        ? 'v0.8 · Khụy gối'
+                        : reviewed.useFocus
+                          ? reviewed.reacquire
+                            ? 'v0.7 · Tìm lại'
+                            : 'v0.6 · Bám người'
+                          : 'v0.5' +
+                            (reviewed.useZoom
+                              ? reviewed.useSecondary
+                                ? ' · 2 vùng'
+                                : ' · 1 vùng'
+                              : ''),
     ],
   ]) {
     $(id).hidden =
-      id === 'v14'
-        ? !reviewed.useAxis
-        : id === 'v13'
-          ? !reviewed.useEdge
-          : id === 'v12'
-            ? !reviewed.useRecovery
-            : id === 'v11'
-              ? !reviewed.usePeople
-              : id === 'v10'
-                ? !reviewed.useSeat
-                : id === 'v09'
-                  ? !reviewed.useKnee
-                  : id === 'v08'
-                    ? !reviewed.useStability
-                    : id === 'v07'
-                      ? !reviewed.usePosture
-                      : reviewed.useFocus && id !== 'current';
+      id === 'v15'
+        ? !reviewed.useMargin
+        : id === 'v14'
+          ? !reviewed.useAxis
+          : id === 'v13'
+            ? !reviewed.useEdge
+            : id === 'v12'
+              ? !reviewed.useRecovery
+              : id === 'v11'
+                ? !reviewed.usePeople
+                : id === 'v10'
+                  ? !reviewed.useSeat
+                  : id === 'v09'
+                    ? !reviewed.useKnee
+                    : id === 'v08'
+                      ? !reviewed.useStability
+                      : id === 'v07'
+                        ? !reviewed.usePosture
+                        : reviewed.useFocus && id !== 'current';
     if ($(id).hidden) continue;
     const row = $(id).cells;
     row[0].textContent = version;
@@ -739,6 +775,8 @@ $('start').onclick = async () => {
     v12 = [],
     v13 = [],
     v14 = [],
+    v15 = [],
+    walked = [],
     cleared = [];
   let waitingForReturn = false;
   if (reviewed.category) $('moveCount').textContent = '0';
@@ -804,6 +842,8 @@ $('start').onclick = async () => {
       if (result.kneeAlert) v10.push(result.kneeAlert);
       if (result.stabilityAlert) v09.push(result.stabilityAlert);
       if (result.clearedAt != null) cleared.push(result.clearedAt);
+      v15.push(...(result.axisAlerts ?? []));
+      if (result.walkCleared != null) walked.push(result.walkCleared);
       v14.push(...(result.edgeAlerts ?? []));
       axisSearch += Number(!!result.axisSearch);
       axisFound += Number(!!result.axisFound);
@@ -813,7 +853,7 @@ $('start').onclick = async () => {
       v12.push(...(result.peopleAlerts ?? []));
       cleared.push(...(result.returnCleared ?? []));
       relinked += result.relinked ?? 0;
-      waitingForReturn = !!result.kneePending || !!result.returnPending;
+      waitingForReturn = !!result.kneePending || !!result.returnPending || !!result.walkPending;
       result.events.forEach(appendEvent);
       paint(
         detected,
@@ -899,7 +939,9 @@ $('start').onclick = async () => {
         v12,
         v13,
         v14,
+        v15,
         cleared,
+        walked,
       );
   } catch (err) {
     console.error(err);

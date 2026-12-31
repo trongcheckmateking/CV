@@ -117,6 +117,7 @@ export class Continuity {
       });
     }
     const events = tracked.events.map((e) => {
+      if (e.repeatPerson != null) return { ...e, repeatPerson: alias(e.repeatPerson) };
       const id = alias(e.person);
       if (id === e.person) return e;
       return { ...e, person: id, detail: e.detail?.replace(/^Quỹ đạo #\d+/, 'Quỹ đạo #' + id) };

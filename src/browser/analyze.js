@@ -1,6 +1,8 @@
 import { AppearanceHints } from '../core/appearance.js';
 import { torsoColor } from './appearance.js';
 import { Continuity } from '../core/continuity.js';
+import { WalkRule } from '../core/walk.js';
+import { SeparateAlerts } from '../core/separate.js';
 import { ReviewFlags } from '../core/review-flags.js';
 import { AxisReturn, descentTarget } from '../core/axis-return.js';
 import { descentReader } from './descent.js';
@@ -86,6 +88,7 @@ export async function* analyze(
     useRecovery = false,
     useEdge = false,
     useAxis = false,
+    useMargin = false,
     useHints = false,
     inspectPeople,
     refineFocus = true,
@@ -115,6 +118,8 @@ export async function* analyze(
   const border = recovery && useEdge ? new BorderRule() : null;
   const axis = border && useAxis ? new AxisReturn() : null;
   const review = axis && new ReviewFlags();
+  const separate = axis && useMargin ? new SeparateAlerts() : null;
+  const walk = separate && new WalkRule(raw.width / raw.height);
   const readDescent = axis && descentReader(raw);
   let previousShape, previousTime;
   const continuity = border && new Continuity();
@@ -303,6 +308,14 @@ export async function* analyze(
           const upright = target ? await readDescent(target, frame.bodies) : null;
           judged = axis.step(t, judged, motion, upright);
           judged = { ...judged, events: review.step(t, judged, selected) };
+          if (separate) {
+            result.axisAlerts = judged.events.filter(
+              (e) => e.kind === 'fall' && e.repeatOf == null,
+            );
+            judged = walk.step(t, separate.step(t, judged, frame), end, frame.bodies);
+            result.walkCleared = judged.walkCleared;
+            result.walkPending = judged.walkPending;
+          }
           previousShape = shape;
           previousTime = t;
           result.axisSearch = !!target;

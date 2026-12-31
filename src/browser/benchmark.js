@@ -36,11 +36,17 @@ export async function benchmark(video, options, stopped, progress) {
     options.reacquire !== false
   );
   return {
-    version: '0.15',
+    version: '0.16',
     usePeople,
     useRecovery: usePeople && !!options.useRecovery,
     useEdge: usePeople && !!options.useRecovery && !!options.useEdge,
     useAxis: usePeople && !!options.useRecovery && !!options.useEdge && !!options.useAxis,
+    useMargin:
+      usePeople &&
+      !!options.useRecovery &&
+      !!options.useEdge &&
+      !!options.useAxis &&
+      !!options.useMargin,
     useHints: usePeople && !!options.useRecovery && !!options.useHints,
     useSeat:
       !!options.usePose &&

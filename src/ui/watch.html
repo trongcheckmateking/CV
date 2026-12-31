@@ -1,0 +1,87 @@
+<section id="watchPanel" hidden>
+  <div class="intro">
+    <h1>Theo dõi tại máy</h1>
+    <p class="sub">Thử trên cảnh mẫu trước khi bật webcam. Không có cảnh báo vẫn có thể bỏ sót.</p>
+  </div>
+  <div class="grid">
+    <div class="panel">
+      <div class="row">
+        <h2 id="liveTitle">Cảnh mẫu · Ngã ngang</h2>
+        <div class="btns">
+          <button id="liveDemo">Cảnh mẫu</button>
+          <button id="livePick">Chọn video</button>
+          <button id="liveCam">Bật webcam</button>
+          <input type="file" accept="video/*" id="liveInput" hidden />
+        </div>
+      </div>
+      <video id="sourceVideo" muted playsinline hidden></video>
+      <div class="liveStage">
+        <canvas
+          id="watchCanvas"
+          width="640"
+          height="360"
+          aria-label="Hình đầu vào và mã người"
+        ></canvas>
+        <span id="liveBadge">Đang chuẩn bị</span>
+      </div>
+      <div class="row">
+        <div class="btns">
+          <button id="liveRun" class="primary" disabled>Chạy thử</button>
+          <button id="drawRest">Khoanh vùng nghỉ</button
+          ><button id="noRest" hidden>Xóa vùng</button>
+        </div>
+        <button id="liveExport" disabled>Tải nhật ký</button>
+      </div>
+      <p class="sub" id="liveStatus" role="status">Đang chuẩn bị cảnh mẫu.</p>
+      <div class="metrics">
+        <div><small>Đang thấy</small><strong id="seenNow">—</strong></div>
+        <div><small>Mẫu đã xử lý</small><strong id="liveFrames">0</strong></div>
+        <div><small>Nhịp mục tiêu</small><strong id="liveFps">5 Hz</strong></div>
+        <div><small>Thời gian nguồn</small><strong id="liveTime">0,0 s</strong></div>
+      </div>
+    </div>
+    <aside class="panel liveSettings">
+      <h2>Thiết lập phiên</h2>
+      <select id="liveMode" aria-label="Cách phân tích">
+        <option value="auto">Tự chọn theo khung hình</option>
+        <option value="classic">Bám sau che · 0.16</option>
+        <option value="sequence">Chuỗi tư thế · RC1</option>
+      </select>
+      <p class="sub">
+        Chế độ tự chọn ưu tiên chuỗi tư thế cho cảnh rộng và bám sau che cho khung hẹp. Mỗi phiên
+        chỉ dùng một cách.
+      </p>
+      <label><input type="checkbox" id="extraCrops" checked />Tìm thêm người trong cảnh rộng</label>
+      <label><input type="checkbox" id="dynamicRate" />Tự đổi nhịp theo chuyển động</label>
+      <label><input type="checkbox" id="watchItems" />Theo dõi cả đồ vật</label>
+      <label><input type="checkbox" id="localNotify" />Thông báo trên máy này</label>
+      <p class="sub" id="notifyNote">
+        Mặc định 5 mẫu/giây. Khi tự đổi nhịp, mục tiêu là 2 hoặc 4 khi yên và 8 mẫu/giây khi có
+        chuyển động.
+      </p>
+      <hr />
+      <h2>Diễn biến</h2>
+      <p id="liveIDs" class="sub">Mã người chỉ có hiệu lực trong một phiên.</p>
+      <ol id="liveLog" aria-live="polite"></ol>
+      <p class="sub">
+        Giữ 200 mốc gần nhất. Vùng nghỉ chỉ bổ sung ngữ cảnh. Kiểm tra cả mốc mất dấu.
+      </p>
+    </aside>
+  </div>
+  <details class="panel liveHelp">
+    <summary>Camera Imou, quyền riêng tư và giới hạn</summary>
+    <p>
+      Webcam chỉ bật khi bạn chọn và cho phép. Hãy giữ trang ở phía trước. Nhấn Dừng để nhả camera.
+      Nếu phiên tạm ngưng, đừng coi thời gian bị mất là thời gian đã quan sát. Chỉ dùng với sự đồng
+      ý của người xuất hiện trong hình.
+    </p>
+    <p>
+      Luồng Imou cần máy tại nhà chạy dịch vụ RTSP trong kho mã. Không nhập thông tin đăng nhập lên
+      web. Telegram chỉ khả dụng qua dịch vụ tại máy nếu được cấu hình riêng.
+    </p>
+    <p>
+      Mô hình chuỗi thử nghiệm còn bỏ sót. Chuyển sang Xem lại 0.16 để đối chiếu video. Không tự
+      diễn ngã. Phần mềm không chẩn đoán bệnh, xác định trộm cắp hoặc gọi cứu hộ.
+    </p>
+  </details>
+</section>

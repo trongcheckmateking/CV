@@ -79,6 +79,7 @@ export async function* analyze(
     zone,
     category,
     inspectFrame,
+    frameSource,
     useFocus = false,
     usePosture = false,
     useStability = false,
@@ -161,12 +162,16 @@ export async function* analyze(
   const context = usePose && usePosture ? new PostureRule() : null;
   const began = performance.now();
   for (let i = 0; i / rate < Math.min(video.duration, limit) && !isStopped(); i++) {
-    const t = i / rate;
+    // Live inputs are already decoded. One next() advances exactly one accepted sample.
+    const external = frameSource?.();
+    const t = external?.at ?? i / rate;
     const start = performance.now();
-    if (stable) await seekStable(video, t);
-    else await seekTo(video, t);
+    if (!external) {
+      if (stable) await seekStable(video, t);
+      else await seekTo(video, t);
+    }
     if (isStopped()) break;
-    ctx.drawImage(video, 0, 0, raw.width, raw.height);
+    ctx.drawImage(external?.canvas ?? video, 0, 0, raw.width, raw.height);
     inspectFrame?.(ctx);
     const decoded = performance.now();
     let targetReset = false,

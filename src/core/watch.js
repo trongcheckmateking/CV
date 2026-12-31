@@ -96,10 +96,14 @@ export class Watch {
   step(t, candidates, boxes = []) {
     const events = [];
     const people = this.tracks.step(t, uniqueBodies(candidates, this.aspect));
+    return this.finish(t, people, events, boxes, true);
+  }
+  finish(t, people, events, boxes, classify = false) {
     for (const p of people) {
       const b = p.body;
       p.cal = this.room.observe(b.x / this.aspect, b, t);
       p.rest = inArea(this.rest, b.x / this.aspect, b.y);
+      if (!classify) continue;
       p.score = score(features(p.hist), model);
       if (p.score >= model.threshold && t - (p.alert ?? -Infinity) >= 3) {
         p.alert = t;
@@ -135,9 +139,9 @@ export class Watch {
 export class Cadence {
   last = -Infinity;
   until = 0;
-  due(t, change, adaptive) {
+  due(t, change, adaptive, idle = 2) {
     if (change) this.until = t + 1.4;
-    this.rate = !adaptive ? 5 : t < this.until ? 8 : 2;
+    this.rate = !adaptive ? 5 : t < this.until ? 8 : idle;
     if (t - this.last < 1 / this.rate - 1e-5) return false;
     this.last = t;
     return true;

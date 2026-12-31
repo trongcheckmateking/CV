@@ -23,8 +23,13 @@
               stroke-linejoin="round"
             />
             <circle cx="16" cy="16" r="5" fill="#adf3c9" /></svg
-          >SafeVision <span class="version">0.16</span>
+          >SafeVision <span class="version">1.0 RC1</span>
         </div>
+        <nav class="modes" aria-label="Chế độ">
+          <button id="reviewTab" aria-pressed="true">Xem lại 0.16</button>
+          <button id="watchTab" aria-pressed="false">Theo dõi</button>
+          <button id="boardTab" aria-pressed="false">Nghiệm thu</button>
+        </nav>
         <div class="tag">
           <svg
             width="16"
@@ -41,406 +46,411 @@
       </div>
     </header>
     <main>
-      <div class="intro">
-        <h1>Phân tích video gia đình</h1>
-        <p class="sub">Tìm nhanh cảnh nghi té ngã, đồ vật di chuyển hoặc vùng đặt đồ thay đổi.</p>
-      </div>
-      <div class="grid">
-        <section class="panel">
-          <div class="row">
-            <h2 id="filename">Video đầu vào</h2>
-            <button id="companyButton" hidden>Hai người</button>
-            <button id="demoButton" hidden>Góc gần</button>
-            <button id="wideButton" hidden>Góc xa</button>
-            <button id="obliqueButton" hidden>Ngã chéo</button>
-            <button id="change" hidden>
-              <svg
-                width="16"
-                height="16"
-                viewBox="0 0 24 24"
-                fill="none"
-                stroke="currentColor"
-                stroke-width="2"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-                aria-hidden="true"
-              >
-                <path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5" />
-              </svg>
-              Chọn video
-            </button>
-            <button class="primary" id="start" disabled>Phân tích video</button>
-          </div>
-          <input id="file" type="file" accept="video/*,.mp4,.webm,.mov" hidden />
-          <div id="stage">
-            <div id="empty">
-              <svg
-                width="58"
-                height="58"
-                viewBox="0 0 56 56"
-                fill="none"
-                stroke="#a2f4ca"
-                stroke-width="2.3"
-                stroke-linecap="round"
-                stroke-linejoin="round"
-              >
-                <rect x="6" y="9" width="44" height="38" rx="8" />
-                <path d="M23 20L36 28L23 36Z" fill="#a2f4ca" />
-              </svg>
-              <strong>Kéo video vào đây</strong>
-              <button id="pick">Chọn video từ máy</button>
-              <small>Ưu tiên MP4 (H.264) hoặc WebM · Thử với 30–60 giây</small>
-            </div>
-            <video id="movie" muted playsinline preload="auto" hidden></video>
-            <canvas id="overlay" hidden></canvas>
-            <span id="demoBadge" hidden>MÔ PHỎNG · 5 GIÂY</span>
-          </div>
-          <div id="playRow" hidden>
-            <button id="play" aria-label="Phát hoặc tạm dừng">▶</button
-            ><input
-              id="seek"
-              aria-label="Tua video"
-              type="range"
-              min="0"
-              value="0"
-              step="0.05"
-            /><span id="clock" class="time"></span>
-          </div>
-          <div class="tools">
-            <label id="annotationLabel" hidden>
-              <input type="checkbox" id="annotations" checked />Hiện khung AI
-            </label>
-            <small id="hint"
-              >Để theo dõi đồ vật, kéo chuột khoanh sát món đồ ở khung hình đầu tiên.</small
-            ><button id="clear" hidden>Bỏ vùng</button><button id="first" hidden>Về đầu</button>
-          </div>
-          <div class="settings">
-            <label><input type="checkbox" checked id="pose" />Tìm dấu hiệu té ngã</label>
-            <label
-              id="zoomLabel"
-              title="Xét cả ngã ngang, ngã chéo và ngã theo hướng nhìn trên camera cố định. Có thể chậm hơn."
-              ><input type="checkbox" id="zoom" checked />Tìm người ở xa</label
-            >
-            <label><input type="checkbox" id="track" />Theo dõi đồ vật</label>
-            <label id="chooseCategory" hidden
-              >Loại đồ vật
-              <select id="category">
-                <option value="all">Tất cả 8 loại</option>
-              </select>
-            </label>
-            <small id="trackInfo" hidden
-              >Để đồ vật đứng yên khoảng một giây đầu. Kéo khoanh vùng nếu chỉ muốn theo dõi vật rời
-              khỏi vùng đó.</small
-            >
-            <label
-              >Lấy mẫu
-              <select id="rate" aria-label="Số khung hình lấy mẫu mỗi giây">
-                <option value="3">3 FPS</option>
-                <option value="5" selected>5 FPS</option>
-                <option value="8">8 FPS</option>
-              </select></label
-            >
-            <div id="focusInfo">
-              <label><input type="checkbox" id="focus" checked />Bám người theo thời gian</label>
-              <label id="rescueLabel"
-                ><input type="checkbox" id="rescue" checked />Tìm lại khi mất dấu</label
-              >
-              <label id="postureLabel"
-                ><input type="checkbox" id="posture" checked />Xét khụy gối và cúi nhặt đồ</label
-              >
-              <label id="stabilityLabel"
-                ><input type="checkbox" id="stability" checked />Kiểm tra ngồi xổm và bám
-                người</label
-              >
-              <label id="kneeLabel"
-                ><input type="checkbox" id="knee" checked />Ngã chống gối khi khuất chân</label
-              >
-              <label id="seatLabel"
-                ><input type="checkbox" id="seat" checked />Ngã từ ghế và ngã nhanh</label
-              >
-              <label id="peopleLabel"
-                ><input type="checkbox" id="people" checked />Bám hai người cùng lúc</label
-              >
-              <label id="recoveryLabel"
-                ><input type="checkbox" id="recovery" checked />Lọc cúi nhặt đồ và bám lại sau
-                khuất</label
-              >
-              <label id="edgeLabel"
-                ><input type="checkbox" id="edge" checked />Tìm lại sau che và xét ngã sát mép
-                dưới</label
-              >
-              <label id="axisLabel"
-                ><input type="checkbox" id="axis" checked />Ngã ngửa khi chân bị khuất</label
-              >
-              <label id="marginLabel"
-                ><input type="checkbox" id="margin" checked />Lọc đi sát mép và tách cảnh báo theo
-                người</label
-              >
-              <label id="hintsLabel"
-                ><input type="checkbox" id="hints" />Gợi ý mã cũ theo màu áo</label
-              >
-              <small id="hintsInfo"
-                >Ký hiệu #3 ≈ #1 gợi ý hai quỹ đạo có thể cùng người. Áo giống màu dễ gây nhầm. Gợi
-                ý chỉ hiện trên khung AI và không đổi cảnh báo.</small
-              >
-              <small id="peopleInfo"
-                >Mỗi số # là một quỹ đạo trong video. Màu xanh lá đánh dấu người được ưu
-                tiên.</small
-              >
-            </div>
-            <div id="zoomInfo">
-              <label><input type="checkbox" id="secondary" checked />Xét vùng thứ hai</label>
-              <small>Giúp tìm người khi vùng lớn nhất là nhiễu nền. Tắt nếu hay báo nhầm.</small>
-            </div>
-          </div>
-          <div id="progressBox" hidden>
-            <div id="status" role="status"></div>
-            <progress id="progress" max="1" value="0" hidden></progress>
-          </div>
-        </section>
-        <aside>
+      {{watch}} {{board}}
+      <div id="reviewPanel">
+        <div class="intro">
+          <h1>Phân tích video gia đình</h1>
+          <p class="sub">Tìm nhanh cảnh nghi té ngã, đồ vật di chuyển hoặc vùng đặt đồ thay đổi.</p>
+        </div>
+        <div class="grid">
           <section class="panel">
             <div class="row">
-              <h2>Sự kiện cần xem</h2>
-              <button id="csv" disabled>Xuất CSV</button>
+              <h2 id="filename">Video đầu vào</h2>
+              <button id="companyButton" hidden>Hai người</button>
+              <button id="demoButton" hidden>Góc gần</button>
+              <button id="wideButton" hidden>Góc xa</button>
+              <button id="obliqueButton" hidden>Ngã chéo</button>
+              <button id="change" hidden>
+                <svg
+                  width="16"
+                  height="16"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  stroke-width="2"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                  aria-hidden="true"
+                >
+                  <path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5" />
+                </svg>
+                Chọn video
+              </button>
+              <button class="primary" id="start" disabled>Phân tích video</button>
             </div>
-            <div class="counter">
-              <div><span>Nghi té ngã</span><b id="fallCount">—</b></div>
-              <div><span>Vật di chuyển</span><b id="moveCount">—</b></div>
-              <div><span>Vùng thay đổi</span><b id="zoneCount">—</b></div>
+            <input id="file" type="file" accept="video/*,.mp4,.webm,.mov" hidden />
+            <div id="stage">
+              <div id="empty">
+                <svg
+                  width="58"
+                  height="58"
+                  viewBox="0 0 56 56"
+                  fill="none"
+                  stroke="#a2f4ca"
+                  stroke-width="2.3"
+                  stroke-linecap="round"
+                  stroke-linejoin="round"
+                >
+                  <rect x="6" y="9" width="44" height="38" rx="8" />
+                  <path d="M23 20L36 28L23 36Z" fill="#a2f4ca" />
+                </svg>
+                <strong>Kéo video vào đây</strong>
+                <button id="pick">Chọn video từ máy</button>
+                <small>Ưu tiên MP4 (H.264) hoặc WebM · Thử với 30–60 giây</small>
+              </div>
+              <video id="movie" muted playsinline preload="auto" hidden></video>
+              <canvas id="overlay" hidden></canvas>
+              <span id="demoBadge" hidden>MÔ PHỎNG · 5 GIÂY</span>
             </div>
-            <p id="reviewNote" hidden>
-              Đoạn cuối thiếu dữ liệu. Mục này được ghi riêng khi cần xem lại.
-            </p>
-            <div id="blank">
-              <strong id="blankTitle">Chưa phân tích</strong>
-              <p id="blankInfo">
-                Chọn một video rồi bấm “Phân tích video”. Các mốc thời gian sẽ xuất hiện ở đây.
-              </p>
+            <div id="playRow" hidden>
+              <button id="play" aria-label="Phát hoặc tạm dừng">▶</button
+              ><input
+                id="seek"
+                aria-label="Tua video"
+                type="range"
+                min="0"
+                value="0"
+                step="0.05"
+              /><span id="clock" class="time"></span>
             </div>
-            <div id="events"></div>
-            <div id="comparison" hidden>
-              <table aria-label="So sánh cảnh báo nghi ngã trên cùng video">
-                <thead>
-                  <tr>
-                    <th>Phát hiện ngã</th>
-                    <th>Số cảnh</th>
-                    <th>Báo lần đầu</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  <tr id="prior">
-                    <th>v0.2</th>
-                    <td></td>
-                    <td></td>
-                  </tr>
-                  <tr id="previous">
-                    <th>v0.3</th>
-                    <td></td>
-                    <td></td>
-                  </tr>
-                  <tr id="v04">
-                    <th>v0.4</th>
-                    <td></td>
-                    <td></td>
-                  </tr>
-                  <tr id="v07" hidden>
-                    <th>v0.7</th>
-                    <td></td>
-                    <td></td>
-                  </tr>
-                  <tr id="v08" hidden>
-                    <th>Luật 0.8</th>
-                    <td></td>
-                    <td></td>
-                  </tr>
-                  <tr id="v09" hidden>
-                    <th>v0.9</th>
-                    <td></td>
-                    <td></td>
-                  </tr>
-                  <tr id="v10" hidden>
-                    <th>v0.10</th>
-                    <td></td>
-                    <td></td>
-                  </tr>
-                  <tr id="v11" hidden>
-                    <th>v0.11</th>
-                    <td></td>
-                    <td></td>
-                  </tr>
-                  <tr id="v12" hidden>
-                    <th>v0.12</th>
-                    <td></td>
-                    <td></td>
-                  </tr>
-                  <tr id="v13" hidden>
-                    <th>v0.13</th>
-                    <td></td>
-                    <td></td>
-                  </tr>
-                  <tr id="v14" hidden>
-                    <th>v0.14</th>
-                    <td></td>
-                    <td></td>
-                  </tr>
-                  <tr id="v15" hidden>
-                    <th>v0.15</th>
-                    <td></td>
-                    <td></td>
-                  </tr>
-                  <tr id="current">
-                    <th>v0.5</th>
-                    <td></td>
-                    <td></td>
-                  </tr>
-                </tbody>
-              </table>
-              <div id="cleared" hidden></div>
-              <small id="compareHint"
-                >Chọn mốc để xem khung hình lúc báo. Các bản dùng cùng video và nhịp lấy mẫu.</small
+            <div class="tools">
+              <label id="annotationLabel" hidden>
+                <input type="checkbox" id="annotations" checked />Hiện khung AI
+              </label>
+              <small id="hint"
+                >Để theo dõi đồ vật, kéo chuột khoanh sát món đồ ở khung hình đầu tiên.</small
+              ><button id="clear" hidden>Bỏ vùng</button><button id="first" hidden>Về đầu</button>
+            </div>
+            <div class="settings">
+              <label><input type="checkbox" checked id="pose" />Tìm dấu hiệu té ngã</label>
+              <label
+                id="zoomLabel"
+                title="Xét cả ngã ngang, ngã chéo và ngã theo hướng nhìn trên camera cố định. Có thể chậm hơn."
+                ><input type="checkbox" id="zoom" checked />Tìm người ở xa</label
               >
+              <label><input type="checkbox" id="track" />Theo dõi đồ vật</label>
+              <label id="chooseCategory" hidden
+                >Loại đồ vật
+                <select id="category">
+                  <option value="all">Tất cả 8 loại</option>
+                </select>
+              </label>
+              <small id="trackInfo" hidden
+                >Để đồ vật đứng yên khoảng một giây đầu. Kéo khoanh vùng nếu chỉ muốn theo dõi vật
+                rời khỏi vùng đó.</small
+              >
+              <label
+                >Lấy mẫu
+                <select id="rate" aria-label="Số khung hình lấy mẫu mỗi giây">
+                  <option value="3">3 FPS</option>
+                  <option value="5" selected>5 FPS</option>
+                  <option value="8">8 FPS</option>
+                </select></label
+              >
+              <div id="focusInfo">
+                <label><input type="checkbox" id="focus" checked />Bám người theo thời gian</label>
+                <label id="rescueLabel"
+                  ><input type="checkbox" id="rescue" checked />Tìm lại khi mất dấu</label
+                >
+                <label id="postureLabel"
+                  ><input type="checkbox" id="posture" checked />Xét khụy gối và cúi nhặt đồ</label
+                >
+                <label id="stabilityLabel"
+                  ><input type="checkbox" id="stability" checked />Kiểm tra ngồi xổm và bám
+                  người</label
+                >
+                <label id="kneeLabel"
+                  ><input type="checkbox" id="knee" checked />Ngã chống gối khi khuất chân</label
+                >
+                <label id="seatLabel"
+                  ><input type="checkbox" id="seat" checked />Ngã từ ghế và ngã nhanh</label
+                >
+                <label id="peopleLabel"
+                  ><input type="checkbox" id="people" checked />Bám hai người cùng lúc</label
+                >
+                <label id="recoveryLabel"
+                  ><input type="checkbox" id="recovery" checked />Lọc cúi nhặt đồ và bám lại sau
+                  khuất</label
+                >
+                <label id="edgeLabel"
+                  ><input type="checkbox" id="edge" checked />Tìm lại sau che và xét ngã sát mép
+                  dưới</label
+                >
+                <label id="axisLabel"
+                  ><input type="checkbox" id="axis" checked />Ngã ngửa khi chân bị khuất</label
+                >
+                <label id="marginLabel"
+                  ><input type="checkbox" id="margin" checked />Lọc đi sát mép và tách cảnh báo theo
+                  người</label
+                >
+                <label id="hintsLabel"
+                  ><input type="checkbox" id="hints" />Gợi ý mã cũ theo màu áo</label
+                >
+                <small id="hintsInfo"
+                  >Ký hiệu #3 ≈ #1 gợi ý hai quỹ đạo có thể cùng người. Áo giống màu dễ gây nhầm.
+                  Gợi ý chỉ hiện trên khung AI và không đổi cảnh báo.</small
+                >
+                <small id="peopleInfo"
+                  >Mỗi số # là một quỹ đạo trong video. Màu xanh lá đánh dấu người được ưu
+                  tiên.</small
+                >
+              </div>
+              <div id="zoomInfo">
+                <label><input type="checkbox" id="secondary" checked />Xét vùng thứ hai</label>
+                <small>Giúp tìm người khi vùng lớn nhất là nhiễu nền. Tắt nếu hay báo nhầm.</small>
+              </div>
+            </div>
+            <div id="progressBox" hidden>
+              <div id="status" role="status"></div>
+              <progress id="progress" max="1" value="0" hidden></progress>
             </div>
           </section>
-          <section class="panel measure">
-            <div class="row">
-              <h2>Hiệu năng máy</h2>
-              <button id="bench" disabled>Đo tốc độ</button>
+          <aside>
+            <section class="panel">
+              <div class="row">
+                <h2>Sự kiện cần xem</h2>
+                <button id="csv" disabled>Xuất CSV</button>
+              </div>
+              <div class="counter">
+                <div><span>Nghi té ngã</span><b id="fallCount">—</b></div>
+                <div><span>Vật di chuyển</span><b id="moveCount">—</b></div>
+                <div><span>Vùng thay đổi</span><b id="zoneCount">—</b></div>
+              </div>
+              <p id="reviewNote" hidden>
+                Đoạn cuối thiếu dữ liệu. Mục này được ghi riêng khi cần xem lại.
+              </p>
+              <div id="blank">
+                <strong id="blankTitle">Chưa phân tích</strong>
+                <p id="blankInfo">
+                  Chọn một video rồi bấm “Phân tích video”. Các mốc thời gian sẽ xuất hiện ở đây.
+                </p>
+              </div>
+              <div id="events"></div>
+              <div id="comparison" hidden>
+                <table aria-label="So sánh cảnh báo nghi ngã trên cùng video">
+                  <thead>
+                    <tr>
+                      <th>Phát hiện ngã</th>
+                      <th>Số cảnh</th>
+                      <th>Báo lần đầu</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr id="prior">
+                      <th>v0.2</th>
+                      <td></td>
+                      <td></td>
+                    </tr>
+                    <tr id="previous">
+                      <th>v0.3</th>
+                      <td></td>
+                      <td></td>
+                    </tr>
+                    <tr id="v04">
+                      <th>v0.4</th>
+                      <td></td>
+                      <td></td>
+                    </tr>
+                    <tr id="v07" hidden>
+                      <th>v0.7</th>
+                      <td></td>
+                      <td></td>
+                    </tr>
+                    <tr id="v08" hidden>
+                      <th>Luật 0.8</th>
+                      <td></td>
+                      <td></td>
+                    </tr>
+                    <tr id="v09" hidden>
+                      <th>v0.9</th>
+                      <td></td>
+                      <td></td>
+                    </tr>
+                    <tr id="v10" hidden>
+                      <th>v0.10</th>
+                      <td></td>
+                      <td></td>
+                    </tr>
+                    <tr id="v11" hidden>
+                      <th>v0.11</th>
+                      <td></td>
+                      <td></td>
+                    </tr>
+                    <tr id="v12" hidden>
+                      <th>v0.12</th>
+                      <td></td>
+                      <td></td>
+                    </tr>
+                    <tr id="v13" hidden>
+                      <th>v0.13</th>
+                      <td></td>
+                      <td></td>
+                    </tr>
+                    <tr id="v14" hidden>
+                      <th>v0.14</th>
+                      <td></td>
+                      <td></td>
+                    </tr>
+                    <tr id="v15" hidden>
+                      <th>v0.15</th>
+                      <td></td>
+                      <td></td>
+                    </tr>
+                    <tr id="current">
+                      <th>v0.5</th>
+                      <td></td>
+                      <td></td>
+                    </tr>
+                  </tbody>
+                </table>
+                <div id="cleared" hidden></div>
+                <small id="compareHint"
+                  >Chọn mốc để xem khung hình lúc báo. Các bản dùng cùng video và nhịp lấy
+                  mẫu.</small
+                >
+              </div>
+            </section>
+            <section class="panel measure">
+              <div class="row">
+                <h2>Hiệu năng máy</h2>
+                <button id="bench" disabled>Đo tốc độ</button>
+              </div>
+              <p id="benchHelp">
+                So sánh 3, 5 và 8 FPS trên tối đa 5 giây đầu của video. Mỗi mức được đo ba lần.
+              </p>
+              <div id="benchState" role="status" hidden></div>
+              <progress id="benchBar" value="0" max="9" hidden></progress>
+              <div id="results" hidden>
+                <table aria-label="Trung vị 3 lần đo">
+                  <thead>
+                    <tr>
+                      <th>Lấy mẫu</th>
+                      <th>Tốc độ</th>
+                      <th>P95 / ảnh</th>
+                    </tr>
+                  </thead>
+                  <tbody id="benchRows"></tbody>
+                </table>
+                <small id="benchLegend"></small>
+                <button id="exportBench">Tải kết quả JSON</button>
+              </div>
+            </section>
+            <div class="safe">
+              <strong>Phạm vi bản thử nghiệm</strong>Bám tối đa hai người trên một camera cố định.
+              Kết quả có thể báo nhầm hoặc bỏ sót. Luôn xem lại clip gốc. Ứng dụng không chẩn đoán
+              đột quỵ, xác định trộm cắp hay gọi cứu hộ.
             </div>
-            <p id="benchHelp">
-              So sánh 3, 5 và 8 FPS trên tối đa 5 giây đầu của video. Mỗi mức được đo ba lần.
-            </p>
-            <div id="benchState" role="status" hidden></div>
-            <progress id="benchBar" value="0" max="9" hidden></progress>
-            <div id="results" hidden>
-              <table aria-label="Trung vị 3 lần đo">
-                <thead>
-                  <tr>
-                    <th>Lấy mẫu</th>
-                    <th>Tốc độ</th>
-                    <th>P95 / ảnh</th>
-                  </tr>
-                </thead>
-                <tbody id="benchRows"></tbody>
-              </table>
-              <small id="benchLegend"></small>
-              <button id="exportBench">Tải kết quả JSON</button>
-            </div>
-          </section>
-          <div class="safe">
-            <strong>Phạm vi bản thử nghiệm</strong>Bám tối đa hai người trên một camera cố định. Kết
-            quả có thể báo nhầm hoặc bỏ sót. Luôn xem lại clip gốc. Ứng dụng không chẩn đoán đột
-            quỵ, xác định trộm cắp hay gọi cứu hộ.
-          </div>
-        </aside>
+          </aside>
+        </div>
+        <details>
+          <summary>Hướng dẫn thử với webcam hoặc video từ Imou</summary>
+          <ol>
+            <li>
+              Đặt camera cố định, tắt chế độ tự xoay theo người. Dùng ứng dụng Camera trên laptop để
+              quay hoặc xuất một đoạn ghi hình được phép sử dụng từ Imou. Nếu tệp không mở được, hãy
+              xuất sang MP4 mã hóa H.264.
+            </li>
+            <li>
+              <b>Đồ vật.</b> Đặt balo trong tầm nhìn ở đầu video. Thử đi ngang che balo trong giây
+              lát rồi mang balo đi. Kéo chuột vẽ một ô sát balo ngay trên hình đầu. Muốn chỉ theo
+              dõi vùng, bỏ chọn cả hai ô. Bật <b>Theo dõi đồ vật</b> để dùng YOLOX-Nano và
+              ByteTrack. Chọn loại đồ vật hoặc giữ tất cả. Trong 3 giây đầu, vật cần đứng yên tối
+              thiểu 0,6 giây. Khung vàng là vật đang nhận diện, xanh là đã theo dõi và cam là đang
+              lệch vị trí hoặc đã báo di chuyển. Người ở gần chỉ là một quan sát trên hình ảnh.
+            </li>
+            <li>
+              <b>Video mẫu.</b> Cả bốn cảnh mô phỏng được vẽ bằng mã. Bấm “Phân tích video” để chạy
+              cùng mô hình và thuật toán dùng cho video của bạn. Kết quả trên hình minh họa chỉ dùng
+              để thử thao tác.
+            </li>
+            <li>
+              <b>Tư thế.</b> “Tìm người ở xa” chạy thêm mô hình trên vùng chuyển động nhỏ khi mất
+              dấu và theo dõi hướng xoay so với ảnh đầu. Đường vàng khi xem lại cho biết hướng của
+              vùng ảnh thay đổi. Tắt tùy chọn này nếu máy chậm hoặc camera di chuyển. Chọn video
+              thấy rõ vai và hông của một người. Thử cảnh đi, cúi, ngồi xuống để kiểm tra báo nhầm.
+              Dùng bộ dữ liệu nghiên cứu được cấp phép khi cần mẫu ngã. Đừng tự ngã để quay thử.
+            </li>
+            <li>
+              Giữ tab mở. Thời gian phân tích phụ thuộc máy, định dạng và nhịp lấy mẫu. Nhấn vào
+              thời điểm để phát từ ba giây trước sự kiện. Gắn nhãn từng cảnh rồi xuất CSV trước khi
+              đổi video hoặc chạy lại.
+            </li>
+          </ol>
+          <p>
+            <b>Cách đọc kết quả.</b> FPS là số khung hình được lấy mẫu mỗi giây video. Tốc độ phân
+            tích là tỷ lệ giữa thời lượng video đã xử lý và thời gian chạy trên máy. Tỷ lệ này chưa
+            đánh giá khả năng chạy camera 24/7.
+          </p>
+          <p>
+            <b>Bám người theo thời gian.</b> Ứng dụng ước lượng tư thế trên toàn khung và thử tìm
+            thêm người ở vùng chuyển động khác. Tắt bám người để đối chiếu với bản 0.5.
+          </p>
+          <p>
+            <b>Lọc cúi nhặt đồ và bám lại sau khuất.</b> Khi có dấu hiệu cúi, ứng dụng có thể chờ
+            thêm khoảng 1,2 giây để xem người đó đứng lại. Hãy xem các mốc đã lọc vì người ngã nhẹ
+            cũng có thể tự đứng dậy. Khi mất dấu ngắn, ứng dụng thử nối số quỹ đạo theo vị trí và
+            chuyển động. Hai người đi cắt nhau có thể bị nhầm. Tắt mục này để chạy bản 0.12.
+          </p>
+          <p>
+            <b>Bám hai người cùng lúc.</b> Ứng dụng giữ lịch sử riêng cho tối đa hai người. Bật
+            “Hiện khung AI” để xem số quỹ đạo tại các mẫu có tư thế. Số này chỉ có ý nghĩa trong
+            video, có thể đổi sau khi che khuất và không xác nhận danh tính. Nếu chưa gắn được cảnh
+            báo với một người, cột quỹ đạo trong CSV để trống. Tắt mục này để thử lại 0.11.
+          </p>
+          <p>
+            <b>Tìm lại khi mất dấu.</b> Cần bật bám người và tìm người ở xa. Khi mất dấu trong cảnh
+            nhiều người, ứng dụng thử các vùng cắt quanh quỹ đạo cũ, kể cả khi thân nằm ngang. Số
+            mẫu tìm lại không chứng minh đã tìm đúng người. Tắt mục này để thử lại bản 0.6.
+          </p>
+          <p>
+            <b>Khụy gối và cúi nhặt đồ.</b> Khi bật tìm lại, bản 0.8 còn xét vai và hông hạ nhanh,
+            hông gần ngang gối và thân giữ thấp. Nếu tay hạ gần gối và chân vẫn ở chỗ cũ, ứng dụng
+            có thể chờ thêm tối đa một giây để xem người đó có đứng thẳng trở lại. Bảng đối chiếu
+            giữ mốc báo đầu tiên của 0.7 để xem lại. Quỳ nhanh vẫn có thể gây báo nhầm.
+          </p>
+          <p>
+            <b>Kiểm tra ngồi xổm và bám người.</b> Bản 0.9 kiểm tra lại khung hình khi tua và chờ
+            thêm bằng chứng trước khi chuyển sang người đứng gần. Khi thân hạ nhanh nhưng vẫn thẳng
+            và chân ở nguyên vị trí, ứng dụng có thể chờ tối đa một giây. Nếu người đó đứng thẳng
+            lại, hãy kiểm tra mốc đã lọc bên dưới bảng. Một cú ngã nhẹ kèm đứng dậy nhanh vẫn có thể
+            bị bỏ sót. Tắt mục này để chạy lại bản 0.8.
+          </p>
+          <p>
+            <b>Ngã chống gối khi khuất chân.</b> Bản 0.10 xét chuyển động hạ nhanh, lệch ngang và
+            giữ thấp khi chân bị khuất. Với tư thế giống ngồi xổm, ứng dụng kiểm tra chân có giữ vị
+            trí trong lúc đứng lại hay không. Cảnh báo có thể chậm thêm tối đa một giây. Bấm các mốc
+            đã lọc để kiểm tra. Tắt mục này để chạy lại 0.9.
+          </p>
+          <p>
+            <b>Ngã từ ghế và ngã nhanh.</b> Bản 0.11 xem hướng đổ của thân, tốc độ hạ vai và hông
+            cùng vùng ảnh đang chuyển động. Tư thế ngồi chỉ là dấu hiệu ban đầu. Ứng dụng không xác
+            định người đó có ở trên ghế hay không. Bắt đầu với 5 mẫu/giây. So sánh số báo và mốc đầu
+            ở hai dòng 0.10 và 0.11. Dấu gạch ngang cho biết không có mốc báo. Tắt mục này rồi phân
+            tích lại để chạy bản 0.10. Khi có người đi ngang hoặc che khuất, hãy xem cả đoạn video
+            gốc.
+          </p>
+          <p>
+            <b>Quy tắc thử nghiệm.</b> MediaPipe ước lượng tư thế. Hệ thống tìm chuyển động hạ thân
+            nhanh rồi kiểm tra xem thân người còn ở thấp sau 0,6 giây. Bản 0.5 còn xét chuyển động
+            ngang, ngã chéo và trường hợp thân người trông ngắn lại khi ngã theo hướng nhìn. Ứng
+            dụng theo dõi vùng ảnh thay đổi khi thân nghiêng hoặc mất dấu. Chỉ mất dấu không đủ để
+            báo ngã. Một số chuyển động gần cuối video không có đủ bằng chứng sẽ được xếp riêng để
+            xem lại. Vùng đồ vật được so sánh với hình ban đầu. Khi có ít nhất 35% số điểm ảnh mẫu
+            đổi màu rõ rệt trong 2 giây, hệ thống ghi nhận sự kiện. Bật tìm té ngã cũng giúp lọc một
+            số lúc người che khuất đồ vật. Tín hiệu thay đổi vùng và tín hiệu di chuyển là độc lập.
+            Khi đã khoanh vùng, tâm của vật phải ra ngoài vùng để báo di chuyển. Chỉ mất dấu không
+            tạo cảnh báo di chuyển.
+          </p>
+          <p>
+            Thay đổi ánh sáng, vật bị che, máy quay rung, nhiều người, góc từ trên cao hoặc thiếu
+            sáng có thể làm sai kết quả. Không có sự kiện không đồng nghĩa với an toàn. Video chỉ
+            được xử lý trong tab này. Đóng tab để xóa phiên làm việc.
+          </p>
+        </details>
       </div>
-      <details>
-        <summary>Hướng dẫn thử với webcam hoặc video từ Imou</summary>
-        <ol>
-          <li>
-            Đặt camera cố định, tắt chế độ tự xoay theo người. Dùng ứng dụng Camera trên laptop để
-            quay hoặc xuất một đoạn ghi hình được phép sử dụng từ Imou. Nếu tệp không mở được, hãy
-            xuất sang MP4 mã hóa H.264.
-          </li>
-          <li>
-            <b>Đồ vật.</b> Đặt balo trong tầm nhìn ở đầu video. Thử đi ngang che balo trong giây lát
-            rồi mang balo đi. Kéo chuột vẽ một ô sát balo ngay trên hình đầu. Muốn chỉ theo dõi
-            vùng, bỏ chọn cả hai ô. Bật <b>Theo dõi đồ vật</b> để dùng YOLOX-Nano và ByteTrack. Chọn
-            loại đồ vật hoặc giữ tất cả. Trong 3 giây đầu, vật cần đứng yên tối thiểu 0,6 giây.
-            Khung vàng là vật đang nhận diện, xanh là đã theo dõi và cam là đang lệch vị trí hoặc đã
-            báo di chuyển. Người ở gần chỉ là một quan sát trên hình ảnh.
-          </li>
-          <li>
-            <b>Video mẫu.</b> Cả bốn cảnh mô phỏng được vẽ bằng mã. Bấm “Phân tích video” để chạy
-            cùng mô hình và thuật toán dùng cho video của bạn. Kết quả trên hình minh họa chỉ dùng
-            để thử thao tác.
-          </li>
-          <li>
-            <b>Tư thế.</b> “Tìm người ở xa” chạy thêm mô hình trên vùng chuyển động nhỏ khi mất dấu
-            và theo dõi hướng xoay so với ảnh đầu. Đường vàng khi xem lại cho biết hướng của vùng
-            ảnh thay đổi. Tắt tùy chọn này nếu máy chậm hoặc camera di chuyển. Chọn video thấy rõ
-            vai và hông của một người. Thử cảnh đi, cúi, ngồi xuống để kiểm tra báo nhầm. Dùng bộ dữ
-            liệu nghiên cứu được cấp phép khi cần mẫu ngã. Đừng tự ngã để quay thử.
-          </li>
-          <li>
-            Giữ tab mở. Thời gian phân tích phụ thuộc máy, định dạng và nhịp lấy mẫu. Nhấn vào thời
-            điểm để phát từ ba giây trước sự kiện. Gắn nhãn từng cảnh rồi xuất CSV trước khi đổi
-            video hoặc chạy lại.
-          </li>
-        </ol>
-        <p>
-          <b>Cách đọc kết quả.</b> FPS là số khung hình được lấy mẫu mỗi giây video. Tốc độ phân
-          tích là tỷ lệ giữa thời lượng video đã xử lý và thời gian chạy trên máy. Tỷ lệ này chưa
-          đánh giá khả năng chạy camera 24/7.
-        </p>
-        <p>
-          <b>Bám người theo thời gian.</b> Ứng dụng ước lượng tư thế trên toàn khung và thử tìm thêm
-          người ở vùng chuyển động khác. Tắt bám người để đối chiếu với bản 0.5.
-        </p>
-        <p>
-          <b>Lọc cúi nhặt đồ và bám lại sau khuất.</b> Khi có dấu hiệu cúi, ứng dụng có thể chờ thêm
-          khoảng 1,2 giây để xem người đó đứng lại. Hãy xem các mốc đã lọc vì người ngã nhẹ cũng có
-          thể tự đứng dậy. Khi mất dấu ngắn, ứng dụng thử nối số quỹ đạo theo vị trí và chuyển động.
-          Hai người đi cắt nhau có thể bị nhầm. Tắt mục này để chạy bản 0.12.
-        </p>
-        <p>
-          <b>Bám hai người cùng lúc.</b> Ứng dụng giữ lịch sử riêng cho tối đa hai người. Bật “Hiện
-          khung AI” để xem số quỹ đạo tại các mẫu có tư thế. Số này chỉ có ý nghĩa trong video, có
-          thể đổi sau khi che khuất và không xác nhận danh tính. Nếu chưa gắn được cảnh báo với một
-          người, cột quỹ đạo trong CSV để trống. Tắt mục này để thử lại 0.11.
-        </p>
-        <p>
-          <b>Tìm lại khi mất dấu.</b> Cần bật bám người và tìm người ở xa. Khi mất dấu trong cảnh
-          nhiều người, ứng dụng thử các vùng cắt quanh quỹ đạo cũ, kể cả khi thân nằm ngang. Số mẫu
-          tìm lại không chứng minh đã tìm đúng người. Tắt mục này để thử lại bản 0.6.
-        </p>
-        <p>
-          <b>Khụy gối và cúi nhặt đồ.</b> Khi bật tìm lại, bản 0.8 còn xét vai và hông hạ nhanh,
-          hông gần ngang gối và thân giữ thấp. Nếu tay hạ gần gối và chân vẫn ở chỗ cũ, ứng dụng có
-          thể chờ thêm tối đa một giây để xem người đó có đứng thẳng trở lại. Bảng đối chiếu giữ mốc
-          báo đầu tiên của 0.7 để xem lại. Quỳ nhanh vẫn có thể gây báo nhầm.
-        </p>
-        <p>
-          <b>Kiểm tra ngồi xổm và bám người.</b> Bản 0.9 kiểm tra lại khung hình khi tua và chờ thêm
-          bằng chứng trước khi chuyển sang người đứng gần. Khi thân hạ nhanh nhưng vẫn thẳng và chân
-          ở nguyên vị trí, ứng dụng có thể chờ tối đa một giây. Nếu người đó đứng thẳng lại, hãy
-          kiểm tra mốc đã lọc bên dưới bảng. Một cú ngã nhẹ kèm đứng dậy nhanh vẫn có thể bị bỏ sót.
-          Tắt mục này để chạy lại bản 0.8.
-        </p>
-        <p>
-          <b>Ngã chống gối khi khuất chân.</b> Bản 0.10 xét chuyển động hạ nhanh, lệch ngang và giữ
-          thấp khi chân bị khuất. Với tư thế giống ngồi xổm, ứng dụng kiểm tra chân có giữ vị trí
-          trong lúc đứng lại hay không. Cảnh báo có thể chậm thêm tối đa một giây. Bấm các mốc đã
-          lọc để kiểm tra. Tắt mục này để chạy lại 0.9.
-        </p>
-        <p>
-          <b>Ngã từ ghế và ngã nhanh.</b> Bản 0.11 xem hướng đổ của thân, tốc độ hạ vai và hông cùng
-          vùng ảnh đang chuyển động. Tư thế ngồi chỉ là dấu hiệu ban đầu. Ứng dụng không xác định
-          người đó có ở trên ghế hay không. Bắt đầu với 5 mẫu/giây. So sánh số báo và mốc đầu ở hai
-          dòng 0.10 và 0.11. Dấu gạch ngang cho biết không có mốc báo. Tắt mục này rồi phân tích lại
-          để chạy bản 0.10. Khi có người đi ngang hoặc che khuất, hãy xem cả đoạn video gốc.
-        </p>
-        <p>
-          <b>Quy tắc thử nghiệm.</b> MediaPipe ước lượng tư thế. Hệ thống tìm chuyển động hạ thân
-          nhanh rồi kiểm tra xem thân người còn ở thấp sau 0,6 giây. Bản 0.5 còn xét chuyển động
-          ngang, ngã chéo và trường hợp thân người trông ngắn lại khi ngã theo hướng nhìn. Ứng dụng
-          theo dõi vùng ảnh thay đổi khi thân nghiêng hoặc mất dấu. Chỉ mất dấu không đủ để báo ngã.
-          Một số chuyển động gần cuối video không có đủ bằng chứng sẽ được xếp riêng để xem lại.
-          Vùng đồ vật được so sánh với hình ban đầu. Khi có ít nhất 35% số điểm ảnh mẫu đổi màu rõ
-          rệt trong 2 giây, hệ thống ghi nhận sự kiện. Bật tìm té ngã cũng giúp lọc một số lúc người
-          che khuất đồ vật. Tín hiệu thay đổi vùng và tín hiệu di chuyển là độc lập. Khi đã khoanh
-          vùng, tâm của vật phải ra ngoài vùng để báo di chuyển. Chỉ mất dấu không tạo cảnh báo di
-          chuyển.
-        </p>
-        <p>
-          Thay đổi ánh sáng, vật bị che, máy quay rung, nhiều người, góc từ trên cao hoặc thiếu sáng
-          có thể làm sai kết quả. Không có sự kiện không đồng nghĩa với an toàn. Video chỉ được xử
-          lý trong tab này. Đóng tab để xóa phiên làm việc.
-        </p>
-      </details>
       <footer>
         <details>
-          <summary>SafeVision 0.16 · Thành phần và giấy phép</summary>
+          <summary>SafeVision 1.0 RC1 · Thành phần và giấy phép</summary>
           <p>
             MediaPipe Tasks Vision 0.10.21 và MediaPipe Pose Landmarker Lite (float16, v1), Google /
             The MediaPipe Authors. Giấy phép Apache 2.0. Mã và trọng số đi kèm ở dạng nén, giải nén

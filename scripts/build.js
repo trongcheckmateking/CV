@@ -63,7 +63,34 @@ function fill(token, value) {
   if (!page.includes(token)) throw new Error('Missing placeholder ' + token);
   page = page.replace(token, () => value);
 }
-fill('/* STYLE */', await readFile('src/ui/style.css', 'utf8'));
+const css = await readFile('src/ui/style.css', 'utf8');
+const notes = await readFile('experiments/integrated.md', 'utf8');
+const rows = notes
+  .split('\n')
+  .filter((s) => /^\| [01]\./.test(s))
+  .map((line) => {
+    const cells = line.split('|').slice(1, -1);
+    if (cells.length !== 4) throw Error('Sai cột nghiệm thu');
+    return (
+      '<tr>' +
+      cells
+        .map(
+          (s) =>
+            '<td>' +
+            s.trim().replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;') +
+            '</td>',
+        )
+        .join('') +
+      '</tr>'
+    );
+  });
+if (rows.length !== 10) throw Error('Thiếu mục nghiệm thu');
+const board = (await readFile('src/ui/board.html', 'utf8')).replace('{{rows}}', () =>
+  rows.join(''),
+);
+fill('{{board}}', board.replace('id="boardPanel"', 'id="boardPanel" hidden'));
+fill('{{watch}}', await readFile('src/ui/watch.html', 'utf8'));
+fill('/* STYLE */', css);
 fill('/* APP */', outputFiles[0].text);
 fill(
   '{{license}}',
@@ -77,4 +104,13 @@ await mkdir('dist', { recursive: true });
 await writeFile('dist/SafeVision.html', page);
 console.log(
   'Built dist/SafeVision.html (' + (Buffer.byteLength(page) / 1048576).toFixed(1) + ' MiB)',
+);
+
+await writeFile(
+  'dist/SafeVision-1.0-results.html',
+  '<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SafeVision · Nghiệm thu 1.0 RC1</title><style>' +
+    css +
+    '</style><main>' +
+    board +
+    '</main></html>',
 );

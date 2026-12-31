@@ -1,3 +1,4 @@
+import { setupWatch } from './watch.js';
 import { unpack } from '../browser/assets.js';
 import { analyze } from '../browser/analyze.js';
 import { categories } from '../core/yolox.js';
@@ -72,6 +73,7 @@ function emptyState(title, info) {
   $('blankInfo').textContent = info;
 }
 function controls() {
+  $('watchTab').disabled = $('boardTab').disabled = busy;
   const draw = ready && !busy && video.paused && video.currentTime < 0.05;
   screenCanvas.classList.toggle('locked', !draw);
   $('clear').hidden = !zone || busy;
@@ -384,7 +386,7 @@ for (const ev of ['dragover', 'dragleave', 'drop'])
   document.addEventListener(ev, (e) => {
     e.preventDefault();
     $('stage').classList.toggle('drag', ev === 'dragover' && !busy);
-    if (ev === 'drop' && !busy) loadFile(e.dataTransfer.files[0]);
+    if (ev === 'drop' && !busy && !$('reviewPanel').hidden) loadFile(e.dataTransfer.files[0]);
   });
 function openDemo(file) {
   if (busy || !file) return;
@@ -968,3 +970,7 @@ $('csv').onclick = () => {
   a.click();
   setTimeout(() => URL.revokeObjectURL(a.href), 1500);
 };
+
+setupWatch(() => {
+  video.pause();
+});

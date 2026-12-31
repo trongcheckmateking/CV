@@ -1,6 +1,6 @@
 {
   "name": "safevision-cv",
-  "version": "0.16.0",
+  "version": "1.0.0-rc.1",
   "private": true,
   "type": "module",
   "description": "Offline video review for suspected falls, tracked item movement and persistent region changes",
@@ -11,7 +11,7 @@
     "build": "node --use-env-proxy scripts/build.js",
     "preview": "node scripts/preview.js",
     "test": "node --test tests/rules.test.js tests/session.test.js tests/agency.test.js tests/tracking.test.js tests/motion.test.js tests/evaluation.test.js tests/distant.test.js tests/multiview.test.js tests/focus.test.js tests/focus-evaluation.test.js tests/posture.test.js tests/stability.test.js tests/knee.test.js tests/seat.test.js tests/people.test.js tests/recovery.test.js tests/edge.test.js tests/descent.test.js tests/margin.test.js tests/sequence.test.js tests/watch.test.js tests/monitor.test.js",
-    "test:browser": "node tests/browser.js",
+    "test:browser": "node tests/browser.js && node tests/watch-browser.js",
     "check": "npm test && npm run build && npm run test:browser",
     "format": "prettier --write src scripts tests package.json",
     "experiment:urfd": "node scripts/urfall.js",

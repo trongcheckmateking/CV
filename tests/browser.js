@@ -36,7 +36,7 @@ try {
       }
     });
     await page.locator('#demoBadge').waitFor({ state: 'visible' });
-    assert.equal(await page.innerText('.version'), '0.16');
+    assert.equal(await page.innerText('.version'), '1.0 RC1');
     assert.equal(await page.isChecked('#zoom'), true);
     assert.match(await analyze(), /25 mẫu/);
     assert.equal(await page.innerText('#fallCount'), '1');
@@ -103,10 +103,10 @@ try {
     await page.check('#annotations');
     assert.equal(await page.evaluate(hasOverlay), true);
     await page.click('#first');
-    await page.waitForFunction(() => document.querySelector('video').currentTime < 0.05);
+    await page.waitForFunction(() => document.getElementById('movie').currentTime < 0.05);
     await page.click('#current button');
     await page.waitForFunction(() => {
-      const video = document.querySelector('video');
+      const video = document.getElementById('movie');
       return video.paused && !video.seeking && video.currentTime > 2;
     });
     assert.ok(await page.evaluate(hasOverlay));
@@ -245,7 +245,7 @@ try {
     const csv = await readFile(await file.path(), 'utf8');
     assert.match(csv, /"2\.000","4\.000","Đúng"/);
     await event.locator('button').click();
-    await page.waitForFunction(() => !document.querySelector('video').paused);
+    await page.waitForFunction(() => !document.getElementById('movie').paused);
     await page.click('#play');
     await page.uncheck('#pose');
     assert.ok(await page.isHidden('#focus'));

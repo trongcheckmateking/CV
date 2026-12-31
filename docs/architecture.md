@@ -321,3 +321,9 @@ Xét tối đa 1,4 giây trên trục thời gian video. Xóa lịch sử nếu 
 4. Ghi sự kiện `axisReturn` khi đủ điều kiện. Mốc xác nhận phải bằng thời điểm xử lý hiện tại. Chặn báo mới trong 2,4 giây sau báo cùng mã hoặc báo toàn cảnh không xác định người. Giữ mọi cảnh báo của các luật trước.
 
 Vị trí gần nhau chưa chứng minh hai quan sát thuộc cùng một người. Người khác vào đúng vị trí cũ, đảo tư thế khi tập thể dục hoặc camera di chuyển đều có thể gây sai. [Quy trình đánh giá](../data/README.md#đo-bản-015).
+
+### Gộp mốc khi xem lại ở 0.15
+
+Sau khi đánh giá, thêm [bước đánh dấu để xem lại](../src/core/review-flags.js). Chỉ dùng khi bật 0.15. Trước khi đổi mã hiển thị, so hai quan sát liên tiếp cách nhau tối đa 0,4 giây. Mỗi quan sát phải có đúng một người, cùng mã, thân đảo hướng, một báo nghi ngã và không tranh chấp. Chỉ gộp một báo toàn cảnh `backward` theo sau `landing` nếu thời điểm bắt đầu không sớm hơn lần báo trước, tâm thân dịch dưới nửa chiều dài thân và tư thế được chọn khớp người đó. Mất một mẫu thì giữ riêng.
+
+Bảng so sánh đếm thẻ sau gộp ở dòng hiện tại. Thẻ có nút tua đến mốc thứ hai và ghi mốc này vào `ghi_chu` của cùng dòng CSV. Bảng nghiên cứu giữ các mốc gốc. Với báo `tilt` mà thân đứng gần thẳng, gối ước lượng nằm dưới ảnh và độ dài thân tăng hơn hai lần trong tối đa 0,4 giây trên cùng mã, thêm ghi chú **Cần kiểm tra lại**. Vẫn tính cảnh báo nghi ngã.

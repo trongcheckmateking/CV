@@ -520,7 +520,29 @@ screenCanvas.onpointercancel = () => {
 };
 function appendEvent(e) {
   if (!e) return;
-  e.label = 'Chưa xem';
+  if (e.repeatOf != null) {
+    const i = events.findLastIndex(
+      (v) => v.kind === 'fall' && v.at === e.repeatOf && v.mode === 'landing',
+    );
+    const node = $('events').children[i];
+    if (node) {
+      const note = ' Đã gộp mốc ngã ngửa (' + e.mode + ') lúc ' + e.at.toFixed(3) + ' giây.';
+      events[i].detail += note;
+      node.querySelector('p').textContent += note;
+      const jump = document.createElement('button');
+      jump.disabled = true;
+      jump.className = 'merged';
+      jump.textContent = 'Xem mốc đã gộp ' + stamp(e.at);
+      jump.onclick = () => {
+        video.pause();
+        video.currentTime = e.at;
+        clock();
+      };
+      node.append(jump);
+      return;
+    }
+  }
+  e = { ...e, label: 'Chưa xem' };
   events.push(e);
   if (e.kind === 'review') $('reviewNote').hidden = false;
   else $(e.kind + 'Count').textContent = events.filter((x) => x.kind === e.kind).length;
@@ -601,6 +623,9 @@ function compareFalls(prior, previous, v04, v07, v08, v09, v10, v11, v12, v13, v
                       ? 'Tắt “Tìm lại khi mất dấu” và phân tích lại để đối chiếu với 0.6.'
                       : 'Đang bám một người. Tắt bám người để so sánh các phiên bản 0.2–0.5.'
                     : 'Chọn mốc để xem khung hình lúc báo. Các bản dùng cùng video và nhịp lấy mẫu.';
+  if (reviewed.useAxis && $('events').querySelector('.merged'))
+    $('compareHint').textContent +=
+      ' Dòng 0.15 đếm sau khi gộp. Xem mốc báo thứ hai trong thẻ sự kiện.';
   const suffix = reviewed.useZoom ? ' · Tìm xa' : '';
   for (const [id, list, version] of [
     ['prior', prior, 'v0.2'],

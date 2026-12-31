@@ -427,3 +427,5 @@ npm run benchmark -- data/external/up-s12-a5-c2.mp4 pose zoom axis
 ```
 
 Đo tuần tự khi máy rảnh, lặp hai lệnh cuối với `up-s4-a5-c2.mp4`. Tệp `dist/SafeVision-0.15-results.html` chỉ chứa số liệu tổng hợp và ba mốc kiểm tra. Mở trực tiếp hoặc dùng đường dẫn `/results` sau khi khởi động lại máy chủ xem thử. Bảng yêu cầu đủ các nhóm của lần đo đã công bố.
+
+Chạy thêm `node scripts/check-review.js` để đối chiếu phần trình bày được bổ sung sau phép đo. Mỗi nhóm in lần lượt tên nhóm, số đầu vào, số sự kiện ngã gốc, số lần gộp và số ghi chú yêu cầu xem lại. Số sự kiện gốc có thể khác số mốc vì phép chấm chỉ tính một lần ở cùng thời điểm. Trên bộ đã công bố chỉ `third` thay đổi, gộp một lần và thêm một ghi chú. Chạy `report-descent.js` độc lập để tái lập kết quả chưa gộp.

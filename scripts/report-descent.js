@@ -7,7 +7,7 @@ import { AxisReturn } from '../src/core/axis-return.js';
 import { cache, records, targets, known } from './descent-study.js';
 import { summarize } from './report-stability.js';
 import { shortFall } from './report-seat.js';
-export function evaluate(label, rows, live) {
+export function evaluate(label, rows, live, inspect) {
   const people = new PeopleMonitor(),
     recovery = new RecoveryRule(),
     border = new BorderRule(),
@@ -46,6 +46,7 @@ export function evaluate(label, rows, live) {
       timing: hold.step(t, base, r.motion),
       current: full.step(t, base, r.motion, found[i]),
     })) {
+      if (key === 'current') inspect?.(t, result, frame.selected);
       for (const e of result.events)
         if (e.kind === 'fall') {
           if (e.at !== t) throw Error('Sai mốc báo.');

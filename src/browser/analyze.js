@@ -1,6 +1,7 @@
 import { AppearanceHints } from '../core/appearance.js';
 import { torsoColor } from './appearance.js';
 import { Continuity } from '../core/continuity.js';
+import { ReviewFlags } from '../core/review-flags.js';
 import { AxisReturn, descentTarget } from '../core/axis-return.js';
 import { descentReader } from './descent.js';
 import { BorderRule } from '../core/border.js';
@@ -113,6 +114,7 @@ export async function* analyze(
   const recovery = people && useRecovery ? new RecoveryRule() : null;
   const border = recovery && useEdge ? new BorderRule() : null;
   const axis = border && useAxis ? new AxisReturn() : null;
+  const review = axis && new ReviewFlags();
   const readDescent = axis && descentReader(raw);
   let previousShape, previousTime;
   const continuity = border && new Continuity();
@@ -300,6 +302,7 @@ export async function* analyze(
           );
           const upright = target ? await readDescent(target, frame.bodies) : null;
           judged = axis.step(t, judged, motion, upright);
+          judged = { ...judged, events: review.step(t, judged, selected) };
           previousShape = shape;
           previousTime = t;
           result.axisSearch = !!target;

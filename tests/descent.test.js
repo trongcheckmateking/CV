@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { ReviewFlags } from '../src/core/review-flags.js';
 import { AxisReturn, descentTarget } from '../src/core/axis-return.js';
 
 test('only retry a failed search during measured vertical growth and downward movement', () => {
@@ -122,5 +123,60 @@ test('an inverted torso and motion alone cannot substitute for an upright observ
         .events.length,
       0,
     );
+  }
+});
+
+test('group one adjacent scene alert with the same inverted landing, keep both raw events', () => {
+  const b = body(0.75, -1);
+  const landing = { kind: 'fall', mode: 'landing', person: 2, at: 1 };
+  const scene = { kind: 'fall', mode: 'backward', start: 1, at: 1.2 };
+  const person = { id: 2, body: b };
+  const frame = { events: [scene], visible: [person] };
+  function start() {
+    const q = new ReviewFlags();
+    assert.deepEqual(q.step(1, { ...frame, events: [landing] }, b), [landing]);
+    return q;
+  }
+  const q = start();
+  assert.equal(q.step(1.2, frame, b)[0].repeatOf, 1);
+  assert.equal(q.step(1.4, frame, b)[0].repeatOf, undefined);
+  assert.equal(scene.repeatOf, undefined);
+  for (const change of [
+    { ambiguous: true },
+    { visible: [] },
+    { visible: [person, { id: 1, body: b }] },
+    { visible: [{ ...person, id: 3 }] },
+    { visible: [{ ...person, body: body(0.65, -1) }] },
+    { events: [{ ...scene, person: 2 }] },
+    { events: [{ ...scene, start: 0.6 }] },
+    { events: [scene, landing] },
+  ])
+    assert.equal(start().step(1.2, { ...frame, ...change }, b)[0].repeatOf, undefined);
+  for (const selected of [null, body(0.75), body(0.75, -1, 0.4)])
+    assert.equal(start().step(1.2, frame, selected)[0].repeatOf, undefined);
+  for (const t of [0.8, 1, 1.401]) assert.equal(start().step(t, frame, b)[0].repeatOf, undefined);
+  const gap = start();
+  gap.step(1.1, { events: [], visible: [] }, null);
+  assert.deepEqual(gap.step(1.2, frame, b), [scene]);
+});
+
+test('large upright scale jump with knee beyond image keeps tilt alert and requests review', () => {
+  const q = new ReviewFlags(),
+    original = { kind: 'fall', mode: 'tilt', person: 1, detail: 'Cảnh báo.' };
+  const b = { ...body(0.7), length: 0.33, knee: { y: 1.1 } };
+  const frame = { events: [original], visible: [{ id: 1, body: b }] };
+  q.step(0, { visible: [{ id: 1, body: body(0.5) }], events: [] });
+  q.step(0.2, { visible: [], events: [] });
+  const [marked] = q.step(0.4, frame);
+  assert.equal(marked.kind, 'fall');
+  assert.match(marked.detail, /Cần kiểm tra lại.*Cảnh báo/);
+  assert.equal(original.detail, 'Cảnh báo.');
+  assert.deepEqual(q.step(0.6, frame), [original]);
+  for (const change of [{ id: 2 }, { body: { ...b, knee: null } }, { body: { ...b, up: 0.25 } }]) {
+    const check = new ReviewFlags();
+    check.step(0, { visible: [{ id: 1, body: body(0.5) }], events: [] });
+    assert.deepEqual(check.step(0.2, { ...frame, visible: [{ id: 1, body: b, ...change }] }), [
+      original,
+    ]);
   }
 });

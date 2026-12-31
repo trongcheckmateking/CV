@@ -22,12 +22,12 @@ Dự án tập trung vào đồ án cá nhân với laptop có sẵn, không thu
 | 0.14 · Đã kiểm tra | Che mô phỏng giữ mã ngay 23/28, đủ ba mẫu 17/28. Nhận thêm một ca ngã sát mép đã biết. Trên 36 cặp giữ riêng, góc 1 đạt 16/16 và góc 2 đạt 13/16 | [Kết quả và giới hạn](../experiments/v0.14.md) · [Cách đo](../data/README.md#đo-bản-014) |
 | 0.15 · Đã kiểm tra | Ba ca đã biết ở góc 2 được tìm lại. Trên 23 cặp giữ riêng, mỗi góc đúng 12/12, góc 2 báo nhầm 1/11 cảnh đi bộ. Gộp một báo trùng khi xem lại | [Kết quả](../experiments/v0.15.md) · [Cách đo](../data/README.md#đo-bản-015) |
 | 0.16 · Đã kiểm tra | Góc 2 giảm báo nhầm đi bộ từ 2/35 còn 0/35 trên nhóm đã biết. Hai bản ngang nhau trên 18 cặp giữ riêng. Tách đúng 12/12 chuỗi cùng mốc mô phỏng, 0/10 cảnh ghép từ video | [Kết quả](../experiments/v0.16.md) · [Cách đo](../data/README.md#đo-bản-016) |
-| 0.17 · Đề xuất | Tìm đủ hai người trong cảnh rộng và nối báo toàn cảnh với mã người khi đủ bằng chứng | [Lời nhắc và mục tiêu](v0.17-plan.md) |
-| 0.16 · Cần đo tại nhà | Đo hiệu năng ThinkPad với video webcam và Imou. Ghi đúng mã CPU, RAM, cấu hình nguồn | Bảng tốc độ và bộ nhớ theo 3 mức FPS và từng nhánh, nhật ký lỗi giải mã |
+| 0.17–1.0 · Đã tích hợp RC1 | Giữ 0.16 để xem lại, thêm giao diện theo dõi, kiểm tra cảnh ghép, che khuất và nối lại luồng | [Bảng nghiệm thu](../experiments/integrated.md) · [Vận hành](monitor.md) |
+| RC1 · Cần đo tại nhà | Đo hiệu năng ThinkPad với video webcam và Imou. Ghi đúng mã CPU, RAM, cấu hình nguồn | Bảng tốc độ và bộ nhớ theo 3 mức FPS và từng nhánh, nhật ký lỗi giải mã |
 | Tiếp theo · Đánh giá thêm | Gán nhãn đồ vật và mốc thời gian ngã trên dữ liệu được phép. Kiểm tra báo nhầm khi tìm xa, góc quay mới và cảnh sinh hoạt dài | Đối chiếu theo từng sự kiện, ngày/đêm và góc máy. Báo số lần báo nhầm mỗi giờ |
 | Tiếp theo · Tuần 6–8 | Kiểm tra tính ổn định khi đổi ánh sáng, đối chiếu YOLOX và ByteTrack với thay đổi vùng trên cùng các clip | So sánh độ chính xác và chi phí với cách khoanh vùng. Chốt ngưỡng trước kiểm tra cuối |
 | 1.0 · Tuần 9–12 | Chạy tập kiểm tra tách biệt, viết báo cáo, quay demo với dữ liệu cho phép | Bảng kết quả, ca lỗi, mã nguồn tái lập và video minh họa |
-| Sau môn học | Thử luồng trực tiếp một camera, rồi đánh giá khả năng chạy liên tục | Nhật ký theo các đợt 1 giờ, 8 giờ, 24 giờ và 7 ngày |
+| Sau môn học | Thử luồng trực tiếp trên Imou thật, rồi đánh giá khả năng chạy liên tục | Nhật ký theo các đợt 1 giờ, 8 giờ, 24 giờ và 7 ngày |
 
 ## Thiết kế dự kiến khi cần chạy 24/7
 

@@ -1,6 +1,6 @@
 # SafeVision · CV
 
-**Đồ án thạc sĩ môn Thị giác máy tính** · Bản thử nghiệm 0.16 · Phân tích video tại máy
+**Đồ án thạc sĩ môn Thị giác máy tính** · Bản thử nghiệm 1.0 RC1 · Xem lại video và theo dõi tại máy
 
 [Đọc báo cáo nghiên cứu về phát hiện té ngã (PDF, 52 trang)](reports/SafeVision-Nghien-cuu.pdf) · [Tải bản Word](reports/SafeVision-Nghien-cuu.docx)
 
@@ -11,9 +11,17 @@ SafeVision giúp người xem tìm nhanh đoạn video có dấu hiệu té ngã
 > [!IMPORTANT]
 > Đây là bản thử nghiệm phục vụ nghiên cứu. Một vùng thay đổi có thể do bóng đổ hoặc che khuất. Ứng dụng không xác định hành vi trộm cắp, không chẩn đoán đột quỵ và không gọi cứu hộ. Kết quả trống vẫn có thể bỏ sót sự kiện. Chưa có giám sát trực tiếp 24/7.
 
+## Bản tích hợp 1.0 RC1
+
+[Bảng nghiệm thu chung 10 mục](experiments/integrated.md) · [Chạy webcam, Imou và dịch vụ tại máy](docs/monitor.md)
+
+**Theo dõi → Cảnh mẫu → Chạy thử** để kiểm tra mã người và diễn biến sau ngã. Bản tích hợp nhận đúng cả hai người trong 6/10 cảnh ghép đã biết và 5/6 cảnh ghép bổ sung. Mô hình chuỗi độc lập chỉ phát hiện 36/54 ca ngã trên ba người tách khỏi huấn luyện. Giữ **Xem lại 0.16** để phân tích video bằng các luật cũ. Nhấn **Nghiệm thu** để xem bảng ngay trong ứng dụng.
+
+Webcam cần cấp quyền tại máy. Luồng RTSP và Telegram cần cấu hình riêng trong dịch vụ tại nhà. Không có tin nhắn nào được gửi theo mặc định. Camera Imou thật, ThinkPad và thời gian chạy 72 giờ vẫn cần kiểm tra.
+
 ## Chạy trong vài phút
 
-Tải gói **SafeVision-offline** từ mục **Artifacts** của một [lần chạy GitHub Actions thành công](https://github.com/trongcheckmateking/CV/actions/workflows/check.yml) cho bản 0.16, giải nén và mở `SafeVision.html` bằng Chrome hoặc Edge mới trên laptop. GitHub yêu cầu đăng nhập để tải gói và giữ gói trong 14 ngày. Khi dùng ứng dụng không cần cài Node.js, Python, GPU rời hay mở cổng camera.
+Tải gói **SafeVision-offline** từ mục **Artifacts** của một [lần chạy GitHub Actions thành công](https://github.com/trongcheckmateking/CV/actions/workflows/check.yml) cho bản 1.0 RC1, giải nén và mở `SafeVision.html` bằng Chrome hoặc Edge mới trên laptop. GitHub yêu cầu đăng nhập để tải gói và giữ gói trong 14 ngày. Khi dùng ứng dụng không cần cài Node.js, Python, GPU rời hay mở cổng camera.
 
 **Thử cảnh Hai người** bằng cách chọn **Hai người** rồi bấm **Phân tích video**. Một người mặc áo cam đi ngang và ngã cạnh người đang đọc sách. Chọn mốc báo trong bảng và bật **Hiện khung AI** để xem tư thế được chọn. Bảng so sánh mốc báo đầu của các luật 0.7–0.16 trên cùng video. Để chạy lại 0.15, tắt **Lọc đi sát mép và tách cảnh báo theo người** rồi phân tích lại. Để chạy lại 0.14, tắt **Ngã ngửa khi chân bị khuất** rồi phân tích lại. Để chạy lại 0.13, tắt **Tìm lại sau che và xét ngã sát mép dưới** rồi phân tích lại. Để thử lại 0.12, tắt **Lọc cúi nhặt đồ và bám lại sau khuất**. Để thử lại 0.11, tắt **Bám hai người cùng lúc** rồi phân tích lại. Để thử lại 0.10, tắt **Ngã từ ghế và ngã nhanh** rồi phân tích lại. Để thử lại 0.9, tắt **Ngã chống gối khi khuất chân** rồi phân tích lại. Để chạy lại đầy đủ 0.8, tắt **Kiểm tra ngồi xổm và bám người** rồi phân tích lại. Để thử lại 0.7, tắt **Xét khụy gối và cúi nhặt đồ**. Để thử 0.6, tắt **Tìm lại khi mất dấu** rồi chạy lại và xem số mẫu thấy thân. Tắt **Bám người theo thời gian** để thử bản 0.5. Mẫu được vẽ bằng mã và chỉ dùng để kiểm tra giao diện cùng luồng suy luận.
 
@@ -70,7 +78,7 @@ Mở **`dist/SafeVision.html`**. Trên Windows có thể dùng `Start-Process .\
 
 **Xét vùng thứ hai** bật sẵn khi dùng tìm xa. Nếu vùng khác nền lớn nhất không bám theo người, tùy chọn này cho phép kiểm tra thêm một vùng nhỏ hơn. Nếu hay báo nhầm, thử tắt riêng tùy chọn này. CSV lưu cấu hình của lần phân tích.
 
-## Bản 0.16 làm được gì?
+## Chế độ xem lại 0.16 làm được gì?
 
 | Tính năng | Cách làm | Giới hạn |
 |---|---|---|
@@ -277,7 +285,7 @@ Bảng dưới so sánh 0.4 với 0.5 **bật cả hai vùng**. Mỗi góc quay 
 
 ## Phát triển cùng Codex
 
-[Lời nhắc và kế hoạch 0.17](docs/v0.17-plan.md) ưu tiên tìm đủ hai người trong cảnh rộng và gán cảnh báo cho đúng người.
+[Kế hoạch 0.17](docs/v0.17-plan.md) đã được thử trong [bản tích hợp](experiments/integrated.md). Ưu tiên tiếp theo là giảm bỏ sót ở camera 2 và đối chiếu hai người trong cùng phòng.
 
 Dự án có [6 vai trò chuyên môn](docs/agency/README.md) lấy cảm hứng từ [Agency Agents](https://github.com/msitarzewski/agency-agents). Chọn vai trò trong [AGENTS.md](AGENTS.md) để phân tích thuật toán, thiết kế thí nghiệm, phát triển giao diện, đo hiệu năng, kiểm thử hoặc rà soát quyền riêng tư.
 
@@ -300,7 +308,7 @@ Xem [phân tích ca bỏ sót fall-13](experiments/fall-13.md) để tái hiện
 | [scripts](scripts) | Đóng gói HTML, trình điều khiển trình duyệt, chạy thí nghiệm URFD |
 | [tests](tests) | Kiểm thử quy tắc độc lập và luồng sử dụng trên trình duyệt |
 | [data](data/README.md) | Cách lưu dữ liệu riêng, quy ước tên, định dạng nhãn |
-| [experiments](experiments/v0.16.md) | Thiết lập và kết quả nghiên cứu có thể tái lập |
+| [experiments](experiments/integrated.md) | Thiết lập và kết quả nghiên cứu có thể tái lập |
 | [docs](docs) | Kiến trúc, thiết kế nghiên cứu và lộ trình |
 
 ## Kiểm thử

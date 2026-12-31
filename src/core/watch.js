@@ -1,6 +1,9 @@
 import { Tracks, features, uniqueBodies, score } from './sequence.js';
 import model from './sequence-model.json' with { type: 'json' };
+import { SceneDescent } from './descent-window.js';
+import descentModel from './descent-model.json' with { type: 'json' };
 import { ItemMonitor } from './tracking.js';
+export const descentThreshold = 0.93;
 const median = (values) => [...values].sort((a, b) => a - b)[Math.floor(values.length / 2)];
 const inArea = (r, x, y) => !!r && x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
 export const labels = {
@@ -87,18 +90,19 @@ export class Watch {
   tracks = new Tracks();
   room = new Room();
   follow = new FollowUp();
-  constructor({ aspect, rest, items = false, rate = 5 }) {
+  constructor({ aspect, rest, items = false, rate = 5, threshold = descentThreshold }) {
     if (!(aspect > 0 && Number.isFinite(aspect))) throw Error('Sai khung hình.');
+    this.scene = new SceneDescent(descentModel, threshold);
     this.aspect = aspect;
     this.rest = rest;
     this.items = items ? new ItemMonitor({ rate, continuous: true }) : null;
   }
-  step(t, candidates, boxes = []) {
+  step(t, candidates, boxes = [], observation) {
     const events = [];
     const people = this.tracks.step(t, uniqueBodies(candidates, this.aspect));
-    return this.finish(t, people, events, boxes, true);
+    return this.finish(t, people, events, boxes, true, observation);
   }
-  finish(t, people, events, boxes, classify = false) {
+  finish(t, people, events, boxes, classify = false, observation) {
     for (const p of people) {
       const b = p.body;
       p.cal = this.room.observe(b.x / this.aspect, b, t);
@@ -117,6 +121,7 @@ export class Watch {
         });
       }
     }
+    if (classify && observation) this.scene.combine(t, people, events, observation, this.aspect);
     this.follow.step(t, people, events);
     const items = this.items?.push(t, boxes);
     for (const e of items?.events ?? [])

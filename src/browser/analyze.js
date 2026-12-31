@@ -52,7 +52,7 @@ function makeTileReader(source, zone) {
   };
 }
 
-function makeMotionReader(source, useZoom) {
+export function makeMotionReader(source, useZoom) {
   const tile = document.createElement('canvas');
   tile.width = motionWidth;
   tile.height = motionHeight;

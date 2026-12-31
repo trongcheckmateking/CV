@@ -1,4 +1,4 @@
-import { analyze } from './analyze.js';
+import { analyze, makeMotionReader } from './analyze.js';
 import { openPose } from './pose.js';
 import { openYOLOX } from './yolox.js';
 import { torsoColor } from './appearance.js';
@@ -14,7 +14,7 @@ function surface(w, h) {
 export async function createWatch(
   w,
   h,
-  { tiles = true, items = false, adaptive = false, rest, profile = 'auto' } = {},
+  { tiles = true, items = false, adaptive = false, rest, profile = 'auto', inspect } = {},
 ) {
   const scale = Math.min(1, 896 / w, 768 / h);
   const W = Math.round(w * scale),
@@ -29,6 +29,7 @@ export async function createWatch(
   const regions = tiles ? crops(W, H).map((r) => ({ ...r, ctx: surface(r.width, H) })) : [];
   let prev, current, tracked;
   const classic = profile === 'classic' || (profile === 'auto' && aspect < 1.36);
+  const observe = !classic && makeMotionReader(raw.canvas, true);
   // Single-camera mode retains the original recovery, background motion
   // and knee/seat rules. Never combine IDs across the two engines.
   const iterator =
@@ -111,7 +112,9 @@ export async function createWatch(
       }
     const all = [...full, ...extra];
     for (const b of all) if (b.length < 1) b.color = torsoColor(raw, b);
-    const result = state.step(t, all, detector ? await detector(raw.canvas) : []);
+    const observation = observe();
+    inspect?.(t, all);
+    const result = state.step(t, all, detector ? await detector(raw.canvas) : [], observation);
     if (result.events.length || state.follow.states.size) cadence.until = t + 1.5;
     return { ...result, t, passes, profile: 'sequence', rate: cadence.rate, aspect };
   };

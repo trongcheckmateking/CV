@@ -80,3 +80,51 @@ test('continuous mode arms objects arriving after startup and distinguishes a pe
     );
   }
 });
+
+import { SceneDescent, DescentWindow, descentScore } from '../src/core/descent-window.js';
+import { metrics } from '../scripts/rc2-study.js';
+const move = (x) => ({ motion: { x, y: 0.6, top: 0.42, share: 0.08 } });
+test('motion uses bounded causal history, expires after interruption and keeps missing silhouette finite', () => {
+  const q = new DescentWindow();
+  assert.equal(q.push(0, move(0.4)), undefined);
+  const x = q.push(0.2, move(0.6));
+  assert.equal(x.length, 90);
+  assert.ok(x.every(Number.isFinite));
+  assert.ok(descentScore(x, { bias: 0, trees: [[0, 0.5, -1, 1]] }) > 0.5);
+  assert.equal(q.push(3, move(0.5)), undefined);
+  assert.equal(q.rows.length, 1);
+});
+test('scene evidence waits a sample, requires recent people and avoids assigning a bystander or ambiguous ID', () => {
+  for (const mode of ['none', 'edge', 'far', 'near', 'ambiguous', 'pose', 'gap']) {
+    const scene = new SceneDescent({ bias: 5, trees: [] }, 0.93);
+    const p = { id: 7, body: body(mode === 'far' ? 0.95 : 0.5, 0.6, 1) };
+    const people = mode === 'none' ? [] : mode === 'ambiguous' ? [p, { ...p, id: 8 }] : [p];
+    const signal = move(mode === 'edge' ? 0.05 : 0.5);
+    const events = [];
+    for (const t of [0, 0.2]) scene.combine(t, people, events, signal, 1);
+    assert.deepEqual(events, []);
+    if (mode === 'pose') events.push({ kind: 'fall', id: 7, x: 0.5 });
+    scene.combine(mode === 'gap' ? 2 : 0.4, people, events, {}, 1);
+    if (['none', 'ambiguous', 'edge', 'gap'].includes(mode)) assert.equal(events.length, 0);
+    else {
+      assert.equal(events.length, 1);
+      assert.equal(events[0].id, mode === 'far' ? undefined : 7);
+      assert.equal(events[0].source, mode === 'pose' ? undefined : 'motion');
+      const repeats = [];
+      for (const t of [0.6, 0.8, 1]) scene.combine(t, people, repeats, signal, 1);
+      assert.deepEqual(repeats, []);
+    }
+  }
+});
+test('evaluation retains duplicates, early and late alarms, counts negative clips once', () => {
+  const a = { interval: { start: 1, end: 2 }, fall: true };
+  const m = metrics(
+    [
+      { ...a, r: [0.9, 1, 2, 2.1] },
+      { ...a, r: [] },
+      { fall: false, r: [1, 2] },
+    ],
+    'r',
+  );
+  assert.deepEqual([m.tp, m.fn, m.fp, m.negative, m.p95], [1, 1, 5, 1, 0]);
+});

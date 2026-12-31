@@ -1,6 +1,8 @@
 import { AppearanceHints } from '../core/appearance.js';
 import { torsoColor } from './appearance.js';
 import { Continuity } from '../core/continuity.js';
+import { AxisReturn, descentTarget } from '../core/axis-return.js';
+import { descentReader } from './descent.js';
 import { BorderRule } from '../core/border.js';
 import { gapReader } from './continuity.js';
 import { RecoveryRule } from '../core/relink.js';
@@ -82,6 +84,7 @@ export async function* analyze(
     usePeople = false,
     useRecovery = false,
     useEdge = false,
+    useAxis = false,
     useHints = false,
     inspectPeople,
     refineFocus = true,
@@ -109,6 +112,9 @@ export async function* analyze(
   const people = seat && patch && usePeople ? new PeopleMonitor() : null;
   const recovery = people && useRecovery ? new RecoveryRule() : null;
   const border = recovery && useEdge ? new BorderRule() : null;
+  const axis = border && useAxis ? new AxisReturn() : null;
+  const readDescent = axis && descentReader(raw);
+  let previousShape, previousTime;
   const continuity = border && new Continuity();
   const readGap = border && gapReader(raw);
   const appearance = recovery && useHints ? new AppearanceHints() : null;
@@ -284,7 +290,21 @@ export async function* analyze(
       }
       if (border) {
         result.recoveryAlerts = tracked.events.filter((e) => e.kind === 'fall');
-        const judged = border.step(t, tracked, motion);
+        let judged = border.step(t, tracked, motion);
+        if (axis) {
+          result.edgeAlerts = judged.events.filter((e) => e.kind === 'fall');
+          const target = descentTarget(
+            { motion, shape, searched, local },
+            previousShape,
+            t - previousTime,
+          );
+          const upright = target ? await readDescent(target, frame.bodies) : null;
+          judged = axis.step(t, judged, motion, upright);
+          previousShape = shape;
+          previousTime = t;
+          result.axisSearch = !!target;
+          result.axisFound = !!upright;
+        }
         const plan = continuity.plan(t, judged);
         const extra = plan.target ? await readGap(plan.target) : null;
         tracked = continuity.apply(

@@ -105,3 +105,113 @@ test('a nearby raw candidate with no ID prevents clearing a pending alert', () =
   assert.equal(r.events[0].delayedFrom, 1);
   assert.equal(r.walkPending, false);
 });
+
+import { checkSeparation } from '../scripts/check-separation.js';
+import { SeparateAlerts } from '../src/core/separate.js';
+import { ReviewFlags } from '../src/core/review-flags.js';
+
+test('keep the correct people, modes and timestamps across rates, frame order and reflection', () => {
+  assert.deepEqual(checkSeparation(), {
+    together: { runs: 12, before: 0, after: 12 },
+    staggered: { runs: 24, before: 24, after: 24 },
+    single: { runs: 12, before: 12, after: 12 },
+  });
+});
+const inverted = pose(0.45, -1, 0.14);
+const sameBody = { id: 1, body: inverted };
+const landing = { kind: 'fall', mode: 'landing', person: 1, at: 1 };
+const backward = { kind: 'fall', mode: 'backward', at: 1.2, start: 1 };
+function observations(changes = {}) {
+  return { selected: inverted, bodies: [inverted], events: [], ...changes };
+}
+function merge(first = {}, second = {}, prior) {
+  const review = new ReviewFlags(),
+    q = new SeparateAlerts();
+  function run(t, frame, visible, events) {
+    const tracked = { visible, events };
+    return q.step(t, { ...tracked, events: review.step(t, tracked, frame.selected) }, frame).events;
+  }
+  if (prior) run(0.8, observations(), [prior], []);
+  run(1, observations(first), [sameBody], [landing]);
+  return run(1.2, observations(second), [sameBody], [backward])[0];
+}
+test('require the selected body at both samples and reject unassigned or recently hidden competitors', () => {
+  assert.equal(merge().repeatPerson, 1);
+  assert.equal(merge().repeatOf, 1);
+  assert.equal(merge({}, {}, { id: 2, body: pose(0.9) }).repeatOf, 1);
+  for (const changes of [
+    { selected: null },
+    { selected: pose(0.8, -1) },
+    { bodies: [inverted, pose(0.55, -1)] },
+    { selected: pose(0.45, -1, 0.3) },
+  ]) {
+    assert.deepEqual(merge(changes), backward);
+    assert.deepEqual(merge({}, changes), backward);
+  }
+  assert.deepEqual(merge({}, {}, { id: 2, body: pose(0.55) }), backward);
+});
+test('do not restore ambiguous, previously notified or unlocalized scene alerts', () => {
+  const second = { id: 2, body: pose(0.9, 0.1, 0.14) };
+  const tracked = { visible: [sameBody, second], events: [] };
+  const other = { ...tilt, person: 2, at: 1.2 };
+  const frame = observations({ bodies: [inverted, second.body] });
+  const trial = (patch = {}, extra = {}, first = [], time = 1.2) => {
+    const q = new SeparateAlerts();
+    q.step(1, { ...tracked, events: first }, frame);
+    return q.step(
+      time,
+      { ...tracked, events: [other], ...patch },
+      { ...frame, events: [backward], ...extra },
+    ).events;
+  };
+  const pair = trial();
+  assert.deepEqual(
+    pair.map((e) => e.person),
+    [2, 1],
+  );
+  for (const patch of [
+    { ambiguous: true },
+    { waiting: 1 },
+    { relinked: 1 },
+    { cleared: [0.8] },
+    { visible: [sameBody] },
+  ])
+    assert.deepEqual(trial(patch), [other]);
+  for (const extra of [
+    { selected: null },
+    { selected: second.body },
+    { events: [{ ...backward, mode: 'secondary' }] },
+    { bodies: [...frame.bodies, pose(0.54)] },
+  ])
+    assert.deepEqual(trial({}, extra), [other]);
+  assert.deepEqual(trial({}, {}, [landing]), [other]);
+  assert.deepEqual(trial({}, {}, [], 1.7), [other]);
+});
+
+test('a stationary tilted bystander cannot inherit a concurrent scene tilt', () => {
+  for (const standing of [false, true]) {
+    const q = new SeparateAlerts();
+    const one = pose(0.25, 0.1),
+      other = pose(0.82, 0.1),
+      scene = { ...tilt, person: undefined };
+    const run = (t, b, events = [], source = []) =>
+      q.step(
+        t,
+        {
+          visible: [
+            { id: 1, body: one },
+            { id: 2, body: b },
+          ],
+          events,
+        },
+        { selected: b, bodies: [one, b], events: source },
+      );
+    run(0.6, standing ? pose(0.82, 1, 0.24, 0.35) : other);
+    run(0.8, other);
+    const r = run(1, other, [tilt], [scene]);
+    assert.deepEqual(
+      r.events.map((e) => e.person),
+      standing ? [1, 2] : [1],
+    );
+  }
+});

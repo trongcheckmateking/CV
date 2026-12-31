@@ -67,3 +67,9 @@ python scripts/watch-resource.py assets/fall-demo.mp4 --seconds 25
 ```
 
 Lần đo chia ba tiến trình bằng cách thay `1 1` bằng `1 3`, `2 3`, `3 3`, ghép kết quả theo chỉ số cảnh. Không lấy thời gian khi chạy song song làm hiệu năng. Xem [mã huấn luyện](../scripts/train-sequence.js), [ghép video](../scripts/watch-study.js) và [phép che](../scripts/watch-mask.js). Kiểm tra tiếp với người cùng phòng và camera thật có nhãn trước khi thay các luật đang dùng để xem lại.
+
+## Kiểm tra bổ sung khi mở luồng
+
+Sau đợt đo trên, thử lệnh `node scripts/monitor.js --file assets/fall-demo.mp4 --seconds 6 --items` trên cảnh mẫu 5 giây. Trước sửa, ở một lượt có bật cả hai mô hình, chỉ 13/40 hình được phân tích, 27 hình bị thay thế trong lúc chờ và không báo cú ngã. Dịch vụ nay chạy trước trên một ảnh trống, bỏ toàn bộ trạng thái thử rồi mới khởi động FFmpeg và đồng hồ phiên. Thời gian nạp chuyển sang trước lúc mở luồng. Không dùng mẫu giả để chấm phát hiện.
+
+Ba lượt chạy sau thay đổi đều phân tích 18/40 hình và báo đúng một lần tại 2,03, 2,03 và 1,94 giây theo đồng hồ nhận ảnh. Vẫn có 22 hình bị thay thế mỗi lượt. Đây là ba lần lặp cùng một cảnh minh họa, chưa đo mức cải thiện ngoài thực tế. Các số đo tài nguyên phía trên và trong báo cáo chính thuộc đợt trước thay đổi này.

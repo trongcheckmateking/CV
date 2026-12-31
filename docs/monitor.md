@@ -25,7 +25,7 @@ npm run monitor -- --file assets/fall-demo.mp4 --loop --seconds 30
 npm run test:stream
 ```
 
-Lệnh thứ ba phát lại cảnh minh họa để thử dịch vụ. Lệnh cuối dùng camera RTSP giả lập trong máy, ngắt sau 8,5 giây và kiểm tra có thêm mẫu sau khi kết nối lại. Nếu không tìm được Chrome, đặt `CHROME_PATH` thành đường dẫn trình duyệt.
+Lệnh thứ ba phát lại cảnh minh họa để thử dịch vụ. Dịch vụ nạp và chạy thử các mô hình trên ảnh trống trước khi mở nguồn. Chờ dòng nhật ký có trạng thái `start`. Thời lượng yêu cầu tính từ lúc đó. Lệnh cuối dùng camera RTSP giả lập trong máy, ngắt sau 8,5 giây và kiểm tra có thêm mẫu sau khi kết nối lại. Nếu không tìm được Chrome, đặt `CHROME_PATH` thành đường dẫn trình duyệt.
 
 ### Kết nối Imou
 

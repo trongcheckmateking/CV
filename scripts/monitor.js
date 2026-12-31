@@ -115,6 +115,14 @@ async function run() {
       contents: `
  import {createWatch} from './src/browser/watch.js';
  let step,size;
+ // Warm the shared WASM sessions before opening the stream. This
+ // disposable watcher owns all temporary trackers, clocks and room state.
+ export async function warm(items){
+   const sample=document.createElement('canvas');
+   sample.width=320;sample.height=180;
+   const prime=await createWatch(320,180,{items});
+   await prime(sample,0);
+ }
  export async function consume({data,at,reset,items,adaptive}){
  const img=await createImageBitmap(await (await fetch('data:image/jpeg;base64,'+data)).blob());
  try{
@@ -140,6 +148,8 @@ async function run() {
   process.on('SIGINT', finish);
   await withApp(async ({ page }) => {
     await page.addScriptTag({ content: bundle.outputFiles[0].text });
+    await page.evaluate((items) => window.LocalWatch.warm(items), !!v.items);
+    if (stop) return;
     const start = performance.now(),
       elapsed = () => (performance.now() - start) / 1000;
     let reconnects = 0,

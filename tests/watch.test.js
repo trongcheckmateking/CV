@@ -128,3 +128,17 @@ test('evaluation retains duplicates, early and late alarms, counts negative clip
   );
   assert.deepEqual([m.tp, m.fn, m.fp, m.negative, m.p95], [1, 1, 5, 1, 0]);
 });
+
+test('a fast descent retains the unique cue ID, never transfers it to a replacement', () => {
+  for (const id of [3, 4]) {
+    const s = new SceneDescent({ bias: 5, trees: [] }, 0.93);
+    const p = { id: 3, body: body(0.5, 0.6, 1) },
+      events = [];
+    for (const t of [0, 0.2]) s.combine(t, [p], events, move(0.5), 1);
+    const q = { id, body: body(0.5, id === 3 ? 0.94 : 0.6, 1) };
+    s.combine(0.4, [q], events, {}, 1);
+    assert.equal(events.length, 1);
+    assert.equal(events[0].id, id === 3 ? 3 : undefined);
+    assert.equal(q.alert, id === 3 ? 0.4 : undefined);
+  }
+});

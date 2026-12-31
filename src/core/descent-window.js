@@ -69,6 +69,14 @@ export function descentScore(features, model) {
 
 // The foreground is scene-level evidence. Never use it to pick between people.
 // Cooldown only reconciles this auxiliary cue with nearby pose detections.
+function matchMotion(people, { x, y }) {
+  const local = people.filter((p) => Math.abs(p.body.x - x) < 0.35);
+  const p = local[0];
+  return {
+    ambiguous: local.length > 1,
+    person: p && Math.hypot(p.body.x - x, p.body.y - y) < 1.6 * p.body.length ? p : null,
+  };
+}
 export class SceneDescent {
   window = new DescentWindow();
   seen = -Infinity;
@@ -94,15 +102,26 @@ export class SceneDescent {
       t - this.seen <= 1.6 &&
       latest.x / aspect >= 0.13 &&
       latest.x / aspect <= 0.87
-    )
-      this.pending = { t, ...latest, score: confidence };
+    ) {
+      const match = matchMotion(people, latest);
+      this.pending = {
+        t,
+        ...latest,
+        score: confidence,
+        candidate: match.ambiguous ? undefined : match.person?.id,
+      };
+    }
     if (!pending || t - pending.t > 0.45) return;
-    const { x, y, score } = pending;
+    const { x, score } = pending;
     if (this.last && t - this.last.t < 3 && Math.abs(this.last.x - x) < 0.45) return;
-    const local = people.filter((p) => Math.abs(p.body.x - x) < 0.35);
-    if (local.length > 1) return;
-    const p = local[0];
-    const near = p && Math.hypot(p.body.x - x, p.body.y - y) < 1.6 * p.body.length ? p : null;
+    // The torso can move well past the old centroid in one frame. Reuse
+    // a unique match at the cue only if that ID is still alone in the column.
+    const { ambiguous, person } = matchMotion(people, pending);
+    if (ambiguous) return;
+    const continuing = people.find(
+      (p) => p.id === pending.candidate && Math.abs(p.body.x - x) < 0.35,
+    );
+    const near = continuing ?? (pending.candidate == null ? person : null);
     if (near && t - near.alert < 3) return;
     if (near) near.alert = t;
     const id = near?.id;

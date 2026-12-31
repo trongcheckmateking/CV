@@ -1,0 +1,356 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'"
+    />
+    <title>SafeVision 0.16 · Kiểm tra báo nhầm</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: #f3f7f7;
+        color: #163044;
+        font:
+          16px/1.5 system-ui,
+          sans-serif;
+      }
+      main {
+        max-width: 1020px;
+        margin: auto;
+        padding: 24px;
+      }
+      header,
+      .line {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        justify-content: space-between;
+        flex-wrap: wrap;
+      }
+      header {
+        padding-bottom: 12px;
+        border-bottom: 1px solid #bed2d2;
+      }
+      header strong {
+        font-size: 22px;
+        letter-spacing: -0.8px;
+      }
+      b,
+      header span {
+        color: #00665d;
+      }
+      h1,
+      h2,
+      p {
+        margin: 0;
+      }
+      h1 {
+        font-size: clamp(26px, 4vw, 38px);
+        line-height: 1.18;
+        letter-spacing: -0.04em;
+        margin: 22px 0 10px;
+      }
+      h2 {
+        font-size: 20px;
+        letter-spacing: -0.02em;
+      }
+      p,
+      small,
+      footer {
+        color: #435d6e;
+      }
+      .grid,
+      .filters {
+        display: grid;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 16px;
+        margin: 16px 0;
+      }
+      .filters {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        margin: 20px 0;
+      }
+      label {
+        font-size: 14px;
+        font-weight: 650;
+      }
+      select {
+        font: inherit;
+        font-weight: 500;
+        width: 100%;
+        color: inherit;
+        background: white;
+        border: 1px solid #92adb7;
+        border-radius: 8px;
+        padding: 11px 5px;
+        margin-top: 5px;
+      }
+      article,
+      section {
+        padding: 20px;
+        border: 1px solid #d3e1e3;
+        background: white;
+        border-radius: 14px;
+      }
+      .line {
+        font-size: 15px;
+        margin: 11px 0 2px;
+      }
+      .line strong {
+        font-size: 19px;
+        color: #00665d;
+      }
+      .line strong.bad {
+        color: #9a4714;
+      }
+      meter {
+        display: block;
+        width: 100%;
+        height: 12px;
+        border: 0;
+        accent-color: #00786c;
+      }
+      meter::-webkit-meter-bar {
+        border: 0;
+        background: #e5eef1;
+      }
+      meter::-webkit-meter-optimum-value {
+        background: #00786c;
+      }
+      meter.bad::-webkit-meter-optimum-value {
+        background: #b9581c;
+      }
+      meter::-moz-meter-bar {
+        background: #00786c;
+      }
+      meter.bad::-moz-meter-bar {
+        background: #b9581c;
+      }
+      small,
+      footer {
+        display: block;
+        font-size: 14px;
+        margin-top: 12px;
+      }
+      #note {
+        background: #dff1eb;
+        color: #154c47;
+        border-left: 3px solid #00786c;
+        padding: 11px 14px;
+      }
+      section {
+        margin-top: 16px;
+      }
+      section p {
+        font-size: 15px;
+        margin: 6px 0;
+      }
+      table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 15px;
+      }
+      td,
+      th {
+        text-align: right;
+        border-bottom: 1px solid #dce6e7;
+        padding: 8px 5px;
+      }
+      th:first-child {
+        text-align: left;
+      }
+      thead {
+        color: #435d6e;
+      }
+      @media (max-width: 720px) {
+        main {
+          padding: 15px;
+        }
+        .grid,
+        .filters {
+          grid-template-columns: 1fr;
+          gap: 10px;
+        }
+        article,
+        section {
+          padding: 14px;
+        }
+        header span,
+        small,
+        footer,
+        table {
+          font-size: 13px;
+        }
+        td,
+        th {
+          padding: 7px 2px;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <header>
+        <strong>SafeVision <b>0.16</b></strong
+        ><span>UP-Fall · 5 mẫu/giây</span>
+      </header>
+      <h1>Đi sát mép ảnh có gây báo nhầm?</h1>
+      <p>
+        Đổi nhóm video để so sánh hai góc quay của cùng hành động. Thử tắt từng bước ở mục cấu hình
+        để xem tác dụng của bộ lọc.
+      </p>
+      <div class="filters">
+        <label
+          >Nhóm video<select id="set">
+            <option>Đã biết · 264 cặp</option>
+            <option>Giữ riêng · 18 cặp</option>
+            <optgroup label="Các nhóm trong 264 cặp">
+              <option>Lần 1 · 134 cặp</option>
+              <option>Ngã ngửa và đi bộ · 24 cặp</option>
+              <option>Ngã ngửa và đi bộ · 23 cặp</option>
+              <option>Đối chứng 0.15 · 36 cặp</option>
+              <option>Ghế và sinh hoạt · 36 cặp</option>
+              <option>Ghế và sinh hoạt · 35 cặp</option>
+            </optgroup>
+          </select></label
+        >
+        <label
+          >Cấu hình<select id="mode">
+            <option>0.15 · Đối chứng</option>
+            <option>Chỉ lọc đi sát mép</option>
+            <option>Chỉ tách người</option>
+            <option selected>0.16 · Đầy đủ</option>
+          </select></label
+        >
+        <label
+          >Cách tính ca ngã<select id="metric">
+            <option>Trong nhãn gốc</option>
+            <option>Sớm 0,2 tới muộn 1,5 giây</option>
+            <option>Trong toàn video</option>
+          </select></label
+        >
+      </div>
+      <div aria-live="polite">
+        <p id="note"></p>
+        <div class="grid" id="cards"></div>
+        <small
+          >Số trong ngoặc là mức thay đổi so với 0.15. Đi bộ và nhặt đồ là các phần của nhóm sinh
+          hoạt. Mốc thừa tính sau khi ghép trong cửa sổ mở rộng, trước khi gộp thẻ.</small
+        >
+      </div>
+      <section>
+        <h2>Hai người cùng ngã</h2>
+        <p>
+          Kiểm tra riêng bằng chuỗi tư thế mô phỏng ở 3, 5 và 8 mẫu/giây. Một lượt đạt khi đúng
+          người, đúng loại và đúng thời điểm cho tất cả các báo dự kiến.
+        </p>
+        <table>
+          <thead>
+            <tr>
+              <th scope="col">Tình huống</th>
+              <th scope="col">0.15</th>
+              <th scope="col">0.16</th>
+            </tr>
+          </thead>
+          <tbody id="pairs"></tbody>
+        </table>
+        <small
+          >Đây là phép thử logic sau khi có tư thế. Kết quả trên video có thể thấp hơn nếu mô hình
+          không nhìn thấy cả hai người.</small
+        >
+      </section>
+      <footer>
+        Đề cương 8473ce6 · Khóa luật 9d8484e. Các lần quay lặp lại người và phòng. Ứng dụng hỗ trợ
+        xem lại video và vẫn có thể bỏ sót sự kiện.
+      </footer>
+    </main>
+    <script>
+      const { sets, simulation } = '__COUNTS__';
+      const el = (id) => document.getElementById(id);
+      const notes = [
+        'Nhóm phát triển gồm 113 ca ngã và 151 cảnh sinh hoạt mỗi góc. Trong đó có 35 cảnh đi bộ.',
+        'Kiểm tra sau khóa trên 10 lần ngã ngửa và 8 cảnh đi bộ mỗi góc. Cả hai bản cho kết quả giống nhau.',
+        'Góc 2 từng báo nhầm khi S14 đi bộ và khi nhặt đồ. Chỉ cảnh đi bộ được lọc ở bản đầy đủ.',
+        'Lần 2 gồm 12 lần ngã ngửa và 12 cảnh đi bộ mỗi góc.',
+        'Lần 3 gồm 12 lần ngã ngửa và 11 cảnh đi bộ. Kiểm tra cảnh S17 đi sát mép ở góc 2.',
+        'Ba ca ngã ở góc 2 tìm lại từ bản 0.15 đều được giữ.',
+        'Lần 2 gồm 12 ca ngã từ ghế và 24 cảnh sinh hoạt mỗi góc.',
+        'Lần 3 gồm 12 ca ngã từ ghế và 23 cảnh sinh hoạt mỗi góc.',
+      ];
+      function render() {
+        const [s, k, m] = ['set', 'mode', 'metric'].map((id) => el(id).selectedIndex);
+        el('note').textContent = notes[s];
+        el('cards').innerHTML = sets[s][k]
+          .map((a, i) => {
+            function metric(key, label) {
+              const col = key === 'falls' ? m : 0,
+                cls = key === 'falls' ? '' : 'bad',
+                n = a[key].at(-1),
+                v = a[key][col],
+                delta = v - sets[s][0][i][key][col];
+              if (!n) return '';
+              return (
+                '<div class="line">' +
+                label +
+                '<strong class="' +
+                cls +
+                '">' +
+                v +
+                ' / ' +
+                n +
+                (delta ? ' (' + (delta > 0 ? '+' : '') + delta + ')' : '') +
+                '</strong></div><meter aria-label="' +
+                label +
+                '" max="' +
+                n +
+                '" value="' +
+                v +
+                '" class="' +
+                cls +
+                '"></meter>'
+              );
+            }
+            return (
+              '<article><h2>Camera ' +
+              (i + 1) +
+              '</h2>' +
+              metric('falls', 'Ngã có báo') +
+              metric('daily', 'Sinh hoạt bị báo nhầm') +
+              metric('walk', 'Đi bộ bị báo nhầm') +
+              metric('pickup', 'Nhặt đồ bị báo nhầm') +
+              '<small>' +
+              a.extra +
+              ' mốc thừa</small></article>'
+            );
+          })
+          .join('');
+      }
+      el('pairs').innerHTML = ['together', 'staggered', 'single']
+        .map((key, i) => {
+          const r = simulation[key];
+          return (
+            '<tr><th scope="row">' +
+            ['Hai báo cùng lúc', 'Hai báo lệch một mẫu', 'Chỉ một người ngã'][i] +
+            '</th><td>' +
+            r.before +
+            '/' +
+            r.runs +
+            '</td><td><b>' +
+            r.after +
+            '/' +
+            r.runs +
+            '</b></td></tr>'
+          );
+        })
+        .join('');
+      document.querySelectorAll('select').forEach((q) => q.addEventListener('change', render));
+      render();
+    </script>
+  </body>
+</html>

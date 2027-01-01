@@ -47,3 +47,9 @@ recordings/
 !assets/fall-wide.mp4
 !assets/fall-oblique.mp4
 !assets/fall-company.mp4
+
+# Public aggregate metrics and benchmark annotations only.
+!reports/RC2-UP-Fall.csv
+!reports/RC2-Canh-ghep.csv
+!reports/RC2-Nguong.csv
+!reports/RC2-Toc-do.csv

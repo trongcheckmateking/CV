@@ -8,7 +8,7 @@ import { Watch, descentThreshold } from '../src/core/watch.js';
 import { DescentWindow } from '../src/core/descent-window.js';
 
 export const hit = (l, t) => !!l.fall && t >= l.interval.start && t <= l.interval.end;
-function archive(part) {
+export function archive(part) {
   const clips = new Map();
   for (const group of [...known, 'third', 'margin'])
     records(group, (l, rows) => {
@@ -63,7 +63,7 @@ function report(clips) {
     );
   }
 }
-function replay(clips, threshold) {
+export function replay(clips, threshold) {
   return clips.map((c) => {
     function detect(aux) {
       const w = new Watch({ aspect: 1, threshold });
@@ -97,7 +97,7 @@ if (import.meta.main && mode === 'dev') {
 }
 if (import.meta.main && mode === 'test') report(replay(archive('test'), descentThreshold));
 
-function fresh() {
+export function fresh() {
   const clips = [];
   for (const subject of [15, 16, 17])
     for (const activity of [1, 2, 4, 7, 11])
@@ -113,13 +113,47 @@ function fresh() {
       }
   return clips;
 }
-if (import.meta.main && mode === 'prepare') for (const c of fresh()) encodeFrames(c.files, c.id);
+// A clean checkout can use the published manifest without the archived
+// pose traces. Read the labels only. Predictions never enter the browser.
+function studyInputs(set) {
+  if (!['fresh', 'pixels'].includes(set)) throw Error('Chọn fresh hoặc pixels.');
+  const file = 'reports/RC2-UP-Fall.csv';
+  if (!existsSync(file)) return set === 'fresh' ? fresh() : archive('test');
+  const list = readFileSync(file, 'utf8')
+    .trim()
+    .split(/\r?\n/)
+    .filter((s) => s.startsWith(set + ','));
+  return list.map((line) => {
+    const [, id, cam, fall, start, end] = line.split(',');
+    const m = /^up-s(15|16|17)-a(\d+)-c([12])(?:-t([23]))?$/.exec(id);
+    if (!m || m[3] !== cam) throw Error('Mã mẫu không hợp lệ.');
+    return {
+      id,
+      subject: +m[1],
+      activity: +m[2],
+      trial: +(m[4] || 1),
+      camera: +cam,
+      fall: !!+fall,
+      interval: +fall ? { start: +start, end: +end } : null,
+    };
+  });
+}
+if (import.meta.main && mode === 'prepare') {
+  if (!args.length) for (const c of fresh()) encodeFrames(c.files, c.id);
+  else
+    for (const c of studyInputs(args[0])) {
+      const raw = pairInputs(c.subject, c.activity, c.trial)[c.camera - 1];
+      if (c.id !== raw.id || JSON.stringify(raw.interval) !== JSON.stringify(c.interval))
+        throw Error('Nhãn đã thay đổi ' + c.id);
+      encodeFrames(raw.files, c.id);
+    }
+}
 
 if (import.meta.main && (mode === 'fresh' || mode === 'pixels')) {
   const [part = 1, total = 1] = args.map(Number);
   if (!Number.isInteger(total) || !Number.isInteger(part) || part < 1 || part > total)
     throw Error('Sai phần');
-  const clips = mode === 'fresh' ? fresh() : archive('test');
+  const clips = studyInputs(mode);
   const { outputFiles } = await build({
     stdin: {
       resolveDir: process.cwd(),
@@ -157,7 +191,7 @@ if (import.meta.main && (mode === 'fresh' || mode === 'pixels')) {
 }
 if (import.meta.main && mode === 'report') {
   const [set, ...files] = args;
-  const expected = set === 'fresh' ? fresh() : archive('test');
+  const expected = studyInputs(set);
   const results = files.flatMap((f) =>
     readFileSync(f, 'utf8')
       .split('\n')
@@ -170,5 +204,10 @@ if (import.meta.main && mode === 'report') {
     expected.some((c) => !results.some((r) => r.id === c.id))
   )
     throw Error('Thiếu kết quả hoặc trùng mẫu.');
-  report(results);
+  report(
+    expected.map((c) => {
+      const { rc1, rc2 } = results.find((r) => r.id === c.id);
+      return { ...c, rc1, rc2 };
+    }),
+  );
 }

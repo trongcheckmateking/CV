@@ -30,6 +30,7 @@ export function setupWatch(pauseReview) {
     'liveCam',
     'extraCrops',
     'dynamicRate',
+    'lowLight',
     'watchItems',
     'drawRest',
     'noRest',
@@ -125,12 +126,19 @@ export function setupWatch(pauseReview) {
       kind: event.kind,
       id: event.id,
       source: event.source,
+      reason: event.reason,
+      evidence: event.evidence,
       item: event.item,
       rest: event.rest,
     });
     if (log.length > 200) log.shift();
     const item = document.createElement('li');
     item.textContent = time(event.at) + ' · ' + message;
+    if (event.reason) {
+      const why = document.createElement('div');
+      why.textContent = event.reason;
+      item.append(why);
+    }
     const warn = ['fall', 'still', 'lost', 'carry', 'signal'].includes(event.kind);
     item.classList.toggle('warn', warn);
     $('liveLog').prepend(item);
@@ -261,6 +269,7 @@ export function setupWatch(pauseReview) {
         tiles,
         rest,
         adaptive,
+        lowLight: $('lowLight').checked,
         profile: $('liveMode').value,
       });
       if (stop) return;
@@ -302,6 +311,8 @@ export function setupWatch(pauseReview) {
         used = row.profile;
         frames++;
         stats.frames = frames;
+        stats.lowLight = $('lowLight').checked;
+        if (row.parallelCrop) stats.cropWorkerRuns = (stats.cropWorkerRuns ?? 0) + 1;
         if (row.parallel !== undefined) stats.objectRuns++;
         if (row.parallel) stats.workerRuns++;
         stats.samplesPerSecond = +(

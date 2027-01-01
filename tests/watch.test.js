@@ -230,3 +230,21 @@ test('exposure is capped, preserves alpha, ignores isolated bright noise and lea
   assert.deepEqual([...img.slice(4, 8)], [45, 108, 255, 255]);
   assert.equal(exposureGain(img), 1);
 });
+
+import { poseEvidence, explainFall } from '../src/core/reasons.js';
+test('explanations use observed distances, time and inclination without raw coordinates', () => {
+  const evidence = poseEvidence([
+    { t: 0, b: body(0.44, 0.5, 1) },
+    { t: 0.4, b: body(0.42, 0.72, 0) },
+  ]);
+  assert.deepEqual(evidence, { cue: 'pose', dropPct: 22, spanMs: 400, angle: 90 });
+  assert.match(explainFall({ evidence }), /22%.*400 ms.*90°/);
+  assert.match(
+    explainFall({
+      source: 'motion',
+      evidence: { cue: 'rapid', dropPct: 25, spanMs: 600, poseVisible: false },
+    }),
+    /25%.*600 ms.*Chưa xác định/,
+  );
+  assert.equal(explainFall({ detail: 'Hạ thấp.' }), 'Hạ thấp.');
+});

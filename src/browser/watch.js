@@ -117,6 +117,7 @@ export async function createWatch(
           kind: 'fall',
           at: t,
           id: e.person,
+          detail: e.detail,
           rest: undefined,
         }));
       const result = state.finish(t, people, events, objects ? await objects : []);

@@ -23,6 +23,7 @@ await withApp(async ({ page: p }) => {
   await p.mouse.up();
   assert.ok(await p.isVisible('#noRest'));
   await p.check('#watchItems');
+  await p.check('#lowLight');
   await p.click('#liveRun');
   await p.waitForFunction(
     () => document.querySelector('#liveBadge').textContent === 'Hoàn tất',
@@ -36,6 +37,11 @@ await withApp(async ({ page: p }) => {
   const data = JSON.parse(await readFile(await (await download).path()));
   assert.equal(data.version, '1.0 RC2');
   assert.equal(data.stats.frames, 25);
+  assert.equal(data.stats.lowLight, true);
+  const fall = data.events.find((e) => e.kind === 'fall');
+  assert.ok(fall?.reason?.length > 10);
+  assert.ok((await p.innerText('#liveLog')).includes(fall.reason));
+  assert.ok(!('x' in fall) && !('y' in fall));
   assert.equal(data.stats.workerRuns, 25);
   assert.equal(data.stats.objectRuns, 25);
   assert.ok(data.stats.samplesPerSecond > 0);

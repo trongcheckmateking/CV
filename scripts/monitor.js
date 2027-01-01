@@ -98,6 +98,8 @@ async function run() {
       file: { type: 'string' },
       seconds: { type: 'string' },
       items: { type: 'boolean' },
+      'low-light': { type: 'boolean' },
+      sequence: { type: 'boolean' },
       telegram: { type: 'boolean' },
       fixed: { type: 'boolean' },
       loop: { type: 'boolean' },
@@ -123,14 +125,14 @@ async function run() {
    const prime=await createWatch(320,180,{items,adaptive});
    await prime(sample,0);
  }
- export async function consume({data,at,clock,reset,items,adaptive}){
+ export async function consume({data,at,clock,reset,items,adaptive,lowLight,profile}){
  const jpeg=Uint8Array.fromBase64?Uint8Array.fromBase64(data):Uint8Array.from(atob(data),c=>c.charCodeAt(0));
  const img=await createImageBitmap(new Blob([jpeg],{type:'image/jpeg'}));
  try{
  const key=img.width+'x'+img.height;
- if(reset||key!==size){step=await createWatch(img.width,img.height,{items,adaptive});size=key}
+ if(reset||key!==size){step=await createWatch(img.width,img.height,{items,adaptive,lowLight,profile});size=key}
  const q=await step(img,at,clock);
- return q?{parallel:q.parallel,parallelCrop:q.parallelCrop,passes:q.passes,events:q.events.map(({kind,id,item,source})=>({kind,id,item,source}))}:null;
+ return q?{parallel:q.parallel,parallelCrop:q.parallelCrop,passes:q.passes,events:q.events.map(({kind,id,item,source,reason,evidence})=>({kind,id,item,source,reason,evidence}))}:null;
  }finally{img.close()}
  }`,
     },
@@ -280,6 +282,8 @@ async function run() {
             reset,
             items: !!v.items,
             adaptive: !v.fixed,
+            lowLight: !!v['low-light'],
+            profile: v.sequence ? 'sequence' : 'auto',
           });
           reset = false;
           if (!result) {
@@ -303,6 +307,8 @@ async function run() {
               id: event.id,
               item: event.item,
               source: event.source,
+              reason: event.reason,
+              evidence: event.evidence,
               at: +sample.at.toFixed(2),
             });
             send?.(event);

@@ -1,3 +1,4 @@
+import { poseEvidence, explainFall } from './reasons.js';
 import { Tracks, features, uniqueBodies, score } from './sequence.js';
 import model from './sequence-model.json' with { type: 'json' };
 import { SceneDescent } from './descent-window.js';
@@ -125,10 +126,12 @@ export class Watch {
           x: b.x / this.aspect,
           rest: p.rest,
           score: p.score,
+          evidence: poseEvidence(p.hist),
         });
       }
     }
     if (classify && observation) this.scene.combine(t, people, events, observation, this.aspect);
+    for (const e of events) if (e.kind === 'fall') e.reason = explainFall(e);
     this.follow.step(t, people, events);
     const items = this.items?.push(t, boxes);
     for (const e of items?.events ?? [])

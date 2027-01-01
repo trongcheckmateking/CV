@@ -152,3 +152,21 @@ export class Cadence {
     return true;
   }
 }
+
+// The full image is always evaluated. In dual adaptive mode reserve repeated
+// crop passes for missing people, with a periodic search for new arrivals.
+export class TileSchedule {
+  last = -Infinity;
+  many = -Infinity;
+  observe(clock, people, boxes) {
+    if (people.length > 1 || boxes.filter((b) => b.id === 0 && b.confidence >= 0.35).length > 1)
+      this.many = clock;
+  }
+  due(clock, found, budget) {
+    if (found >= 2) return false;
+    const period = found === 0 || clock - this.many < 1.6 ? 0.25 : 0.625;
+    if (budget && clock - this.last < period - 1e-6) return false;
+    this.last = clock;
+    return true;
+  }
+}

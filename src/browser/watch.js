@@ -4,7 +4,7 @@ import { openYOLOX } from './yolox.js';
 import { torsoColor } from './appearance.js';
 import { posture } from '../core/posture.js';
 import { crops } from '../core/sequence.js';
-import { Watch, Cadence } from '../core/watch.js';
+import { Watch, Cadence, TileSchedule } from '../core/watch.js';
 function surface(w, h) {
   const canvas = document.createElement('canvas');
   canvas.width = w;
@@ -25,7 +25,8 @@ export async function createWatch(
     detector = items ? await openYOLOX() : null;
   const raw = surface(W, H),
     small = surface(48, 32),
-    cadence = new Cadence();
+    cadence = new Cadence(),
+    schedule = new TileSchedule();
   const regions = tiles ? crops(W, H).map((r) => ({ ...r, ctx: surface(r.width, H) })) : [];
   let prev, current, tracked;
   const classic = profile === 'classic' || (profile === 'auto' && aspect < 1.36);
@@ -68,7 +69,7 @@ export async function createWatch(
       )
       .filter(Boolean);
   }
-  return async (source, t) => {
+  return async (source, t, clock = t) => {
     raw.drawImage(source, 0, 0, W, H);
     small.drawImage(raw.canvas, 0, 0, 48, 32);
     const img = small.getImageData(0, 0, 48, 32).data;
@@ -84,7 +85,10 @@ export async function createWatch(
           n++;
     const motion = !prev || n >= 8;
     prev = img;
-    if (!cadence.due(t, motion, adaptive, classic ? 4 : 2)) return;
+    if (!cadence.due(clock, motion, adaptive, classic ? 4 : 2)) return;
+    // Start YOLOX before synchronous pose inference. Always settle both jobs.
+    const objects = detector?.(raw.canvas);
+    objects?.catch(() => {});
     if (classic) {
       current = { at: t, canvas: raw.canvas };
       await iterator.next();
@@ -97,14 +101,21 @@ export async function createWatch(
           id: e.person,
           rest: undefined,
         }));
-      const result = state.finish(t, people, events, detector ? await detector(raw.canvas) : []);
-      if (result.events.length || state.follow.states.size) cadence.until = t + 1.5;
-      return { ...result, t, rate: cadence.rate, aspect, profile: 'classic' };
+      const result = state.finish(t, people, events, objects ? await objects : []);
+      if (result.events.length || state.follow.states.size) cadence.until = clock + 1.5;
+      return {
+        ...result,
+        parallel: detector?.parallel,
+        t,
+        rate: cadence.rate,
+        aspect,
+        profile: 'classic',
+      };
     }
     const full = read(raw),
       extra = [];
     let passes = 1;
-    if (full.length < 2)
+    if (schedule.due(clock, full.length, adaptive && items))
       for (const { ctx, x, width } of regions) {
         ctx.drawImage(raw.canvas, x, 0, width, H, 0, 0, width, H);
         extra.push(...read(ctx, x));
@@ -114,8 +125,18 @@ export async function createWatch(
     for (const b of all) if (b.length < 1) b.color = torsoColor(raw, b);
     const observation = observe();
     inspect?.(t, all);
-    const result = state.step(t, all, detector ? await detector(raw.canvas) : [], observation);
-    if (result.events.length || state.follow.states.size) cadence.until = t + 1.5;
-    return { ...result, t, passes, profile: 'sequence', rate: cadence.rate, aspect };
+    const boxes = objects ? await objects : [];
+    const result = state.step(t, all, boxes, observation);
+    schedule.observe(clock, result.people, boxes);
+    if (result.events.length || state.follow.states.size) cadence.until = clock + 1.5;
+    return {
+      ...result,
+      parallel: detector?.parallel,
+      t,
+      passes,
+      profile: 'sequence',
+      rate: cadence.rate,
+      aspect,
+    };
   };
 }

@@ -160,3 +160,23 @@ test('wide scene motion never joins alerts across two tracks even after one disa
     [4, 7],
   );
 });
+
+import { TileSchedule } from '../src/core/watch.js';
+test('dual mode probes for new arrivals and increases crop frequency for gaps and multiple people', () => {
+  const s = new TileSchedule();
+  assert.equal(s.due(0, 1, true), true);
+  assert.equal(s.due(0.5, 1, true), false);
+  assert.equal(s.due(0.625, 1, true), true);
+  assert.equal(s.due(0.75, 0, true), false);
+  assert.equal(s.due(0.875, 0, true), true);
+  s.observe(
+    1,
+    [],
+    [0, 1].map(() => ({ id: 0, confidence: 0.9 })),
+  );
+  assert.equal(s.due(1.125, 1, true), true);
+  assert.equal(s.due(1.25, 1, false), true);
+  assert.equal(s.due(1.5, 2, false), false);
+  assert.equal(s.due(3, 1, true), true);
+  assert.equal(s.due(3.25, 1, true), false);
+});

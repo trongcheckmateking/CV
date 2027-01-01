@@ -142,3 +142,21 @@ test('a fast descent retains the unique cue ID, never transfers it to a replacem
     assert.equal(q.alert, id === 3 ? 0.4 : undefined);
   }
 });
+
+test('wide scene motion never joins alerts across two tracks even after one disappears', () => {
+  const s = new SceneDescent({ bias: 5, trees: [] }, 0.93);
+  const people = [
+    { id: 4, body: body(0.5, 0.6, 1) },
+    { id: 7, body: body(1.5, 0.6, 1) },
+  ];
+  const events = [];
+  for (const t of [0, 0.2, 0.4, 0.6])
+    s.combine(t, t < 0.4 ? people : people.slice(0, 1), events, move(0.5), 2);
+  assert.deepEqual(events, []);
+  events.push({ id: 4, kind: 'fall', x: 0.25 }, { id: 7, kind: 'fall', x: 0.75 });
+  s.combine(0.8, people, events, move(1), 2);
+  assert.deepEqual(
+    events.map((e) => e.id),
+    [4, 7],
+  );
+});

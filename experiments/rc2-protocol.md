@@ -16,3 +16,7 @@ So sánh bổ sung từ điểm ảnh trên chính 124 clip cũ. Cả hai phép 
 ## Sửa trùng trước khi mở tập lần quay bổ sung
 
 Tại `482245a`, trên 124 chuỗi lưu trữ đã biết khớp 52/54 nhưng có 5 mốc thừa. Một ca được báo ở cấp cảnh rồi cùng người được báo lại bằng tư thế. Khi xác nhận muộn một mẫu, dùng lại mã duy nhất gần chuyển động ở thời điểm đầu nếu mã đó vẫn hiện diện một mình trong dải ngang. Không gán cho mã mới thay thế. Không chỉnh cây, ngưỡng hoặc cách chấm. Sau sửa còn 4 mốc thừa, vẫn khớp 52/54. Nhóm phát triển không đổi tổng số ca đúng và mốc thừa. Tập 124 đã dùng để sửa lỗi. Dùng bản đã sửa cho 30 cặp dự kiến, chưa xem dự đoán của các cặp này.
+
+## Kiểm tra cảnh rộng
+
+Khi chạy 32 cảnh ghép, bản `eea24da` có thêm hai mốc không khớp. Trong cảnh rộng (tỷ lệ từ 1,36), ngừng bổ sung tín hiệu toàn cảnh trong cửa sổ 1,6 giây có nhiều người cùng hiện diện. Từng mã vẫn được chấm bằng tư thế. Đây là sửa lỗi sau quan sát cảnh ghép. Các video đơn UP-Fall có tỷ lệ 1,0 nên không đi qua điều kiện này. Không thay đổi mô hình và giao thức đã khóa cho tập bổ sung.

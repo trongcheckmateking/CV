@@ -80,6 +80,7 @@ function matchMotion(people, { x, y }) {
 export class SceneDescent {
   window = new DescentWindow();
   seen = -Infinity;
+  crowded = -Infinity;
   constructor(model, threshold) {
     this.model = model;
     this.threshold = threshold;
@@ -87,6 +88,13 @@ export class SceneDescent {
   combine(t, people, events, observation, aspect) {
     const features = this.window.push(t, observation);
 
+    // In a wide view a single global motion centroid can fall between
+    // two separate tracks. Leave their independent pose alerts intact.
+    if (aspect >= 1.36 && people.length > 1) this.crowded = t;
+    if (t - this.crowded <= 1.6) {
+      this.pending = undefined;
+      return;
+    }
     if (people.length) this.seen = t;
     const pending = this.pending;
     this.pending = undefined;

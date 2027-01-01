@@ -1,0 +1,186 @@
+{
+  "platform": {
+    "cpu": "AMD EPYC 7763",
+    "cpuQuota": 4,
+    "node": "24.22.3",
+    "chromium": "156.0.8078.79",
+    "ffmpeg": "7.1.5"
+  },
+  "maskAuto": {
+    "eligible": 28,
+    "noStart": 0,
+    "seenWhileMasked": 0,
+    "same": 23,
+    "changed": 2,
+    "missing": 3,
+    "switched": 0,
+    "allThree": 17
+  },
+  "workerParity": {
+    "clip": "fall-demo",
+    "timesSeconds": [
+      0,
+      1,
+      2,
+      3,
+      4
+    ],
+    "sameOutput": 5,
+    "inlineFallback": true
+  },
+  "initialRC1Demo": [
+    {
+      "state": "stop",
+      "seconds": 4.77,
+      "observed": 4.35,
+      "frames": 40,
+      "processed": 19,
+      "dropped": 21,
+      "reconnects": 0,
+      "alarms": 1
+    },
+    {
+      "state": "stop",
+      "seconds": 4.68,
+      "observed": 4.33,
+      "frames": 40,
+      "processed": 17,
+      "dropped": 20,
+      "reconnects": 0,
+      "alarms": 1
+    },
+    {
+      "state": "stop",
+      "seconds": 4.71,
+      "observed": 4.34,
+      "frames": 40,
+      "processed": 18,
+      "dropped": 17,
+      "reconnects": 0,
+      "alarms": 1
+    }
+  ],
+  "intermediateWorkerBeforeTileSchedule": {
+    "fall-demo": {
+      "state": "stop",
+      "seconds": 5.01,
+      "observed": 4.35,
+      "frames": 40,
+      "processed": 23,
+      "dropped": 17,
+      "skipped": 0,
+      "pending": 0,
+      "posePasses": 69,
+      "objectRuns": 23,
+      "workerRuns": 23,
+      "avgMs": 203,
+      "maxDelayMs": 371,
+      "reconnects": 0,
+      "alarms": 1
+    },
+    "fall-company": {
+      "state": "stop",
+      "seconds": 4.89,
+      "observed": 4.35,
+      "frames": 40,
+      "processed": 19,
+      "dropped": 21,
+      "skipped": 0,
+      "pending": 0,
+      "posePasses": 55,
+      "objectRuns": 19,
+      "workerRuns": 19,
+      "avgMs": 251,
+      "maxDelayMs": 425,
+      "reconnects": 0,
+      "alarms": 1
+    }
+  },
+  "rtspLoopback": [
+    {
+      "state": "start",
+      "seconds": 0,
+      "observed": 0,
+      "frames": 0,
+      "processed": 0,
+      "dropped": 0,
+      "skipped": 0,
+      "pending": 0,
+      "posePasses": 0,
+      "objectRuns": 0,
+      "workerRuns": 0,
+      "avgMs": 0,
+      "maxDelayMs": 0,
+      "reconnects": 0,
+      "alarms": 0
+    },
+    {
+      "state": "disconnected",
+      "seconds": 8.84,
+      "observed": 7.25,
+      "frames": 69,
+      "processed": 41,
+      "dropped": 28,
+      "skipped": 0,
+      "pending": 0,
+      "posePasses": 123,
+      "objectRuns": 0,
+      "workerRuns": 0,
+      "avgMs": 177,
+      "maxDelayMs": 333,
+      "reconnects": 1,
+      "alarms": 2
+    },
+    {
+      "state": "watch",
+      "seconds": 11.43,
+      "observed": 7.25,
+      "frames": 79,
+      "processed": 42,
+      "dropped": 36,
+      "skipped": 0,
+      "pending": 1,
+      "posePasses": 126,
+      "objectRuns": 0,
+      "workerRuns": 0,
+      "avgMs": 177,
+      "maxDelayMs": 333,
+      "reconnects": 1,
+      "alarms": 2
+    },
+    {
+      "state": "watch",
+      "seconds": 21.67,
+      "observed": 17.35,
+      "frames": 161,
+      "processed": 96,
+      "dropped": 64,
+      "skipped": 0,
+      "pending": 1,
+      "posePasses": 288,
+      "objectRuns": 0,
+      "workerRuns": 0,
+      "avgMs": 180,
+      "maxDelayMs": 345,
+      "reconnects": 1,
+      "alarms": 4
+    },
+    {
+      "state": "stop",
+      "seconds": 24.07,
+      "observed": 19.85,
+      "frames": 180,
+      "processed": 109,
+      "dropped": 70,
+      "skipped": 0,
+      "pending": 1,
+      "posePasses": 327,
+      "objectRuns": 0,
+      "workerRuns": 0,
+      "avgMs": 180,
+      "maxDelayMs": 345,
+      "reconnects": 1,
+      "alarms": 5
+    }
+  ]
+}

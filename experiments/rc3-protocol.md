@@ -1,6 +1,6 @@
 # Kế hoạch kiểm thử SafeVision 1.0 RC3
 
-Chốt trước khi điều chỉnh bộ phát hiện. Mốc đối chiếu là RC2 `2d04cbb`. Cả hai phân tích toàn khung và hai vùng ở 5 Hz, hồ sơ Chuỗi, cùng luồng quan sát. Tính thời điểm phát thật, không lùi giờ. Mỗi đoạn có tối đa một TP trong khoảng nhãn đóng. Cảnh báo trùng hoặc ngoài khoảng là FP. Báo riêng số video sinh hoạt có cảnh báo.
+Chốt trước khi điều chỉnh bộ phát hiện. Mốc đối chiếu là RC2 `2d04cbb`. Cả hai phân tích toàn khung ở 5 Hz (thêm hai vùng nếu tỉ lệ rộng/cao từ 1,36), hồ sơ Chuỗi, cùng luồng quan sát. Tính thời điểm phát thật, không lùi giờ. Mỗi đoạn có tối đa một TP trong khoảng nhãn đóng. Cảnh báo trùng hoặc ngoài khoảng là FP. Báo riêng số video sinh hoạt có cảnh báo.
 
 1. UP-Fall `fresh` của RC2 đã được xem lỗi nên từ giờ là tập cải tiến. Mục tiêu tăng 29/34 lên ít nhất 33/34, giữ 0/24 đoạn sinh hoạt báo nhầm. Đối chiếu cả 124 video `pixels` cùng nhóm người và tập phát triển cũ. Không gộp hai góc nhìn như hai người độc lập.
 2. [Le2i / ImViA](https://www.kaggle.com/datasets/tuyenldvn/falldataset-imvia) là nguồn ngoài UP-Fall. Dùng video số 1–8 của Home_01 để phát triển. Khóa mã bằng Git trước khi xem kết quả video 1–20 của Coffee_room_01. Đây là kiểm tra phòng khác trên cả 20 khoảng ngã, đạt 95% khi có ít nhất 19 TP. Không xác minh được danh tính có trùng giữa hai phòng. Tính giây bằng (chỉ số khung hình từ 1 trừ 1) chia FPS từng tệp. Đọc hai dòng đầu Annotation_files. Lấy mẫu suốt video. Báo thêm số clip có bất kỳ cảnh báo nào. Hai nhóm này thiếu video âm riêng.

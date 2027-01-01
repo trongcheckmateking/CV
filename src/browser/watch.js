@@ -1,3 +1,4 @@
+import { exposureGain, brighten } from '../core/exposure.js';
 import { analyze, makeMotionReader } from './analyze.js';
 import { openPose } from './pose.js';
 import { openYOLOX } from './yolox.js';
@@ -14,13 +15,22 @@ function surface(w, h) {
 export async function createWatch(
   w,
   h,
-  { tiles = true, items = false, adaptive = false, rest, profile = 'auto', inspect } = {},
+  {
+    tiles = true,
+    items = false,
+    adaptive = false,
+    rest,
+    profile = 'auto',
+    lowLight = false,
+    enhanced = true,
+    inspect,
+  } = {},
 ) {
   const scale = Math.min(1, 896 / w, 768 / h);
   const W = Math.round(w * scale),
     H = Math.round(h * scale),
     aspect = W / H;
-  const state = new Watch({ aspect, items, rest, rate: adaptive ? 8 : 5 });
+  const state = new Watch({ aspect, enhanced, items, rest, rate: adaptive ? 8 : 5 });
   const net = await openPose(true),
     detector = items ? await openYOLOX() : null;
   const raw = surface(W, H),
@@ -73,6 +83,8 @@ export async function createWatch(
     raw.drawImage(source, 0, 0, W, H);
     small.drawImage(raw.canvas, 0, 0, 48, 32);
     const img = small.getImageData(0, 0, 48, 32).data;
+    const gain = lowLight ? exposureGain(img) : 1;
+    if (gain > 1) brighten(img, gain);
     let n = 0;
     if (prev)
       for (let i = 0; i < img.length; i += 4)
@@ -86,6 +98,11 @@ export async function createWatch(
     const motion = !prev || n >= 8;
     prev = img;
     if (!cadence.due(clock, motion, adaptive, classic ? 4 : 2)) return;
+    if (gain > 1) {
+      const frame = raw.getImageData(0, 0, W, H);
+      brighten(frame.data, gain);
+      raw.putImageData(frame, 0, 0);
+    }
     // Start YOLOX before synchronous pose inference. Always settle both jobs.
     const objects = detector?.(raw.canvas);
     objects?.catch(() => {});
@@ -124,7 +141,7 @@ export async function createWatch(
     const all = [...full, ...extra];
     for (const b of all) if (b.length < 1) b.color = torsoColor(raw, b);
     const observation = observe();
-    inspect?.(t, all);
+    inspect?.(t, all, observation);
     const boxes = objects ? await objects : [];
     const result = state.step(t, all, boxes, observation);
     schedule.observe(clock, result.people, boxes);

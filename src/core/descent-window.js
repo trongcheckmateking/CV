@@ -77,11 +77,73 @@ function matchMotion(people, { x, y }) {
     person: p && Math.hypot(p.body.x - x, p.body.y - y) < 1.6 * p.body.length ? p : null,
   };
 }
+// Require corroborating signals before bypassing the normal one-sample wait.
+// Coordinates and motion share use units of image height and area respectively.
+export function rapidDescent(rows, confidence, person, prior) {
+  const { t, motion: m, shape } = rows.at(-1);
+  if (!m || m.share < 0.018) return;
+  const trail = rows.filter(
+    (r) => r.motion && t - r.t <= 0.8 + 1e-6 && Math.abs(m.x - r.motion.x) < 0.28,
+  );
+  if (trail.length < 2) return;
+  const start = trail.reduce((a, b) => (a.motion.y < b.motion.y ? a : b));
+  const drop = m.y - start.motion.y,
+    edge = m.top - start.motion.top;
+  const tilt = Math.abs(shape?.angle ?? 0);
+  const pose = person?.score ?? 0;
+  const flat = person?.body.up < 0.35;
+  const local = person ?? prior;
+  const evidence = {
+    dropPct: Math.round(100 * drop),
+    spanMs: Math.round(1000 * (t - start.t)),
+    poseVisible: !!person,
+  };
+  if (drop < 0.085 || t - start.t < 0.18) return;
+  if (local && pose >= 0.65 && confidence >= 0.78 && edge >= 0.07)
+    return { ...evidence, cue: 'fusion' };
+  if (person?.body.up > 0.88 && pose < 0.4) return;
+  if (flat && pose >= 0.55 && tilt >= 40 && drop >= 0.14 && edge >= 0.1)
+    return { ...evidence, cue: 'tilt' };
+  if (
+    flat &&
+    confidence >= 0.75 &&
+    drop >= 0.15 &&
+    trail.some((r) => r.motion.top - start.motion.top >= 0.12)
+  )
+    return { ...evidence, cue: 'tilt' };
+  if (flat && confidence >= 0.55 && edge >= 0.09 && drop >= 0.14)
+    return { ...evidence, cue: 'tilt' };
+  if (local && tilt >= 42 && edge >= 0.13 && drop >= 0.15 && confidence >= 0.5)
+    return { ...evidence, cue: 'rotation' };
+  if (!person && prior && confidence >= 0.9 && drop >= 0.2 && m.share >= 0.04)
+    return { ...evidence, cue: 'gap' };
+  if (confidence >= 0.9 && edge >= 0.08 && (tilt >= 45 || (local && drop >= 0.14)))
+    return { ...evidence, cue: 'descent' };
+  if (trail.length < 3 || m.share < 0.032 || edge < 0.15 || drop < 0.19 || confidence < 0.5) return;
+  // Require smooth, compact descent if pose vanished, especially for a
+  // seated person whose torso may never have been detected.
+  const path = trail.filter((r) => r.t >= start.t);
+  if (
+    path.length < 3 ||
+    path.some(
+      (r, i) =>
+        i &&
+        (r.motion.y < path[i - 1].motion.y - 0.03 ||
+          Math.abs(r.motion.x - path[i - 1].motion.x) > 0.14),
+    )
+  )
+    return;
+  if (local || (confidence >= 0.68 && path.length >= 4 && drop >= 0.26 && edge >= 0.18))
+    return { ...evidence, cue: 'rapid' };
+}
+
 export class SceneDescent {
   window = new DescentWindow();
   seen = -Infinity;
   crowded = -Infinity;
-  constructor(model, threshold) {
+  recent = new Map();
+  constructor(model, threshold, enhanced = true) {
+    this.enhanced = enhanced;
     this.model = model;
     this.threshold = threshold;
   }
@@ -96,6 +158,10 @@ export class SceneDescent {
       return;
     }
     if (people.length) this.seen = t;
+    if (this.enhanced) {
+      for (const [id, r] of this.recent) if (t - r.t > 1.2) this.recent.delete(id);
+      for (const person of people) this.recent.set(person.id, { person, t });
+    }
     const pending = this.pending;
     this.pending = undefined;
     if (events.length) {
@@ -105,6 +171,42 @@ export class SceneDescent {
     // Allow pose to supply an ID on the next sample before raising a scene alert.
     const latest = this.window.rows.findLast((r) => r.motion)?.motion;
     const confidence = descentScore(features, this.model);
+    if (
+      this.enhanced &&
+      observation.motion &&
+      t - this.seen <= 1.6 &&
+      latest.x / aspect >= 0.13 &&
+      latest.x / aspect <= 0.87
+    ) {
+      const { ambiguous, person } = matchMotion(people, latest);
+      const nearby = [...this.recent.values()].filter(
+        (r) => r.t < t && Math.abs(r.person.body.x - latest.x) < 0.28,
+      );
+      const prior = nearby.length === 1 ? nearby[0].person : undefined;
+      const evidence = !ambiguous && rapidDescent(this.window.rows, confidence, person, prior);
+      if (
+        evidence &&
+        !(this.last && t - this.last.t < 3 && Math.abs(this.last.x - latest.x) < 0.45)
+      ) {
+        const track = person ?? prior;
+        if (track && t - track.alert < 3) return;
+        // A missing ID stays anonymous. Only this same track, if it
+        // returns, inherits the cooldown. Never silence a different ID.
+        if (track) track.alert = t;
+        this.last = { t, x: latest.x };
+        events.push({
+          kind: 'fall',
+          at: t,
+          id: person?.id,
+          x: latest.x / aspect,
+          rest: person?.rest,
+          score: confidence,
+          source: 'motion',
+          evidence,
+        });
+        return;
+      }
+    }
     if (
       confidence >= this.threshold &&
       t - this.seen <= 1.6 &&
@@ -132,6 +234,12 @@ export class SceneDescent {
     const near = continuing ?? (pending.candidate == null ? person : null);
     if (near && t - near.alert < 3) return;
     if (near) near.alert = t;
+    else if (this.enhanced && pending.candidate == null) {
+      const recent = [...this.recent.values()].filter(
+        (r) => r.t < t && Math.abs(r.person.body.x - x) < 0.28,
+      );
+      if (recent.length === 1) recent[0].person.alert = t;
+    }
     const id = near?.id;
     this.last = { t, x };
     events.push({

@@ -66,7 +66,7 @@ function report(clips) {
 export function replay(clips, threshold) {
   return clips.map((c) => {
     function detect(aux) {
-      const w = new Watch({ aspect: 1, threshold });
+      const w = new Watch({ aspect: 1, threshold, enhanced: false });
       return c.rows.flatMap((r, i) =>
         w
           .step(i / 5, r.bodies, [], aux ? r : undefined)
@@ -162,11 +162,11 @@ if (import.meta.main && (mode === 'fresh' || mode === 'pixels')) {
   import {Watch} from './src/core/watch.js';
   import {seekStable} from './src/browser/video.js';
   export async function run(){
-    const v=document.getElementById('movie'),base=new Watch({aspect:v.videoWidth/v.videoHeight});
+    const v=document.getElementById('movie'),base=new Watch({aspect:v.videoWidth/v.videoHeight,enhanced:false});
     if(v.duration!==10)throw Error('Cần video 10 giây');
     const rc1=[],rc2=[];
     const collect=(row,out)=>{for(const e of row.events)if(e.kind==='fall')out.push(e.at)};
-    const step=await createWatch(v.videoWidth,v.videoHeight,{profile:'sequence',inspect:(t,bodies)=>collect(base.step(t,bodies),rc1)});
+    const step=await createWatch(v.videoWidth,v.videoHeight,{profile:'sequence',enhanced:false,inspect:(t,bodies)=>collect(base.step(t,bodies),rc1)});
     for(let i=0;i<50;i++){
       await seekStable(v,i/5);
       collect(await step(v,i/5),rc2);

@@ -90,9 +90,16 @@ export class Watch {
   tracks = new Tracks();
   room = new Room();
   follow = new FollowUp();
-  constructor({ aspect, rest, items = false, rate = 5, threshold = descentThreshold }) {
+  constructor({
+    aspect,
+    rest,
+    items = false,
+    rate = 5,
+    enhanced = true,
+    threshold = descentThreshold,
+  }) {
     if (!(aspect > 0 && Number.isFinite(aspect))) throw Error('Sai khung hình.');
-    this.scene = new SceneDescent(descentModel, threshold);
+    this.scene = new SceneDescent(descentModel, threshold, enhanced);
     this.aspect = aspect;
     this.rest = rest;
     this.items = items ? new ItemMonitor({ rate, continuous: true }) : null;

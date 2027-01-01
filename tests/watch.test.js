@@ -180,3 +180,53 @@ test('dual mode probes for new arrivals and increases crop frequency for gaps an
   assert.equal(s.due(3, 1, true), true);
   assert.equal(s.due(3.25, 1, true), false);
 });
+test('rapid vertical motion before pose recovery emits now and keeps the prior track anonymous', () => {
+  const p = { id: 12, body: body(0.46, 0.4, 1) };
+  for (const mode of ['enabled', 'control', 'standing', 'edge', 'ambiguous', 'gap']) {
+    const s = new SceneDescent({ bias: 0.25, trees: [] }, 0.93, mode !== 'control');
+    delete p.alert;
+    const events = [];
+    for (let i = 0; i < 3; i++) {
+      const motion = {
+        x: mode === 'edge' ? 0.05 : 0.46,
+        y: 0.4 + 0.13 * i,
+        top: 0.23 + 0.11 * i,
+        share: 0.05,
+      };
+      const t = i / 5 + (mode === 'gap' && i === 2 ? 2 : 0);
+      const people =
+        mode === 'ambiguous' ? [p, { ...p, id: 7 }] : mode === 'standing' || i === 0 ? [p] : [];
+      s.combine(t, people, events, { motion }, 1);
+    }
+    if (mode !== 'enabled') {
+      assert.deepEqual(events, [], mode);
+      continue;
+    }
+    assert.equal(events.length, 1);
+    assert.equal(events[0].id, undefined);
+    assert.equal(events[0].at, 0.4);
+    assert.equal(p.alert, 0.4);
+    assert.deepEqual(events[0].evidence, {
+      cue: 'rapid',
+      dropPct: 26,
+      spanMs: 400,
+      poseVisible: false,
+    });
+    const q = { id: 13, body: body(0.49, 0.71, 0.12) };
+    const next = [{ kind: 'fall', id: 13, x: 0.49 }];
+    s.combine(0.6, [q], next, move(0.49), 1);
+    assert.equal(next[0].id, 13);
+    assert.equal(q.alert, undefined);
+  }
+});
+
+import { exposureGain, brighten } from '../src/core/exposure.js';
+test('exposure is capped, preserves alpha, ignores isolated bright noise and leaves daylight alone', () => {
+  const img = new Uint8ClampedArray(Array.from({ length: 100 }, () => [10, 24, 80, 255]).flat());
+  img.set([255, 255, 255, 255]);
+  const gain = exposureGain(img);
+  assert.equal(gain, 4.5);
+  brighten(img, gain);
+  assert.deepEqual([...img.slice(4, 8)], [45, 108, 255, 255]);
+  assert.equal(exposureGain(img), 1);
+});

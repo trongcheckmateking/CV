@@ -117,10 +117,10 @@ async function run() {
  let step,size;
  // Warm the shared WASM sessions before opening the stream. This
  // disposable watcher owns all temporary trackers, clocks and room state.
- export async function warm(items){
+ export async function warm({items,adaptive}){
    const sample=document.createElement('canvas');
    sample.width=320;sample.height=180;
-   const prime=await createWatch(320,180,{items});
+   const prime=await createWatch(320,180,{items,adaptive});
    await prime(sample,0);
  }
  export async function consume({data,at,clock,reset,items,adaptive}){
@@ -130,7 +130,7 @@ async function run() {
  const key=img.width+'x'+img.height;
  if(reset||key!==size){step=await createWatch(img.width,img.height,{items,adaptive});size=key}
  const q=await step(img,at,clock);
- return q?{parallel:q.parallel,passes:q.passes,events:q.events.map(({kind,id,item,source})=>({kind,id,item,source}))}:null;
+ return q?{parallel:q.parallel,parallelCrop:q.parallelCrop,passes:q.passes,events:q.events.map(({kind,id,item,source})=>({kind,id,item,source}))}:null;
  }finally{img.close()}
  }`,
     },
@@ -149,7 +149,10 @@ async function run() {
   process.on('SIGINT', finish);
   await withApp(async ({ page }) => {
     await page.addScriptTag({ content: bundle.outputFiles[0].text });
-    await page.evaluate((items) => window.LocalWatch.warm(items), !!v.items);
+    await page.evaluate((options) => window.LocalWatch.warm(options), {
+      items: !!v.items,
+      adaptive: !v.fixed,
+    });
     if (stop) return;
     const start = performance.now(),
       elapsed = () => (performance.now() - start) / 1000;
@@ -158,6 +161,7 @@ async function run() {
       dropped = 0,
       processed = 0,
       skipped = 0,
+      cropWorkerRuns = 0,
       posePasses = 0,
       objectRuns = 0,
       workerRuns = 0,
@@ -176,6 +180,7 @@ async function run() {
         dropped,
         skipped,
         pending: frames - processed - dropped - skipped,
+        cropWorkerRuns,
         posePasses,
         objectRuns,
         workerRuns,
@@ -283,6 +288,7 @@ async function run() {
           }
           totalMs += performance.now() - started;
           peakDelay = Math.max(peakDelay, elapsed() - sample.at);
+          if (result.parallelCrop) cropWorkerRuns++;
           posePasses =
             result.passes == null ? null : posePasses == null ? null : posePasses + result.passes;
           if (result.parallel !== undefined) objectRuns++;

@@ -42,3 +42,45 @@ async function createPose(numPoses, minPoseDetectionConfidence, minPosePresenceC
     minPosePresenceConfidence,
   });
 }
+
+import { background } from './worker.js';
+
+// This factory runs entirely inside a classic worker. Input is transferred
+// ImageData for one crop. The caller keeps its canvas for inline fallback.
+async function cropRuntime({ mp, js, wasm, model }) {
+  const url = (data, type = 'application/javascript') =>
+    URL.createObjectURL(new Blob([data], { type }));
+  const modules = [url(mp), url(js), url(wasm, 'application/wasm')];
+  try {
+    const { PoseLandmarker } = await import(modules[0]);
+    const net = await PoseLandmarker.createFromOptions(
+      { wasmLoaderPath: modules[1], wasmBinaryPath: modules[2] },
+      {
+        baseOptions: { modelAssetBuffer: model, delegate: 'CPU' },
+        runningMode: 'IMAGE',
+        numPoses: 3,
+        minPoseDetectionConfidence: 0.45,
+        minPosePresenceConfidence: 0.45,
+      },
+    );
+    return (img) => net.detect(img).landmarks;
+  } finally {
+    for (const u of modules) URL.revokeObjectURL(u);
+  }
+}
+let crop;
+export function openCrop() {
+  return (crop ??= (async () => {
+    const [mp, js, wasm, model] = await Promise.all(['mp', 'js', 'wasm', 'model'].map(unpack));
+    const run = await background({ mp, js, wasm, model }, cropRuntime);
+    let failed = false;
+    return async (img) => {
+      if (failed) return;
+      try {
+        return await run(img);
+      } catch {
+        failed = true;
+      }
+    };
+  })().catch(() => null));
+}

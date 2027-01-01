@@ -1,3 +1,4 @@
+import { background } from './worker.js';
 import { unpack } from './assets.js';
 import { size, packBGR, decodeYOLOX } from '../core/yolox.js';
 
@@ -23,79 +24,6 @@ async function runtime({ ort, ortLoader, ortWasm, yolox, width }) {
     for (const u of [lib, mjs, wasm]) URL.revokeObjectURL(u);
   }
 }
-function serve(create) {
-  let run;
-  self.onmessage = async ({ data: { id, payload } }) => {
-    try {
-      if (!run) {
-        run = await create(payload);
-        self.postMessage({ id });
-      } else {
-        const result = await run(payload);
-        self.postMessage({ id, result }, [result.buffer]);
-      }
-    } catch {
-      self.postMessage({ id, error: true });
-    }
-  };
-}
-async function background(assets) {
-  const url = URL.createObjectURL(
-    new Blob(['(' + serve.toString() + ')(' + runtime.toString() + ')'], {
-      type: 'application/javascript',
-    }),
-  );
-  let worker;
-  try {
-    worker = new Worker(url);
-  } catch (error) {
-    URL.revokeObjectURL(url);
-    throw error;
-  }
-  const pending = new Map();
-  let serial = 0,
-    failed = false;
-  function stop() {
-    failed = true;
-    worker.terminate();
-    for (const { reject, timer } of pending.values()) {
-      clearTimeout(timer);
-      reject(Error('Không chạy được YOLOX trong Worker.'));
-    }
-    pending.clear();
-  }
-  worker.onerror = (event) => {
-    event.preventDefault();
-    stop();
-  };
-  worker.onmessageerror = stop;
-  worker.onmessage = ({ data: { id, result, error } }) => {
-    if (error) return stop();
-    const p = pending.get(id);
-    if (!p) return;
-    pending.delete(id);
-    clearTimeout(p.timer);
-    p.resolve(result);
-  };
-  function request(payload) {
-    return new Promise((resolve, reject) => {
-      if (failed) return reject(Error('Worker đã dừng.'));
-      const id = serial++;
-      pending.set(id, { resolve, reject, timer: setTimeout(stop, 30000) });
-      try {
-        worker.postMessage({ id, payload }, payload.buffer ? [payload.buffer] : []);
-      } catch {
-        stop();
-      }
-    });
-  }
-  try {
-    await request(assets);
-  } finally {
-    URL.revokeObjectURL(url);
-  }
-  return request;
-}
 async function load() {
   const [ort, ortLoader, ortWasm, yolox] = await Promise.all(
     ['ort', 'ortLoader', 'ortWasm', 'yolox'].map(unpack),
@@ -113,7 +41,7 @@ export async function openYOLOX() {
 }
 export async function createYOLOX(parallel = true) {
   const assets = await load();
-  const worker = parallel ? await background(assets).catch(() => null) : null;
+  const worker = parallel ? await background(assets, runtime).catch(() => null) : null;
   const run = worker ?? (await runtime(assets));
   const view = document.createElement('canvas');
   view.width = size;

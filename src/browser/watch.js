@@ -1,6 +1,6 @@
 import { exposureGain, brighten } from '../core/exposure.js';
 import { analyze, makeMotionReader } from './analyze.js';
-import { openPose } from './pose.js';
+import { openPose, openCrop } from './pose.js';
 import { openYOLOX } from './yolox.js';
 import { torsoColor } from './appearance.js';
 import { posture } from '../core/posture.js';
@@ -40,6 +40,8 @@ export async function createWatch(
   const regions = tiles ? crops(W, H).map((r) => ({ ...r, ctx: surface(r.width, H) })) : [];
   let prev, current, tracked;
   const classic = profile === 'classic' || (profile === 'auto' && aspect < 1.36);
+  // Only wide, dual adaptive sessions allocate a second pose instance.
+  const cropper = !classic && adaptive && items && regions.length === 2 ? await openCrop() : null;
   const observe = !classic && makeMotionReader(raw.canvas, true);
   // Single-camera mode retains the original recovery, background motion
   // and knee/seat rules. Never combine IDs across the two engines.
@@ -68,10 +70,9 @@ export async function createWatch(
       },
       () => false,
     );
-  function read(ctx, x = 0) {
-    return net
-      .detect(ctx.canvas)
-      .landmarks.map((points) =>
+  function read(ctx, x = 0, landmarks = net.detect(ctx.canvas).landmarks) {
+    return landmarks
+      .map((points) =>
         posture(
           points.map((p) => ({ ...p, x: (p.x * ctx.canvas.width + x) / W })),
           aspect,
@@ -132,12 +133,18 @@ export async function createWatch(
     const full = read(raw),
       extra = [];
     let passes = 1;
-    if (schedule.due(clock, full.length, adaptive && items))
-      for (const { ctx, x, width } of regions) {
+    let parallelCrop = false;
+    if (regions.length && schedule.due(clock, full.length, adaptive && items)) {
+      const [left, right] = regions;
+      for (const { ctx, x, width } of regions)
         ctx.drawImage(raw.canvas, x, 0, width, H, 0, 0, width, H);
-        extra.push(...read(ctx, x));
-        passes++;
-      }
+      const job = cropper?.(right.ctx.getImageData(0, 0, right.width, H));
+      extra.push(...read(left.ctx, left.x));
+      const landmarks = await job;
+      parallelCrop = !!landmarks;
+      extra.push(...read(right.ctx, right.x, landmarks));
+      passes += 2;
+    }
     const all = [...full, ...extra];
     for (const b of all) if (b.length < 1) b.color = torsoColor(raw, b);
     const observation = observe();
@@ -151,6 +158,7 @@ export async function createWatch(
       parallel: detector?.parallel,
       t,
       passes,
+      parallelCrop,
       profile: 'sequence',
       rate: cadence.rate,
       aspect,

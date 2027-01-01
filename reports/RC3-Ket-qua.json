@@ -1,0 +1,450 @@
+{
+  "fresh": {
+    "rc2": {
+      "n": 58,
+      "tp": 29,
+      "fn": 5,
+      "fp": 2,
+      "negative": 0,
+      "precision": 0.935484,
+      "recall": 0.852941,
+      "f1": 0.892308,
+      "p95": 1.397962,
+      "anyFallClip": 31
+    },
+    "rc3": {
+      "n": 58,
+      "tp": 34,
+      "fn": 0,
+      "fp": 0,
+      "negative": 0,
+      "precision": 1,
+      "recall": 1,
+      "f1": 1,
+      "p95": 1.244015,
+      "anyFallClip": 34
+    },
+    "gained": 5,
+    "lost": 0
+  },
+  "fresh-c1": {
+    "rc2": {
+      "n": 29,
+      "tp": 15,
+      "fn": 2,
+      "fp": 1,
+      "negative": 0,
+      "precision": 0.9375,
+      "recall": 0.882353,
+      "f1": 0.909091,
+      "p95": 1.392882,
+      "anyFallClip": 16
+    },
+    "rc3": {
+      "n": 29,
+      "tp": 17,
+      "fn": 0,
+      "fp": 0,
+      "negative": 0,
+      "precision": 1,
+      "recall": 1,
+      "f1": 1,
+      "p95": 1.244015,
+      "anyFallClip": 17
+    },
+    "gained": 2,
+    "lost": 0
+  },
+  "fresh-c2": {
+    "rc2": {
+      "n": 29,
+      "tp": 14,
+      "fn": 3,
+      "fp": 1,
+      "negative": 0,
+      "precision": 0.933333,
+      "recall": 0.823529,
+      "f1": 0.875,
+      "p95": 1.444015,
+      "anyFallClip": 15
+    },
+    "rc3": {
+      "n": 29,
+      "tp": 17,
+      "fn": 0,
+      "fp": 0,
+      "negative": 0,
+      "precision": 1,
+      "recall": 1,
+      "f1": 1,
+      "p95": 1.397962,
+      "anyFallClip": 17
+    },
+    "gained": 3,
+    "lost": 0
+  },
+  "fresh-gap": {
+    "rc2": {
+      "n": 58,
+      "tp": 26,
+      "fn": 8,
+      "fp": 0,
+      "negative": 0,
+      "precision": 1,
+      "recall": 0.764706,
+      "f1": 0.866667,
+      "p95": 1.444015,
+      "anyFallClip": 26
+    },
+    "rc3": {
+      "n": 58,
+      "tp": 33,
+      "fn": 1,
+      "fp": 1,
+      "negative": 0,
+      "precision": 0.970588,
+      "recall": 0.970588,
+      "f1": 0.970588,
+      "p95": 1.392882,
+      "anyFallClip": 34
+    },
+    "gained": 7,
+    "lost": 0
+  },
+  "pixels": {
+    "rc2": {
+      "n": 124,
+      "tp": 50,
+      "fn": 4,
+      "fp": 1,
+      "negative": 0,
+      "precision": 0.980392,
+      "recall": 0.925926,
+      "f1": 0.952381,
+      "p95": 1.469085,
+      "anyFallClip": 51
+    },
+    "rc3": {
+      "n": 124,
+      "tp": 54,
+      "fn": 0,
+      "fp": 1,
+      "negative": 0,
+      "precision": 0.981818,
+      "recall": 1,
+      "f1": 0.990826,
+      "p95": 1.333789,
+      "anyFallClip": 54
+    },
+    "gained": 4,
+    "lost": 0
+  },
+  "pixels-c1": {
+    "rc2": {
+      "n": 62,
+      "tp": 27,
+      "fn": 0,
+      "fp": 0,
+      "negative": 0,
+      "precision": 1,
+      "recall": 1,
+      "f1": 1,
+      "p95": 1.269085,
+      "anyFallClip": 27
+    },
+    "rc3": {
+      "n": 62,
+      "tp": 27,
+      "fn": 0,
+      "fp": 0,
+      "negative": 0,
+      "precision": 1,
+      "recall": 1,
+      "f1": 1,
+      "p95": 1.269085,
+      "anyFallClip": 27
+    },
+    "gained": 0,
+    "lost": 0
+  },
+  "pixels-c2": {
+    "rc2": {
+      "n": 62,
+      "tp": 23,
+      "fn": 4,
+      "fp": 1,
+      "negative": 0,
+      "precision": 0.958333,
+      "recall": 0.851852,
+      "f1": 0.901961,
+      "p95": 1.494114,
+      "anyFallClip": 24
+    },
+    "rc3": {
+      "n": 62,
+      "tp": 27,
+      "fn": 0,
+      "fp": 1,
+      "negative": 0,
+      "precision": 0.964286,
+      "recall": 1,
+      "f1": 0.981818,
+      "p95": 1.405916,
+      "anyFallClip": 27
+    },
+    "gained": 4,
+    "lost": 0
+  },
+  "pixels-chair": {
+    "rc2": {
+      "n": 18,
+      "tp": 15,
+      "fn": 3,
+      "fp": 1,
+      "negative": 0,
+      "precision": 0.9375,
+      "recall": 0.833333,
+      "f1": 0.882353,
+      "p95": 1.533789,
+      "anyFallClip": 16
+    },
+    "rc3": {
+      "n": 18,
+      "tp": 18,
+      "fn": 0,
+      "fp": 1,
+      "negative": 0,
+      "precision": 0.947368,
+      "recall": 1,
+      "f1": 0.972973,
+      "p95": 1.494114,
+      "anyFallClip": 18
+    },
+    "gained": 3,
+    "lost": 0
+  },
+  "pixels-gap": {
+    "rc2": {
+      "n": 124,
+      "tp": 48,
+      "fn": 6,
+      "fp": 1,
+      "negative": 0,
+      "precision": 0.979592,
+      "recall": 0.888889,
+      "f1": 0.932039,
+      "p95": 1.561863,
+      "anyFallClip": 49
+    },
+    "rc3": {
+      "n": 124,
+      "tp": 53,
+      "fn": 1,
+      "fp": 1,
+      "negative": 0,
+      "precision": 0.981481,
+      "recall": 0.981481,
+      "f1": 0.981481,
+      "p95": 1.405916,
+      "anyFallClip": 53
+    },
+    "gained": 5,
+    "lost": 0
+  },
+  "dev": {
+    "rc2": {
+      "n": 182,
+      "tp": 79,
+      "fn": 1,
+      "fp": 5,
+      "negative": 3,
+      "precision": 0.940476,
+      "recall": 0.9875,
+      "f1": 0.963415,
+      "p95": 1.282523,
+      "anyFallClip": 79
+    },
+    "rc3": {
+      "n": 182,
+      "tp": 80,
+      "fn": 0,
+      "fp": 6,
+      "negative": 3,
+      "precision": 0.930233,
+      "recall": 1,
+      "f1": 0.963855,
+      "p95": 1.136685,
+      "anyFallClip": 80
+    },
+    "gained": 1,
+    "lost": 0
+  },
+  "test": {
+    "rc2": {
+      "n": 124,
+      "tp": 52,
+      "fn": 2,
+      "fp": 4,
+      "negative": 2,
+      "precision": 0.928571,
+      "recall": 0.962963,
+      "f1": 0.945455,
+      "p95": 1.389437,
+      "anyFallClip": 54
+    },
+    "rc3": {
+      "n": 124,
+      "tp": 54,
+      "fn": 0,
+      "fp": 4,
+      "negative": 2,
+      "precision": 0.931034,
+      "recall": 1,
+      "f1": 0.964286,
+      "p95": 1.300643,
+      "anyFallClip": 54
+    },
+    "gained": 2,
+    "lost": 0
+  },
+  "home": {
+    "rc2": {
+      "n": 8,
+      "tp": 4,
+      "fn": 4,
+      "fp": 4,
+      "negative": 0,
+      "precision": 0.5,
+      "recall": 0.5,
+      "f1": 0.5,
+      "p95": 0.441746,
+      "anyFallClip": 6
+    },
+    "rc3": {
+      "n": 8,
+      "tp": 8,
+      "fn": 0,
+      "fp": 0,
+      "negative": 0,
+      "precision": 1,
+      "recall": 1,
+      "f1": 1,
+      "p95": 0.641762,
+      "anyFallClip": 8
+    },
+    "gained": 4,
+    "lost": 0
+  },
+  "coffee": {
+    "rc2": {
+      "n": 20,
+      "tp": 14,
+      "fn": 6,
+      "fp": 1,
+      "negative": 0,
+      "precision": 0.933333,
+      "recall": 0.7,
+      "f1": 0.8,
+      "p95": 0.68,
+      "anyFallClip": 15
+    },
+    "rc3": {
+      "n": 20,
+      "tp": 17,
+      "fn": 3,
+      "fp": 0,
+      "negative": 0,
+      "precision": 1,
+      "recall": 0.85,
+      "f1": 0.918919,
+      "p95": 0.72,
+      "anyFallClip": 17
+    },
+    "gained": 3,
+    "lost": 0
+  },
+  "dark": {
+    "rc2": {
+      "n": 58,
+      "tp": 9,
+      "fn": 25,
+      "fp": 0,
+      "negative": 0,
+      "precision": 1,
+      "recall": 0.264706,
+      "f1": 0.418605,
+      "p95": 1.197962,
+      "anyFallClip": 9
+    },
+    "rc3": {
+      "n": 58,
+      "tp": 9,
+      "fn": 25,
+      "fp": 0,
+      "negative": 0,
+      "precision": 1,
+      "recall": 0.264706,
+      "f1": 0.418605,
+      "p95": 1.197962,
+      "anyFallClip": 9
+    },
+    "gained": 0,
+    "lost": 0
+  },
+  "boost": {
+    "rc2": {
+      "n": 58,
+      "tp": 27,
+      "fn": 7,
+      "fp": 3,
+      "negative": 0,
+      "precision": 0.9,
+      "recall": 0.794118,
+      "f1": 0.84375,
+      "p95": 1.321758,
+      "anyFallClip": 29
+    },
+    "rc3": {
+      "n": 58,
+      "tp": 32,
+      "fn": 2,
+      "fp": 2,
+      "negative": 0,
+      "precision": 0.941176,
+      "recall": 0.941176,
+      "f1": 0.941176,
+      "p95": 1.197962,
+      "anyFallClip": 33
+    },
+    "gained": 5,
+    "lost": 0
+  },
+  "home-unique": {
+    "rc2": {
+      "n": 7,
+      "tp": 3,
+      "fn": 4,
+      "fp": 3,
+      "negative": 0,
+      "precision": 0.5,
+      "recall": 0.428571,
+      "f1": 0.461538,
+      "p95": 0.441746,
+      "anyFallClip": 5
+    },
+    "rc3": {
+      "n": 7,
+      "tp": 7,
+      "fn": 0,
+      "fp": 0,
+      "negative": 0,
+      "precision": 1,
+      "recall": 1,
+      "f1": 1,
+      "p95": 0.641762,
+      "anyFallClip": 7
+    },
+    "gained": 4,
+    "lost": 0
+  }
+}

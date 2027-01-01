@@ -123,13 +123,14 @@ async function run() {
    const prime=await createWatch(320,180,{items});
    await prime(sample,0);
  }
- export async function consume({data,at,reset,items,adaptive}){
- const img=await createImageBitmap(await (await fetch('data:image/jpeg;base64,'+data)).blob());
+ export async function consume({data,at,clock,reset,items,adaptive}){
+ const jpeg=Uint8Array.fromBase64?Uint8Array.fromBase64(data):Uint8Array.from(atob(data),c=>c.charCodeAt(0));
+ const img=await createImageBitmap(new Blob([jpeg],{type:'image/jpeg'}));
  try{
  const key=img.width+'x'+img.height;
  if(reset||key!==size){step=await createWatch(img.width,img.height,{items,adaptive});size=key}
- const q=await step(img,at);
- return q?{count:q.people.length,events:q.events.map(({kind,id,item})=>({kind,id,item}))}:null;
+ const q=await step(img,at,clock);
+ return q?{parallel:q.parallel,passes:q.passes,events:q.events.map(({kind,id,item,source})=>({kind,id,item,source}))}:null;
  }finally{img.close()}
  }`,
     },
@@ -156,6 +157,12 @@ async function run() {
       frames = 0,
       dropped = 0,
       processed = 0,
+      skipped = 0,
+      posePasses = 0,
+      objectRuns = 0,
+      workerRuns = 0,
+      totalMs = 0,
+      peakDelay = 0,
       observed = 0,
       alarms = 0,
       next = 10;
@@ -167,6 +174,13 @@ async function run() {
         frames,
         processed,
         dropped,
+        skipped,
+        pending: frames - processed - dropped - skipped,
+        posePasses,
+        objectRuns,
+        workerRuns,
+        avgMs: processed ? Math.round(totalMs / processed) : 0,
+        maxDelayMs: Math.round(peakDelay * 1000),
         reconnects,
         alarms,
       });
@@ -174,6 +188,7 @@ async function run() {
     report('start');
     while (!stop && elapsed() < seconds) {
       let latest,
+        wake,
         ended = false,
         failed = false,
         reset = true,
@@ -207,10 +222,12 @@ async function run() {
       child.on('error', () => {
         failed = true;
         ended = true;
+        wake?.();
       });
       child.on('close', (code) => {
         failed ||= code !== 0;
         ended = true;
+        wake?.();
       });
       child.stdout.on(
         'data',
@@ -219,7 +236,9 @@ async function run() {
           frames++;
           received++;
           last = elapsed();
-          latest = { data: frame.toString('base64'), at: last };
+          // FFmpeg resamples at exactly 8 Hz. Pipe deliveries can arrive in bursts.
+          latest = { frame, at: last, clock: (received - 1) / 8 };
+          wake?.();
         }),
       );
       try {
@@ -229,7 +248,15 @@ async function run() {
             break;
           }
           if (!latest) {
-            await pause(20);
+            // Wake immediately on a new frame, but also check for timeout or shutdown.
+            await new Promise((resolve) => {
+              const timer = setTimeout(resolve, 100);
+              wake = () => {
+                clearTimeout(timer);
+                resolve();
+              };
+            });
+            wake = undefined;
             continue;
           }
           const sample = latest;
@@ -240,14 +267,26 @@ async function run() {
             journal({ kind: 'signal', gap: +gap.toFixed(2) });
             send?.({ kind: 'signal' });
           }
+          const started = performance.now();
           const result = await page.evaluate((s) => window.LocalWatch.consume(s), {
-            ...sample,
+            data: sample.frame.toString('base64'),
+            at: sample.at,
+            clock: sample.clock,
             reset,
             items: !!v.items,
             adaptive: !v.fixed,
           });
           reset = false;
-          if (!result) continue;
+          if (!result) {
+            skipped++;
+            continue;
+          }
+          totalMs += performance.now() - started;
+          peakDelay = Math.max(peakDelay, elapsed() - sample.at);
+          posePasses =
+            result.passes == null ? null : posePasses == null ? null : posePasses + result.passes;
+          if (result.parallel !== undefined) objectRuns++;
+          if (result.parallel) workerRuns++;
           if (gap > 0 && gap <= 0.65) observed += gap;
           previous = sample.at;
           processed++;
@@ -257,6 +296,7 @@ async function run() {
               kind: event.kind,
               id: event.id,
               item: event.item,
+              source: event.source,
               at: +sample.at.toFixed(2),
             });
             send?.(event);

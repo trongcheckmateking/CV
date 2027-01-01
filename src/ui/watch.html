@@ -39,17 +39,18 @@
         <div><small>Nhịp mục tiêu</small><strong id="liveFps">5 Hz</strong></div>
         <div><small>Thời gian nguồn</small><strong id="liveTime">0,0 s</strong></div>
       </div>
+      <p class="sub" id="liveThroughput" hidden></p>
     </div>
     <aside class="panel liveSettings">
       <h2>Thiết lập phiên</h2>
       <select id="liveMode" aria-label="Cách phân tích">
         <option value="auto">Tự chọn theo khung hình</option>
         <option value="classic">Bám sau che · 0.16</option>
-        <option value="sequence">Chuỗi tư thế · RC1</option>
+        <option value="sequence">Tư thế và chuyển động · RC2</option>
       </select>
       <p class="sub">
-        Chế độ tự chọn ưu tiên chuỗi tư thế cho cảnh rộng và bám sau che cho khung hẹp. Mỗi phiên
-        chỉ dùng một cách.
+        Chế độ tự chọn dùng RC2 cho cảnh rộng và 0.16 cho khung hẹp. Chọn RC2 để thử trên mọi tỷ lệ
+        ảnh.
       </p>
       <label><input type="checkbox" id="extraCrops" checked />Tìm thêm người trong cảnh rộng</label>
       <label><input type="checkbox" id="dynamicRate" />Tự đổi nhịp theo chuyển động</label>

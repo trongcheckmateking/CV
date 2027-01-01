@@ -64,7 +64,7 @@ function fill(token, value) {
   page = page.replace(token, () => value);
 }
 const css = await readFile('src/ui/style.css', 'utf8');
-const notes = await readFile('experiments/integrated.md', 'utf8');
+const notes = await readFile('experiments/rc2.md', 'utf8');
 const rows = notes
   .split('\n')
   .filter((s) => /^\| [01]\./.test(s))
@@ -108,7 +108,7 @@ console.log(
 
 await writeFile(
   'dist/SafeVision-1.0-results.html',
-  '<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SafeVision · Nghiệm thu 1.0 RC1</title><style>' +
+  '<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SafeVision · Nghiệm thu 1.0 RC2</title><style>' +
     css +
     '</style><main>' +
     board +

@@ -36,7 +36,7 @@ try {
       }
     });
     await page.locator('#demoBadge').waitFor({ state: 'visible' });
-    assert.equal(await page.innerText('.version'), '1.0 RC1');
+    assert.equal(await page.innerText('.version'), '1.0 RC2');
     assert.equal(await page.isChecked('#zoom'), true);
     assert.match(await analyze(), /25 mẫu/);
     assert.equal(await page.innerText('#fallCount'), '1');

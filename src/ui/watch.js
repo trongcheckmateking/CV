@@ -19,7 +19,7 @@ export function setupWatch(pauseReview) {
     mark,
     rest,
     loading = 0;
-  let cancelRequest, used;
+  let cancelRequest, used, stats;
   const note = (text) => ($('liveStatus').textContent = text);
   const badge = (text) => ($('liveBadge').textContent = text);
   const fields = [
@@ -48,10 +48,12 @@ export function setupWatch(pauseReview) {
     if (!value) $('extraCrops').disabled = $('liveMode').value === 'classic';
     $('liveRun').textContent = value ? 'Dừng' : 'Chạy thử';
     $('liveRun').disabled = value ? stop : !ready;
-    $('liveExport').disabled = !log.length;
+    $('liveExport').disabled = !log.length && !stats?.frames;
   }
   function reset() {
     log = [];
+    stats = { frames: 0, objectRuns: 0, workerRuns: 0 };
+    $('liveThroughput').hidden = true;
     $('liveLog').replaceChildren();
     $('liveFps').textContent = $('dynamicRate').checked ? '2–8 Hz' : '5 Hz';
     $('liveTime').textContent = '0,0 s';
@@ -114,10 +116,18 @@ export function setupWatch(pauseReview) {
   function record(event, notify) {
     const message =
       labels[event.kind] +
-      (event.id ? ' · #' + event.id : '') +
+      (event.source === 'motion' ? ' · Chuyển động' : '') +
+      (event.id ? ' · #' + event.id : event.kind === 'fall' ? ' · Chưa rõ mã' : '') +
       (event.item ? ' · ' + event.item : '') +
       (event.rest ? ' · Vùng nghỉ' : '');
-    log.push({ at: event.at, kind: event.kind, id: event.id, item: event.item, rest: event.rest });
+    log.push({
+      at: event.at,
+      kind: event.kind,
+      id: event.id,
+      source: event.source,
+      item: event.item,
+      rest: event.rest,
+    });
     if (log.length > 200) log.shift();
     const item = document.createElement('li');
     item.textContent = time(event.at) + ' · ' + message;
@@ -291,13 +301,32 @@ export function setupWatch(pauseReview) {
         if (!row) continue;
         used = row.profile;
         frames++;
+        stats.frames = frames;
+        if (row.parallel !== undefined) stats.objectRuns++;
+        if (row.parallel) stats.workerRuns++;
+        stats.samplesPerSecond = +(
+          (frames * 1000) /
+          Math.max(1, performance.now() - start)
+        ).toFixed(2);
+        const speed = $('liveThroughput');
+        speed.hidden = false;
+        speed.textContent =
+          'Tốc độ xử lý trung bình · ' +
+          stats.samplesPerSecond.toLocaleString('vi-VN') +
+          ' mẫu/giây' +
+          (items
+            ? ' · Cả hai mô hình trên ' +
+              stats.objectRuns +
+              ' mẫu' +
+              (row.parallel ? ' · Song song' : ' · Tuần tự')
+            : '');
         draw(row);
         $('seenNow').textContent = row.people.length + ' người';
         $('liveFrames').textContent = frames;
         $('liveTime').textContent = time(t);
         $('liveFps').textContent = row.rate + ' Hz';
         $('liveIDs').textContent =
-          (used === 'classic' ? 'Bám sau che · ' : 'Chuỗi tư thế · ') +
+          (used === 'classic' ? 'Bám sau che · ' : 'RC2 · ') +
           (row.people
             .map(
               (p) =>
@@ -375,7 +404,7 @@ export function setupWatch(pauseReview) {
   };
   $('liveExport').onclick = () => {
     const blob = new Blob(
-      [JSON.stringify({ version: '1.0 RC1', profile: used, events: log }, null, 2)],
+      [JSON.stringify({ version: '1.0 RC2', profile: used, stats, events: log }, null, 2)],
       {
         type: 'application/json',
       },
